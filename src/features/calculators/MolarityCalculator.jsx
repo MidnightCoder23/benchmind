@@ -1,0 +1,341 @@
+import { useMemo, useState } from 'react';
+
+const massUnits = {
+  g: 1,
+  mg: 1e-3,
+  'µg': 1e-6,
+  ng: 1e-9,
+};
+
+const moleUnits = {
+  mol: 1,
+  mmol: 1e-3,
+  'µmol': 1e-6,
+  nmol: 1e-9,
+  pmol: 1e-12,
+};
+
+const molarityUnits = {
+  M: 1,
+  mM: 1e-3,
+  'µM': 1e-6,
+  nM: 1e-9,
+};
+
+const volumeUnits = {
+  L: 1,
+  mL: 1e-3,
+  'µL': 1e-6,
+};
+
+function formatNumber(value) {
+  if (!Number.isFinite(value)) {
+    return '--';
+  }
+
+  if (Math.abs(value) >= 1000 || (Math.abs(value) > 0 && Math.abs(value) < 0.01)) {
+    return value.toExponential(3);
+  }
+
+  return Number(value.toFixed(4)).toString();
+}
+
+function parseValue(value) {
+  if (value.trim() === '') {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+function concentrationToBase(value, unit, molecularWeight) {
+  if (unit === 'mg/mL') {
+    return value / molecularWeight;
+  }
+
+  if (unit === 'µg/mL') {
+    return value / 1000 / molecularWeight;
+  }
+
+  return value * molarityUnits[unit];
+}
+
+function pickReadable(value, units) {
+  const ordered = Object.keys(units).map((unit) => ({
+    unit,
+    value: value / units[unit],
+  }));
+
+  const preferred = ordered.find((entry) => Math.abs(entry.value) >= 1 && Math.abs(entry.value) < 1000);
+  return preferred ?? ordered[ordered.length - 1];
+}
+
+function pickReadableConcentration(value, family, molecularWeight) {
+  if (family === 'mass') {
+    const mgPerMl = value * molecularWeight;
+    if (Math.abs(mgPerMl) >= 0.001) {
+      return { value: mgPerMl, unit: 'mg/mL' };
+    }
+
+    return { value: mgPerMl * 1000, unit: 'µg/mL' };
+  }
+
+  return pickReadable(value, molarityUnits);
+}
+
+export default function MolarityCalculator() {
+  const [molecularWeight, setMolecularWeight] = useState('');
+  const [massValue, setMassValue] = useState('');
+  const [massUnit, setMassUnit] = useState('mg');
+  const [molesValue, setMolesValue] = useState('');
+  const [molesUnit, setMolesUnit] = useState('µmol');
+  const [concentrationValue, setConcentrationValue] = useState('');
+  const [concentrationUnit, setConcentrationUnit] = useState('mM');
+  const [volumeValue, setVolumeValue] = useState('');
+  const [volumeUnit, setVolumeUnit] = useState('mL');
+
+  const result = useMemo(() => {
+    const mw = parseValue(molecularWeight);
+    const mass = parseValue(massValue);
+    const moles = parseValue(molesValue);
+    const concentration = parseValue(concentrationValue);
+    const volume = parseValue(volumeValue);
+
+    if (mw === null) {
+      return { status: 'idle', message: 'Enter a molecular weight and leave one of the four fields blank.' };
+    }
+
+    if ([mw, mass, moles, concentration, volume].some((value) => Number.isNaN(value))) {
+      return { status: 'error', message: 'Use numeric values for every filled input.' };
+    }
+
+    if (mw <= 0) {
+      return { status: 'error', message: 'Molecular weight must be greater than zero.' };
+    }
+
+    const blanks = [
+      mass === null ? 'mass' : null,
+      moles === null ? 'moles' : null,
+      concentration === null ? 'concentration' : null,
+      volume === null ? 'volume' : null,
+    ].filter(Boolean);
+
+    if (blanks.length !== 1) {
+      return { status: 'idle', message: 'Fill any 3 of the 4 fields and leave exactly one blank to solve it.' };
+    }
+
+    const baseMass = mass === null ? null : mass * massUnits[massUnit];
+    const baseMoles = moles === null ? null : moles * moleUnits[molesUnit];
+    const baseConcentration =
+      concentration === null ? null : concentrationToBase(concentration, concentrationUnit, mw);
+    const baseVolume = volume === null ? null : volume * volumeUnits[volumeUnit];
+
+    if ([baseMass, baseMoles, baseConcentration, baseVolume].some((value) => value !== null && value <= 0)) {
+      return { status: 'error', message: 'All filled values must be greater than zero.' };
+    }
+
+    const missing = blanks[0];
+
+    if (missing === 'mass') {
+      const solvedMoles = baseMoles ?? baseConcentration * baseVolume;
+      const solvedMass = solvedMoles * mw;
+      const display = pickReadable(solvedMass, massUnits);
+
+      return {
+        status: 'success',
+        label: 'Mass',
+        value: display.value,
+        unit: display.unit,
+        formula: baseMoles
+          ? 'Mass = moles × molecular weight'
+          : 'Mass = concentration × volume × molecular weight',
+      };
+    }
+
+    if (missing === 'moles') {
+      const solvedMoles = baseMass ? baseMass / mw : baseConcentration * baseVolume;
+      const display = pickReadable(solvedMoles, moleUnits);
+
+      return {
+        status: 'success',
+        label: 'Moles',
+        value: display.value,
+        unit: display.unit,
+        formula: baseMass
+          ? 'Moles = mass / molecular weight'
+          : 'Moles = concentration × volume',
+      };
+    }
+
+    if (missing === 'concentration') {
+      const solvedMoles = baseMoles ?? baseMass / mw;
+      const solvedConcentration = solvedMoles / baseVolume;
+      const family = concentrationUnit === 'mg/mL' || concentrationUnit === 'µg/mL' ? 'mass' : 'molar';
+      const display = pickReadableConcentration(solvedConcentration, family, mw);
+
+      return {
+        status: 'success',
+        label: 'Concentration',
+        value: display.value,
+        unit: display.unit,
+        formula: baseMoles
+          ? 'Concentration = moles / volume'
+          : 'Concentration = mass / molecular weight / volume',
+      };
+    }
+
+    const solvedMoles = baseMoles ?? baseMass / mw;
+    const solvedVolume = solvedMoles / baseConcentration;
+    const display = pickReadable(solvedVolume, volumeUnits);
+
+    return {
+      status: 'success',
+      label: 'Volume',
+      value: display.value,
+      unit: display.unit,
+      formula: baseMoles
+        ? 'Volume = moles / concentration'
+        : 'Volume = mass / molecular weight / concentration',
+    };
+  }, [
+    concentrationUnit,
+    concentrationValue,
+    massUnit,
+    massValue,
+    molecularWeight,
+    molesUnit,
+    molesValue,
+    volumeUnit,
+    volumeValue,
+  ]);
+
+  return (
+    <article className="panel panel-feature">
+      <div className="panel-heading">
+        <div>
+          <h2>Molarity Calculator</h2>
+          <p className="panel-copy">
+            Convert between mass, moles, concentration, and volume for any compound.
+          </p>
+        </div>
+        <span className="status-badge">Active</span>
+      </div>
+
+      <div className="calculator-grid">
+        <label className="calc-field calc-field-full">
+          <span className="calc-field-label">Molecular weight (g/mol)</span>
+          <input
+            className="calc-input"
+            type="text"
+            inputMode="decimal"
+            value={molecularWeight}
+            onChange={(event) => setMolecularWeight(event.target.value)}
+          />
+        </label>
+
+        <label className="calc-field">
+          <span className="calc-field-label">Mass</span>
+          <div className="calc-input-row">
+            <input
+              className="calc-input"
+              type="text"
+              inputMode="decimal"
+              value={massValue}
+              onChange={(event) => setMassValue(event.target.value)}
+              placeholder="Leave blank"
+            />
+            <select className="calc-select" value={massUnit} onChange={(event) => setMassUnit(event.target.value)}>
+              {Object.keys(massUnits).map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+          </div>
+        </label>
+
+        <label className="calc-field">
+          <span className="calc-field-label">Moles</span>
+          <div className="calc-input-row">
+            <input
+              className="calc-input"
+              type="text"
+              inputMode="decimal"
+              value={molesValue}
+              onChange={(event) => setMolesValue(event.target.value)}
+              placeholder="Leave blank"
+            />
+            <select className="calc-select" value={molesUnit} onChange={(event) => setMolesUnit(event.target.value)}>
+              {Object.keys(moleUnits).map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+          </div>
+        </label>
+
+        <label className="calc-field">
+          <span className="calc-field-label">Concentration</span>
+          <div className="calc-input-row">
+            <input
+              className="calc-input"
+              type="text"
+              inputMode="decimal"
+              value={concentrationValue}
+              onChange={(event) => setConcentrationValue(event.target.value)}
+              placeholder="Leave blank"
+            />
+            <select
+              className="calc-select"
+              value={concentrationUnit}
+              onChange={(event) => setConcentrationUnit(event.target.value)}
+            >
+              {['M', 'mM', 'µM', 'nM', 'µg/mL', 'mg/mL'].map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+          </div>
+        </label>
+
+        <label className="calc-field">
+          <span className="calc-field-label">Volume</span>
+          <div className="calc-input-row">
+            <input
+              className="calc-input"
+              type="text"
+              inputMode="decimal"
+              value={volumeValue}
+              onChange={(event) => setVolumeValue(event.target.value)}
+              placeholder="Leave blank"
+            />
+            <select className="calc-select" value={volumeUnit} onChange={(event) => setVolumeUnit(event.target.value)}>
+              {Object.keys(volumeUnits).map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+          </div>
+        </label>
+      </div>
+
+      <div className={`result-panel result-${result.status}`}>
+        <p className="result-formula">Leave one field blank to solve automatically.</p>
+        {result.status === 'success' ? (
+          <>
+            <p className="result-value">
+              {result.label} = {formatNumber(result.value)} {result.unit}
+            </p>
+            <p className="result-detail">Used: {result.formula}</p>
+          </>
+        ) : (
+          <p className="result-detail">{result.message}</p>
+        )}
+      </div>
+    </article>
+  );
+}

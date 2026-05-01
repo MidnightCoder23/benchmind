@@ -1,0 +1,451 @@
+import { useMemo, useState } from 'react';
+
+const MAX_ROWS = 10;
+
+function createRow(id) {
+  return {
+    id,
+    desiredMoi: '',
+    desiredStockConcentration: '',
+    desiredWellConcentration: '',
+    cellsPerWell: '',
+    prepVolume: '',
+    numberOfWells: '1',
+    volumeToAddPerWell: '',
+    safety: '1',
+    stockConcentration: '',
+    volumeRemoved: '',
+  };
+}
+
+function parseValue(value) {
+  if (value.trim() === '') {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+function formatNumber(value) {
+  if (!Number.isFinite(value)) {
+    return '--';
+  }
+
+  if (Math.abs(value) >= 1000 || (Math.abs(value) > 0 && Math.abs(value) <= 0.001)) {
+    return value.toExponential(3);
+  }
+
+  return Number(value.toFixed(4)).toString();
+}
+
+export default function DosingCalculatorV2() {
+  const [mode, setMode] = useState('viral');
+  const [rows, setRows] = useState([createRow(1), createRow(2), createRow(3)]);
+
+  const calculations = useMemo(() => {
+    const baseRows = rows.map((row) => {
+      const numberOfWells = parseValue(row.numberOfWells);
+      const volumeToAddPerWell = parseValue(row.volumeToAddPerWell);
+      const stockConcentration = parseValue(row.stockConcentration);
+      const volumeRemovedInput = parseValue(row.volumeRemoved);
+
+      if (mode === 'viral') {
+        const desiredMoi = parseValue(row.desiredMoi);
+        const cellsPerWell = parseValue(row.cellsPerWell);
+        const prepVolume = parseValue(row.prepVolume);
+        const safety = parseValue(row.safety);
+
+        const values = [
+          desiredMoi,
+          cellsPerWell,
+          prepVolume,
+          numberOfWells,
+          volumeToAddPerWell,
+          safety,
+          stockConcentration,
+        ];
+
+        if (values.some((value) => Number.isNaN(value)) || Number.isNaN(volumeRemovedInput)) {
+          return { rowId: row.id, status: 'error', message: 'Use numeric values for every filled viral input.' };
+        }
+
+        if (values.some((value) => value === null)) {
+          return { rowId: row.id, status: 'idle', message: 'Fill the viral inputs to calculate this row.' };
+        }
+
+        if (
+          desiredMoi <= 0 ||
+          cellsPerWell <= 0 ||
+          prepVolume <= 0 ||
+          numberOfWells <= 0 ||
+          volumeToAddPerWell <= 0 ||
+          safety <= 0 ||
+          stockConcentration <= 0
+        ) {
+          return { rowId: row.id, status: 'error', message: 'Viral inputs must be greater than zero.' };
+        }
+
+        const stockVolume =
+          (desiredMoi * cellsPerWell * numberOfWells * safety) / stockConcentration;
+        const mediaVolume = numberOfWells * volumeToAddPerWell * safety - stockVolume;
+        const finalConcentrationBase =
+          stockVolume + mediaVolume > 0
+            ? (stockVolume * stockConcentration) / (stockVolume + mediaVolume)
+            : Number.NaN;
+        const finalTargetInWell =
+          Number.isFinite(finalConcentrationBase) ? (finalConcentrationBase * volumeToAddPerWell) / cellsPerWell : Number.NaN;
+
+        return {
+          rowId: row.id,
+          status: 'success',
+          mode: 'viral',
+          desiredTarget: desiredMoi,
+          cellsPerWell,
+          prepVolume,
+          numberOfWells,
+          volumeToAddPerWell,
+          safety,
+          stockConcentration,
+          stockVolume,
+          mediaVolume,
+          finalConcentrationBase,
+          finalTargetInWell,
+        };
+      }
+
+      const desiredStockConcentration = parseValue(row.desiredStockConcentration);
+      const desiredWellConcentration = parseValue(row.desiredWellConcentration);
+      const prepVolume = parseValue(row.prepVolume);
+      const safety = parseValue(row.safety);
+
+      const values = [
+        desiredStockConcentration,
+        desiredWellConcentration,
+        prepVolume,
+        numberOfWells,
+        volumeToAddPerWell,
+        safety,
+        stockConcentration,
+      ];
+
+      if (values.some((value) => Number.isNaN(value)) || Number.isNaN(volumeRemovedInput)) {
+        return { rowId: row.id, status: 'error', message: 'Use numeric values for every filled small-molecule input.' };
+      }
+
+      if (values.some((value) => value === null)) {
+        return { rowId: row.id, status: 'idle', message: 'Fill the small-molecule inputs to calculate this row.' };
+      }
+
+      if (
+        desiredStockConcentration <= 0 ||
+        desiredWellConcentration <= 0 ||
+        prepVolume <= 0 ||
+        numberOfWells <= 0 ||
+        volumeToAddPerWell <= 0 ||
+        safety < 0 ||
+        stockConcentration <= 0
+      ) {
+        return { rowId: row.id, status: 'error', message: 'Small-molecule inputs must be positive, and safety cannot be negative.' };
+      }
+
+      const treatedWells = numberOfWells + safety;
+      const stockVolume =
+        (desiredStockConcentration * treatedWells * volumeToAddPerWell) / stockConcentration;
+      const mediaVolume = volumeToAddPerWell * treatedWells - stockVolume;
+      const finalConcentrationBase =
+        stockVolume + mediaVolume > 0
+          ? (stockConcentration * stockVolume) / (stockVolume + mediaVolume)
+          : Number.NaN;
+      const finalTargetInWell =
+        Number.isFinite(finalConcentrationBase)
+          ? (finalConcentrationBase * volumeToAddPerWell) / (prepVolume + volumeToAddPerWell)
+          : Number.NaN;
+
+      return {
+        rowId: row.id,
+        status: 'success',
+        mode: 'small-molecule',
+        desiredTarget: desiredWellConcentration,
+        desiredStockConcentration,
+        prepVolume,
+        numberOfWells,
+        volumeToAddPerWell,
+        safety,
+        stockConcentration,
+        stockVolume,
+        mediaVolume,
+        finalConcentrationBase,
+        finalTargetInWell,
+      };
+    });
+
+    return baseRows.map((rowCalc, index) => {
+      if (rowCalc.status !== 'success') {
+        return { ...rowCalc, suggestedRemoved: null, effectiveRemoved: null };
+      }
+
+      const nextRow = baseRows[index + 1];
+      const suggestedRemoved = nextRow && nextRow.status === 'success' ? nextRow.stockVolume : null;
+      const parsedRemoved = parseValue(rows[index].volumeRemoved);
+      const effectiveRemoved =
+        rows[index].volumeRemoved.trim() === '' ? suggestedRemoved ?? 0 : parsedRemoved;
+
+      if (Number.isNaN(effectiveRemoved)) {
+        return {
+          ...rowCalc,
+          status: 'error',
+          message: 'Use a numeric value for removed volume.',
+          suggestedRemoved,
+          effectiveRemoved,
+        };
+      }
+
+      const finalTotalVolume = rowCalc.stockVolume + rowCalc.mediaVolume - effectiveRemoved;
+      const wellsThisCanTreat = finalTotalVolume / rowCalc.volumeToAddPerWell;
+      const volumeLeftOver = (wellsThisCanTreat - rowCalc.numberOfWells) * rowCalc.volumeToAddPerWell;
+
+      return {
+        ...rowCalc,
+        suggestedRemoved,
+        effectiveRemoved,
+        finalTotalVolume,
+        wellsThisCanTreat,
+        volumeLeftOver,
+      };
+    });
+  }, [mode, rows]);
+
+  function updateRow(id, field, value) {
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+  }
+
+  function addRow() {
+    setRows((current) => (current.length >= MAX_ROWS ? current : [...current, createRow(Date.now())]));
+  }
+
+  function removeRow(id) {
+    setRows((current) => (current.length <= 1 ? current : current.filter((row) => row.id !== id)));
+  }
+
+  return (
+    <article className="panel panel-feature">
+      <div className="panel-heading">
+        <div>
+          <h2>Dosing &amp; Serial Dilution Planner V2</h2>
+          <p className="panel-copy">
+            A clean serial-dosing planner with separate viral and small-molecule math.
+          </p>
+        </div>
+        <span className="status-badge">Active</span>
+      </div>
+
+      <div className="mode-toggle" role="tablist" aria-label="Dosing planner mode">
+        {[
+          { id: 'viral', label: 'Viral' },
+          { id: 'small-molecule', label: 'Small Molecule' },
+        ].map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className={mode === option.id ? 'mode-chip mode-chip-active' : 'mode-chip'}
+            onClick={() => setMode(option.id)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="table-wrap">
+        <table className="calc-table planner-table">
+          <thead>
+            <tr>
+              <th>Link</th>
+              {mode === 'viral' ? <th>Desired MOI (gc/cell)</th> : <th>Desired stock conc. (μM)</th>}
+              {mode === 'viral' ? <th>Cells/well</th> : <th>Desired conc. in well (μM)</th>}
+              <th>{mode === 'viral' ? 'Prep vol (μL)' : 'Total vol before add (μL)'}</th>
+              <th>Wells</th>
+              <th>Vol to add/well (μL)</th>
+              <th>Safety</th>
+              <th>{mode === 'viral' ? 'Stock (gc/μL)' : 'Stock (μM)'}</th>
+              <th>Removed for dilution (μL)</th>
+              <th>Volume stock (μL)</th>
+              <th>Volume media (μL)</th>
+              <th>{mode === 'viral' ? 'Final conc. (gc/μL)' : 'Final conc. (μM)'}</th>
+              <th>{mode === 'viral' ? 'Final MOI (gc/cell)' : 'Final conc. in well (μM)'}</th>
+              <th>Final total vol (μL)</th>
+              <th>Wells this can treat</th>
+              <th>Left over (μL)</th>
+              <th>Row</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => {
+              const calc = calculations[index];
+              const negativeMedia = calc.status === 'success' && calc.mediaVolume < 0;
+              const lowLeftOver =
+                calc.status === 'success' &&
+                Number.isFinite(calc.volumeLeftOver) &&
+                calc.volumeLeftOver < 5;
+
+              return (
+                <tr key={row.id}>
+                  <td className="chain-cell">
+                    <span className="chain-step">#{index + 1}</span>
+                    {index < rows.length - 1 ? (
+                      <span className="chain-arrow" aria-hidden="true">
+                        ↓
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={mode === 'viral' ? row.desiredMoi : row.desiredStockConcentration}
+                      onChange={(event) =>
+                        updateRow(
+                          row.id,
+                          mode === 'viral' ? 'desiredMoi' : 'desiredStockConcentration',
+                          event.target.value,
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={mode === 'viral' ? row.cellsPerWell : row.desiredWellConcentration}
+                      onChange={(event) =>
+                        updateRow(
+                          row.id,
+                          mode === 'viral' ? 'cellsPerWell' : 'desiredWellConcentration',
+                          event.target.value,
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={row.prepVolume}
+                      onChange={(event) => updateRow(row.id, 'prepVolume', event.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={row.numberOfWells}
+                      onChange={(event) => updateRow(row.id, 'numberOfWells', event.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={row.volumeToAddPerWell}
+                      onChange={(event) => updateRow(row.id, 'volumeToAddPerWell', event.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={row.safety}
+                      onChange={(event) => updateRow(row.id, 'safety', event.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <div className="planner-stock-field">
+                      <input
+                        className="calc-input table-input"
+                        type="text"
+                        inputMode="decimal"
+                        value={row.stockConcentration}
+                        onChange={(event) => updateRow(row.id, 'stockConcentration', event.target.value)}
+                      />
+                      {mode === 'viral' ? (
+                        <span className="planner-inline-note">gc/μL — multiply by 1000 for gc/μL</span>
+                      ) : null}
+                    </div>
+                  </td>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={row.volumeRemoved}
+                      onChange={(event) => updateRow(row.id, 'volumeRemoved', event.target.value)}
+                      placeholder={
+                        index === rows.length - 1 || !Number.isFinite(calc?.suggestedRemoved)
+                          ? ''
+                          : formatNumber(calc.suggestedRemoved)
+                      }
+                    />
+                  </td>
+                  <td>{calc.status === 'success' ? formatNumber(calc.stockVolume) : '--'}</td>
+                  <td className={negativeMedia ? 'planner-cell-danger' : ''}>
+                    {calc.status === 'success' ? formatNumber(calc.mediaVolume) : '--'}
+                  </td>
+                  <td>{calc.status === 'success' ? formatNumber(calc.finalConcentrationBase) : '--'}</td>
+                  <td>{calc.status === 'success' ? formatNumber(calc.finalTargetInWell) : '--'}</td>
+                  <td>{calc.status === 'success' ? formatNumber(calc.finalTotalVolume) : '--'}</td>
+                  <td>{calc.status === 'success' ? formatNumber(calc.wellsThisCanTreat) : '--'}</td>
+                  <td className={lowLeftOver ? 'planner-cell-warn' : ''}>
+                    {calc.status === 'success' ? formatNumber(calc.volumeLeftOver) : '--'}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="table-row-action"
+                      onClick={() => removeRow(row.id)}
+                      disabled={rows.length === 1}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="planner-toolbar">
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={addRow}
+          disabled={rows.length >= MAX_ROWS}
+        >
+          Add row
+        </button>
+        <p className="planner-note">
+          Blank removed-volume cells auto-suggest the next row&apos;s stock volume to show the serial dilution chain.
+        </p>
+      </div>
+
+      <div className="result-panel result-idle">
+        <p className="result-formula">
+          {mode === 'viral'
+            ? 'Viral: vol stock = (MOI x cells x wells x safety) / (stock x 1000)'
+            : 'Small molecule: vol stock = desired stock conc x (wells + safety) x vol/add / stock conc'}
+        </p>
+        <p className="result-detail">
+          {mode === 'viral'
+            ? 'Final MOI = final concentration x volume to add per well / cells per well. Red rows are impossible preps, yellow rows leave less than 5 μL.'
+            : 'Final conc. in well = final concentration x volume to add per well / (total vol per well + volume to add). Red rows are impossible preps, yellow rows leave less than 5 μL.'}
+        </p>
+      </div>
+    </article>
+  );
+}
