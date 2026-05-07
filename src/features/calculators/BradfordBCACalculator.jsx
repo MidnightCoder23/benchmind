@@ -1,11 +1,30 @@
 import { useMemo, useState } from 'react';
+import {
+  CartesianGrid,
+  ComposedChart,
+  LabelList,
+  Line,
+  ResponsiveContainer,
+  Scatter,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
-function createStandard(id, concentration, absorbance = '') {
-  return { id, concentration, absorbance };
+function createStandard(id, concentration) {
+  return {
+    id,
+    concentration,
+    replicates: ['', '', ''],
+  };
 }
 
-function createSample(id, name = 'Sample', absorbance = '') {
-  return { id, name, absorbance };
+function createSample(id, name = `Sample ${id}`) {
+  return {
+    id,
+    name,
+    replicates: ['', '', ''],
+  };
 }
 
 function parseValue(value) {
@@ -29,123 +48,402 @@ function formatNumber(value) {
   return Number(value.toFixed(4)).toString();
 }
 
+function mean(values) {
+  const valid = values.filter((value) => Number.isFinite(value));
+  if (valid.length === 0) {
+    return null;
+  }
+
+  return valid.reduce((sum, value) => sum + value, 0) / valid.length;
+}
+
+function solve3x3(matrix, vector) {
+  const augmented = matrix.map((row, index) => [...row, vector[index]]);
+
+  for (let pivot = 0; pivot < 3; pivot += 1) {
+    let bestRow = pivot;
+    for (let row = pivot + 1; row < 3; row += 1) {
+      if (Math.abs(augmented[row][pivot]) > Math.abs(augmented[bestRow][pivot])) {
+        bestRow = row;
+      }
+    }
+
+    if (Math.abs(augmented[bestRow][pivot]) < 1e-12) {
+      return null;
+    }
+
+    if (bestRow !== pivot) {
+      [augmented[pivot], augmented[bestRow]] = [augmented[bestRow], augmented[pivot]];
+    }
+
+    const pivotValue = augmented[pivot][pivot];
+    for (let col = pivot; col < 4; col += 1) {
+      augmented[pivot][col] /= pivotValue;
+    }
+
+    for (let row = 0; row < 3; row += 1) {
+      if (row === pivot) {
+        continue;
+      }
+
+      const factor = augmented[row][pivot];
+      for (let col = pivot; col < 4; col += 1) {
+        augmented[row][col] -= factor * augmented[pivot][col];
+      }
+    }
+  }
+
+  return [augmented[0][3], augmented[1][3], augmented[2][3]];
+}
+
+function linearRegression(points) {
+  const n = points.length;
+  if (n < 2) {
+    return null;
+  }
+
+  const sumX = points.reduce((sum, point) => sum + point.x, 0);
+  const sumY = points.reduce((sum, point) => sum + point.y, 0);
+  const sumXY = points.reduce((sum, point) => sum + point.x * point.y, 0);
+  const sumXX = points.reduce((sum, point) => sum + point.x * point.x, 0);
+  const denominator = n * sumXX - sumX * sumX;
+
+  if (Math.abs(denominator) < 1e-12) {
+    return null;
+  }
+
+  const slope = (n * sumXY - sumX * sumY) / denominator;
+  const intercept = (sumY - slope * sumX) / n;
+  const meanY = sumY / n;
+  const ssTot = points.reduce((sum, point) => sum + (point.y - meanY) ** 2, 0);
+  const ssRes = points.reduce((sum, point) => sum + (point.y - (slope * point.x + intercept)) ** 2, 0);
+
+  return {
+    type: 'linear',
+    slope,
+    intercept,
+    rSquared: ssTot === 0 ? 1 : 1 - ssRes / ssTot,
+    predict: (x) => slope * x + intercept,
+    equation: `y = ${formatNumber(slope)}x ${intercept >= 0 ? '+ ' : '- '}${formatNumber(Math.abs(intercept))}`,
+  };
+}
+
+function quadraticRegression(points) {
+  if (points.length < 3) {
+    return null;
+  }
+
+  const n = points.length;
+  const sumX = points.reduce((sum, point) => sum + point.x, 0);
+  const sumX2 = points.reduce((sum, point) => sum + point.x ** 2, 0);
+  const sumX3 = points.reduce((sum, point) => sum + point.x ** 3, 0);
+  const sumX4 = points.reduce((sum, point) => sum + point.x ** 4, 0);
+  const sumY = points.reduce((sum, point) => sum + point.y, 0);
+  const sumXY = points.reduce((sum, point) => sum + point.x * point.y, 0);
+  const sumX2Y = points.reduce((sum, point) => sum + point.x ** 2 * point.y, 0);
+
+  const coefficients = solve3x3(
+    [
+      [sumX4, sumX3, sumX2],
+      [sumX3, sumX2, sumX],
+      [sumX2, sumX, n],
+    ],
+    [sumX2Y, sumXY, sumY],
+  );
+
+  if (!coefficients) {
+    return null;
+  }
+
+  const [a, b, c] = coefficients;
+  const meanY = sumY / n;
+  const ssTot = points.reduce((sum, point) => sum + (point.y - meanY) ** 2, 0);
+  const ssRes = points.reduce((sum, point) => sum + (point.y - (a * point.x ** 2 + b * point.x + c)) ** 2, 0);
+  const r2 = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+
+  console.log('Quadratic coefficients: a=', a, 'b=', b, 'c=', c);
+  console.log('R2=', r2);
+
+  return {
+    type: 'quadratic',
+    a,
+    b,
+    c,
+    rSquared: r2,
+    predict: (x) => a * x ** 2 + b * x + c,
+    equation: `y = ${formatNumber(a)}x² ${b >= 0 ? '+ ' : '- '}${formatNumber(Math.abs(b))}x ${c >= 0 ? '+ ' : '- '}${formatNumber(Math.abs(c))}`,
+  };
+}
+
+function evaluateReplicateFlags(replicates) {
+  const numeric = replicates.map((value) => parseValue(value));
+  const filled = numeric.filter((value) => Number.isFinite(value));
+
+  if (filled.length < 3) {
+    return [false, false, false];
+  }
+
+  return numeric.map((value, index) => {
+    if (!Number.isFinite(value)) {
+      return false;
+    }
+
+    const others = numeric.filter((_, otherIndex) => otherIndex !== index);
+    const otherAverage = mean(others);
+
+    if (!Number.isFinite(otherAverage)) {
+      return false;
+    }
+
+    if (otherAverage === 0) {
+      return Math.abs(value) > 0;
+    }
+
+    return Math.abs(value - otherAverage) / Math.abs(otherAverage) > 0.15;
+  });
+}
+
+function summarizeReplicates(replicates) {
+  const numeric = replicates.map((value) => parseValue(value));
+  const average = mean(numeric);
+  const flags = evaluateReplicateFlags(replicates);
+
+  return {
+    numeric,
+    average,
+    flags,
+  };
+}
+
+function fitLabel(fit) {
+  if (!fit) {
+    return '--';
+  }
+
+  if (fit.type === 'linear') {
+    return `y = ${formatNumber(fit.slope)}x ${fit.intercept >= 0 ? '+ ' : '- '}${formatNumber(Math.abs(fit.intercept))}`;
+  }
+
+  return `y = ${formatNumber(fit.a)}x² ${fit.b >= 0 ? '+ ' : '- '}${formatNumber(Math.abs(fit.b))}x ${fit.c >= 0 ? '+ ' : '- '}${formatNumber(Math.abs(fit.c))}`;
+}
+
+function makeFitPoints(fit, minX, maxX) {
+  if (!fit || !Number.isFinite(minX) || !Number.isFinite(maxX)) {
+    return [];
+  }
+
+  const span = Math.max(maxX - minX, 0.2);
+  const start = Math.max(0, minX - span * 0.08);
+  const end = maxX + span * 0.08;
+  const steps = 60;
+  const points = [];
+
+  for (let index = 0; index <= steps; index += 1) {
+    const x = start + ((end - start) * index) / steps;
+    points.push({
+      absorbance: x,
+      fitConcentration: fit.predict(x),
+    });
+  }
+
+  return points;
+}
+
+function CustomTooltip({ active, payload, label }) {
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="graph-tooltip">
+      <p className="graph-tooltip-label">Absorbance: {formatNumber(label)}</p>
+      {payload.map((entry) => (
+        <p key={entry.dataKey} className="graph-tooltip-line">
+          {entry.name}: {formatNumber(entry.value)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 const defaultStandards = [
   createStandard(1, '0'),
-  createStandard(2, '125'),
-  createStandard(3, '250'),
-  createStandard(4, '500'),
-  createStandard(5, '750'),
-  createStandard(6, '1000'),
+  createStandard(2, '25'),
+  createStandard(3, '125'),
+  createStandard(4, '250'),
+  createStandard(5, '500'),
+  createStandard(6, '750'),
+  createStandard(7, '1000'),
+  createStandard(8, '1500'),
+  createStandard(9, '2000'),
 ];
 
 export default function BradfordBCACalculator() {
-  const [mode, setMode] = useState('Bradford');
+  const [mode, setMode] = useState('BCA');
   const [standards, setStandards] = useState(defaultStandards);
-  const [samples, setSamples] = useState([createSample(1, 'Sample 1')]);
-  const [dilutionFactor, setDilutionFactor] = useState('1');
+  const [samples, setSamples] = useState([createSample(1)]);
+  const [dilutionFactor, setDilutionFactor] = useState('10');
+  const [targetMass, setTargetMass] = useState('500');
+  const [infoOpen, setInfoOpen] = useState(false);
 
-  const summary = useMemo(() => {
+  const assay = mode === 'Bradford' ? 'OD595' : 'OD562';
+
+  const analysis = useMemo(() => {
     const dilution = parseValue(dilutionFactor);
+    const target = parseValue(targetMass);
 
     if (dilution === null || Number.isNaN(dilution) || dilution <= 0) {
       return {
         status: 'error',
-        slope: null,
-        intercept: null,
-        rSquared: null,
-        samples: [],
-        message: 'Use a valid positive dilution factor.',
+        message: 'Sample dilution factor must be a positive number.',
       };
     }
 
-    const validStandards = standards
-      .map((row) => ({
-        concentration: parseValue(row.concentration),
-        absorbance: parseValue(row.absorbance),
-      }))
-      .filter((row) => Number.isFinite(row.concentration) && Number.isFinite(row.absorbance));
+    if (target === null || Number.isNaN(target) || target <= 0) {
+      return {
+        status: 'error',
+        message: 'Target mass must be a positive number.',
+      };
+    }
 
-    if (validStandards.length < 2) {
+    const standardsParsed = standards
+      .map((row) => ({
+        id: row.id,
+        concentration: parseValue(row.concentration),
+        ...summarizeReplicates(row.replicates),
+      }))
+      .filter((row) => Number.isFinite(row.concentration) && Number.isFinite(row.average));
+
+    const sortedStandards = [...standardsParsed].sort((left, right) => left.concentration - right.concentration);
+
+    if (sortedStandards.length < 2) {
       return {
         status: 'idle',
-        slope: null,
-        intercept: null,
-        rSquared: null,
-        samples: [],
         message: 'Enter at least two valid standards to fit a curve.',
       };
     }
 
-    const n = validStandards.length;
-    const sumX = validStandards.reduce((sum, row) => sum + row.concentration, 0);
-    const sumY = validStandards.reduce((sum, row) => sum + row.absorbance, 0);
-    const sumXY = validStandards.reduce((sum, row) => sum + row.concentration * row.absorbance, 0);
-    const sumXX = validStandards.reduce((sum, row) => sum + row.concentration * row.concentration, 0);
-    const slopeDenominator = n * sumXX - sumX * sumX;
+    const minAbsorbance = Math.min(...sortedStandards.map((row) => row.average));
+    const maxAbsorbance = Math.max(...sortedStandards.map((row) => row.average));
+    const minConc = Math.min(...sortedStandards.map((row) => row.concentration));
+    const maxConc = Math.max(...sortedStandards.map((row) => row.concentration));
 
-    if (slopeDenominator === 0) {
-      return {
-        status: 'error',
-        slope: null,
-        intercept: null,
-        rSquared: null,
-        samples: [],
-        message: 'Standard concentrations must not all be identical.',
-      };
-    }
-
-    const slope = (n * sumXY - sumX * sumY) / slopeDenominator;
-    const intercept = (sumY - slope * sumX) / n;
-    const meanY = sumY / n;
-    const ssTot = validStandards.reduce((sum, row) => sum + (row.absorbance - meanY) ** 2, 0);
-    const ssRes = validStandards.reduce(
-      (sum, row) => sum + (row.absorbance - (slope * row.concentration + intercept)) ** 2,
-      0,
+    const linear = linearRegression(
+      sortedStandards.map((row) => ({ x: row.average, y: row.concentration })),
     );
-    const rSquared = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+    const quadratic = quadraticRegression(
+      sortedStandards.map((row) => ({ x: row.average, y: row.concentration })),
+    );
 
-    const minConc = Math.min(...validStandards.map((row) => row.concentration));
-    const maxConc = Math.max(...validStandards.map((row) => row.concentration));
+    const fitCandidates = [linear, quadratic].filter(Boolean);
+    const bestFit =
+      fitCandidates.length === 0
+        ? null
+        : fitCandidates.reduce((winner, candidate) =>
+            candidate.rSquared > winner.rSquared ? candidate : winner,
+          );
 
-    const computedSamples = samples.map((sample) => {
-      const absorbance = parseValue(sample.absorbance);
-      if (!Number.isFinite(absorbance) || slope === 0) {
-        return {
-          ...sample,
-          concentration: null,
-          outsideRange: false,
-        };
-      }
+    const samplesComputed = samples.map((sample) => {
+      const numericReplicates = sample.replicates.map((replicate) => parseValue(replicate));
+      const averageAbsorbance = mean(numericReplicates);
+      const replicateFlags = evaluateReplicateFlags(sample.replicates);
+      const curveConcentration =
+        bestFit && Number.isFinite(averageAbsorbance) ? bestFit.predict(averageAbsorbance) : null;
+      const actualStockConcentration =
+        Number.isFinite(curveConcentration) ? curveConcentration * dilution : null;
+      const stockConcentrationPerUl =
+        Number.isFinite(actualStockConcentration) ? actualStockConcentration / 1000 : null;
+      const volumeForTargetMass =
+        Number.isFinite(stockConcentrationPerUl) && stockConcentrationPerUl > 0
+          ? target / stockConcentrationPerUl
+          : null;
+      const outsideStandardRange =
+        Number.isFinite(averageAbsorbance) &&
+        (averageAbsorbance < minAbsorbance || averageAbsorbance > maxAbsorbance);
 
-      const concentration = ((absorbance - intercept) / slope) * dilution;
       return {
         ...sample,
-        concentration,
-        outsideRange: concentration < minConc || concentration > maxConc,
+        numericReplicates,
+        replicateFlags,
+        averageAbsorbance,
+        curveConcentration,
+        actualStockConcentration,
+        stockConcentrationPerUl,
+        volumeForTargetMass,
+        outsideStandardRange,
       };
     });
 
+    const bestFitLine = bestFit ? makeFitPoints(bestFit, minAbsorbance, maxAbsorbance) : [];
+    const standardPoints = sortedStandards.map((row) => ({
+      absorbance: row.average,
+      concentration: row.concentration,
+    }));
+    const samplePoints = samplesComputed
+      .filter((sample) => Number.isFinite(sample.averageAbsorbance) && Number.isFinite(sample.curveConcentration))
+      .map((sample) => ({
+        absorbance: sample.averageAbsorbance,
+        concentration: sample.curveConcentration,
+        name: sample.name,
+      }));
+
     return {
-      status: rSquared < 0.95 ? 'error' : 'success',
-      slope,
-      intercept,
-      rSquared,
+      status: bestFit && bestFit.rSquared < 0.95 ? 'error' : 'success',
+      message:
+        bestFit && bestFit.rSquared < 0.95
+          ? 'Standard curve quality is poor — rerun standards.'
+          : 'Curve fit is suitable for interpolation.',
+      dilution,
+      target,
+      standardsParsed,
+      minAbsorbance,
+      maxAbsorbance,
       minConc,
       maxConc,
-      samples: computedSamples,
-      message:
-        rSquared < 0.95
-          ? 'Standard curve quality is poor — rerun standards'
-          : 'Curve fit looks reasonable for interpolation.',
+      linear,
+      quadratic,
+      bestFit,
+      bestFitLine,
+      standardPoints,
+      samplePoints,
+      samplesComputed,
     };
-  }, [dilutionFactor, samples, standards]);
+  }, [dilutionFactor, samples, standards, targetMass]);
 
   function updateStandard(id, field, value) {
     setStandards((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
   }
 
+  function updateStandardReplicate(id, replicateIndex, value) {
+    setStandards((current) =>
+      current.map((row) => {
+        if (row.id !== id) {
+          return row;
+        }
+
+        const replicates = [...row.replicates];
+        replicates[replicateIndex] = value;
+        return { ...row, replicates };
+      }),
+    );
+  }
+
   function updateSample(id, field, value) {
     setSamples((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+  }
+
+  function updateReplicate(id, replicateIndex, value) {
+    setSamples((current) =>
+      current.map((row) => {
+        if (row.id !== id) {
+          return row;
+        }
+
+        const replicates = [...row.replicates];
+        replicates[replicateIndex] = value;
+        return { ...row, replicates };
+      }),
+    );
   }
 
   function addStandard() {
@@ -164,7 +462,50 @@ export default function BradfordBCACalculator() {
     setSamples((current) => (current.length > 1 ? current.filter((row) => row.id !== id) : current));
   }
 
-  const absorbanceLabel = mode === 'Bradford' ? 'OD595' : 'OD562';
+  function renderFitCard(title, fit, isBest) {
+    if (!fit) {
+      return (
+        <section className="fit-card">
+          <h4>{title}</h4>
+          <p className="panel-copy">Need more standards to calculate this fit.</p>
+        </section>
+      );
+    }
+
+    const poorQuality = fit.rSquared < 0.95;
+    const className = isBest
+      ? 'fit-card fit-card-best'
+      : poorQuality
+        ? 'fit-card fit-card-bad'
+        : 'fit-card';
+
+    return (
+      <section className={className}>
+        <h4>{title}</h4>
+        <p className="fit-equation">{fit.equation}</p>
+        <p className={poorQuality ? 'result-alert' : 'panel-copy'}>R² = {formatNumber(fit.rSquared)}</p>
+        {poorQuality ? <p className="result-alert">Standard curve quality is poor — rerun standards.</p> : null}
+      </section>
+    );
+  }
+
+  const bestFitLabel = analysis.bestFit ? (analysis.bestFit.type === 'linear' ? 'Linear' : 'Quadratic') : '--';
+  const graphTitle = analysis.bestFit ? analysis.bestFit.equation : 'No fit available';
+  const displaySamples =
+    analysis.samplesComputed ??
+    samples.map((sample) => ({
+      ...sample,
+      replicateFlags: [false, false, false],
+      averageAbsorbance: null,
+      curveConcentration: null,
+      actualStockConcentration: null,
+      stockConcentrationPerUl: null,
+      volumeForTargetMass: null,
+      outsideStandardRange: false,
+    }));
+  const displayBestFitLine = analysis.bestFitLine ?? [];
+  const displayStandardPoints = analysis.standardPoints ?? [];
+  const displaySamplePoints = analysis.samplePoints ?? [];
 
   return (
     <article className="panel panel-feature">
@@ -195,7 +536,9 @@ export default function BradfordBCACalculator() {
         <div className="subsection-header antibody-header-row">
           <div>
             <h3>Standards</h3>
-            <p className="panel-copy">Enter BSA standards and absorbance readings to fit the curve.</p>
+            <p className="panel-copy">
+              Pre-filled BSA standards span the real BCA kit range. Enter absorbance to build the curve.
+            </p>
           </div>
           <button type="button" className="toolbar-button" onClick={addStandard}>
             Add standard
@@ -206,8 +549,11 @@ export default function BradfordBCACalculator() {
           <table className="calc-table">
             <thead>
               <tr>
-                <th>Concentration (µg/mL)</th>
-                <th>{absorbanceLabel}</th>
+                <th>Concentration (&micro;g/mL)</th>
+                <th>Rep 1 ({assay})</th>
+                <th>Rep 2 ({assay})</th>
+                <th>Rep 3 ({assay})</th>
+                <th>Average absorbance</th>
                 <th>Row</th>
               </tr>
             </thead>
@@ -223,15 +569,25 @@ export default function BradfordBCACalculator() {
                       onChange={(event) => updateStandard(row.id, 'concentration', event.target.value)}
                     />
                   </td>
-                  <td>
-                    <input
-                      className="calc-input table-input"
-                      type="text"
-                      inputMode="decimal"
-                      value={row.absorbance}
-                      onChange={(event) => updateStandard(row.id, 'absorbance', event.target.value)}
-                    />
-                  </td>
+                  {row.replicates.map((replicate, index) => (
+                    <td key={`${row.id}-replicate-${index}`} className="sample-replicate-cell">
+                      <input
+                        className={
+                          summarizeReplicates(row.replicates).flags[index]
+                            ? 'calc-input table-input replicate-warning'
+                            : 'calc-input table-input'
+                        }
+                        type="text"
+                        inputMode="decimal"
+                        value={replicate}
+                        onChange={(event) => updateStandardReplicate(row.id, index, event.target.value)}
+                      />
+                      {summarizeReplicates(row.replicates).flags[index] ? (
+                        <span className="field-note result-alert">Outlier</span>
+                      ) : null}
+                    </td>
+                  ))}
+                  <td>{formatNumber(summarizeReplicates(row.replicates).average)}</td>
                   <td>
                     <button type="button" className="table-row-action" onClick={() => removeStandard(row.id)}>
                       Remove
@@ -247,8 +603,24 @@ export default function BradfordBCACalculator() {
       <section className="subsection">
         <div className="subsection-header antibody-header-row">
           <div>
+            <h3>Curve Fit</h3>
+            <p className="panel-copy">Linear and quadratic regressions are shown side by side. The best fit is highlighted.</p>
+          </div>
+        </div>
+
+        <div className="fit-grid">
+          {renderFitCard('Linear regression', analysis.linear, analysis.bestFit?.type === 'linear')}
+          {renderFitCard('Quadratic regression', analysis.quadratic, analysis.bestFit?.type === 'quadratic')}
+        </div>
+      </section>
+
+      <section className="subsection">
+        <div className="subsection-header antibody-header-row">
+          <div>
             <h3>Samples</h3>
-            <p className="panel-copy">Add one or more samples and a shared dilution factor.</p>
+            <p className="panel-copy">
+              Each sample uses triplicate absorbance readings and the shared dilution factor below.
+            </p>
           </div>
           <button type="button" className="toolbar-button" onClick={addSample}>
             Add sample
@@ -256,8 +628,8 @@ export default function BradfordBCACalculator() {
         </div>
 
         <div className="calculator-grid">
-          <label className="calc-field calc-field-full">
-            <span className="calc-field-label">Dilution factor</span>
+          <label className="calc-field">
+            <span className="calc-field-label">Sample was diluted 1:X before assay</span>
             <input
               className="calc-input"
               type="text"
@@ -266,96 +638,187 @@ export default function BradfordBCACalculator() {
               onChange={(event) => setDilutionFactor(event.target.value)}
             />
           </label>
+          <label className="calc-field">
+            <span className="calc-field-label">Target mass (&micro;g)</span>
+            <input
+              className="calc-input"
+              type="text"
+              inputMode="decimal"
+              value={targetMass}
+              onChange={(event) => setTargetMass(event.target.value)}
+            />
+          </label>
         </div>
 
         <div className="table-wrap">
-          <table className="calc-table">
+          <table className="calc-table protein-table">
             <thead>
               <tr>
                 <th>Sample</th>
-                <th>{absorbanceLabel}</th>
-                <th>Protein concentration (µg/mL)</th>
+                <th>Rep 1 ({assay})</th>
+                <th>Rep 2 ({assay})</th>
+                <th>Rep 3 ({assay})</th>
+                <th>Average absorbance</th>
+                <th>Curve conc. (&micro;g/mL)</th>
+                <th>Actual stock (&micro;g/mL)</th>
+                <th>Stock (&micro;g/&micro;L)</th>
+                <th>Volume for target mass (&micro;L)</th>
                 <th>Row</th>
               </tr>
             </thead>
             <tbody>
-              {summary.samples.length > 0
-                ? summary.samples.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <input
-                          className="calc-input table-input"
-                          type="text"
-                          value={row.name}
-                          onChange={(event) => updateSample(row.id, 'name', event.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="calc-input table-input"
-                          type="text"
-                          inputMode="decimal"
-                          value={row.absorbance}
-                          onChange={(event) => updateSample(row.id, 'absorbance', event.target.value)}
-                        />
-                      </td>
-                      <td className={row.outsideRange ? 'planner-cell-warn' : ''}>
-                        {formatNumber(row.concentration)}
-                      </td>
-                      <td>
-                        <button type="button" className="table-row-action" onClick={() => removeSample(row.id)}>
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                : samples.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <input
-                          className="calc-input table-input"
-                          type="text"
-                          value={row.name}
-                          onChange={(event) => updateSample(row.id, 'name', event.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="calc-input table-input"
-                          type="text"
-                          inputMode="decimal"
-                          value={row.absorbance}
-                          onChange={(event) => updateSample(row.id, 'absorbance', event.target.value)}
-                        />
-                      </td>
-                      <td>--</td>
-                      <td>
-                        <button type="button" className="table-row-action" onClick={() => removeSample(row.id)}>
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
+              {displaySamples.map((row) => (
+                <tr key={row.id} className={row.outsideStandardRange ? 'planner-row-warn' : ''}>
+                  <td>
+                    <input
+                      className="calc-input table-input"
+                      type="text"
+                      value={row.name}
+                      onChange={(event) => updateSample(row.id, 'name', event.target.value)}
+                    />
+                  </td>
+                  {row.replicates.map((replicate, index) => (
+                    <td key={`${row.id}-${index}`} className="sample-replicate-cell">
+                      <input
+                        className={row.replicateFlags[index] ? 'calc-input table-input replicate-warning' : 'calc-input table-input'}
+                        type="text"
+                        inputMode="decimal"
+                        value={replicate}
+                        onChange={(event) => updateReplicate(row.id, index, event.target.value)}
+                      />
+                      {row.replicateFlags[index] ? <span className="field-note result-alert">Outlier — check pipetting</span> : null}
+                    </td>
                   ))}
+                  <td>{formatNumber(row.averageAbsorbance)}</td>
+                  <td>{formatNumber(row.curveConcentration)}</td>
+                  <td>{formatNumber(row.actualStockConcentration)}</td>
+                  <td>{formatNumber(row.stockConcentrationPerUl)}</td>
+                  <td>{formatNumber(row.volumeForTargetMass)}</td>
+                  <td>
+                    <button type="button" className="table-row-action" onClick={() => removeSample(row.id)}>
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       </section>
 
-      <div className={`result-panel result-${summary.status}`}>
+      <section className="subsection">
+        <div className="subsection-header antibody-header-row">
+          <div>
+            <h3>Graph</h3>
+            <p className="panel-copy">
+              Standards are blue, samples are red, and the best fit line is drawn through the standards.
+            </p>
+          </div>
+        </div>
+
+        <div className="graph-meta">
+          <div>
+            <strong>Best fit:</strong> {bestFitLabel}
+          </div>
+          <div>
+            <strong>Equation:</strong> {graphTitle}
+          </div>
+          {analysis.bestFit ? (
+            <div>
+              <strong>R²:</strong> {formatNumber(analysis.bestFit.rSquared)}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="protein-graph">
+          <ResponsiveContainer width="100%" height={380}>
+            <ComposedChart margin={{ top: 18, right: 24, bottom: 20, left: 12 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis
+                type="number"
+                dataKey="absorbance"
+                name="Absorbance"
+                label={{ value: assay, position: 'insideBottom', offset: -5 }}
+              />
+              <YAxis
+                type="number"
+                dataKey="concentration"
+                name="Concentration"
+                label={{ value: 'Concentration (&micro;g/mL)', angle: -90, position: 'insideLeft' }}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              {displayBestFitLine.length > 0 ? (
+                <Line
+                  data={displayBestFitLine}
+                  type="monotone"
+                  dataKey="fitConcentration"
+                  name={`${bestFitLabel} fit`}
+                  stroke="#2a7a4b"
+                  strokeWidth={2.5}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              ) : null}
+              <Scatter
+                data={displayStandardPoints}
+                name="Standards"
+                fill="#2563eb"
+                stroke="#2563eb"
+              >
+                <LabelList dataKey="concentration" position="top" fill="#2563eb" />
+              </Scatter>
+              <Scatter
+                data={displaySamplePoints}
+                name="Samples"
+                fill="#dc2626"
+                stroke="#dc2626"
+              >
+                <LabelList dataKey="name" position="top" fill="#dc2626" />
+              </Scatter>
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <div className={`result-panel result-${analysis.status}`}>
         <p className="result-formula">protein concentration = (absorbance - intercept) / slope × dilution factor</p>
-        {summary.slope !== null ? (
+        {analysis.bestFit ? (
           <>
-            <p className="result-detail">Slope = {formatNumber(summary.slope)}</p>
-            <p className="result-detail">Intercept = {formatNumber(summary.intercept)}</p>
-            <p className="result-detail">R² = {formatNumber(summary.rSquared)}</p>
-            <pre className="curve-ascii">
-{`${absorbanceLabel} = ${formatNumber(summary.slope)} × concentration + ${formatNumber(summary.intercept)}
-Range: ${formatNumber(summary.minConc)} - ${formatNumber(summary.maxConc)} µg/mL`}
-            </pre>
+            <p className="result-detail">Best fit: {bestFitLabel}</p>
+            <p className="result-detail">Equation: {analysis.bestFit.equation}</p>
+            <p className="result-detail">R² = {formatNumber(analysis.bestFit.rSquared)}</p>
+            <p className="result-detail">
+              Standard range: {formatNumber(analysis.minAbsorbance)} - {formatNumber(analysis.maxAbsorbance)} {assay}
+            </p>
+            {analysis.bestFit.rSquared < 0.95 ? (
+              <p className="result-alert">Standard curve quality is poor — rerun standards.</p>
+            ) : null}
           </>
         ) : null}
-        <p className="result-detail">{summary.message}</p>
+        <p className="result-detail">{analysis.message}</p>
       </div>
+
+      <details className="info-panel" open={infoOpen} onToggle={(event) => setInfoOpen(event.currentTarget.open)}>
+        <summary>How this works</summary>
+        <div className="info-panel-body">
+          <p>
+            10&micro;L of sample is added to 200&micro;L BCA reagent. The standard curve is built from undiluted BSA standards run under
+            identical conditions.
+          </p>
+          <p>
+            The absorbance of your sample is back-calculated from the standard curve to give concentration in the assay context
+            (&micro;g/mL at 1:10 dilution).
+          </p>
+          <p>Multiply by dilution factor (default 10) to get the actual stock concentration in &micro;g/mL.</p>
+          <p>Divide by 1000 to convert to &micro;g/&micro;L — this is the working unit for protein preps.</p>
+          <p>Volume for target mass = target &micro;g ÷ stock concentration (&micro;g/&micro;L)</p>
+          <p>
+            Outlier flagging: if one replicate is &gt;15% different from the average of the other two, it is flagged. Consider
+            excluding it and re-averaging.
+          </p>
+          <p>R² &lt; 0.95 indicates poor standard curve quality — rerun your standards before trusting sample values.</p>
+        </div>
+      </details>
     </article>
   );
 }

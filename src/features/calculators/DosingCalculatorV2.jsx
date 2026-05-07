@@ -114,13 +114,11 @@ export default function DosingCalculatorV2() {
         };
       }
 
-      const desiredStockConcentration = parseValue(row.desiredStockConcentration);
       const desiredWellConcentration = parseValue(row.desiredWellConcentration);
       const prepVolume = parseValue(row.prepVolume);
       const safety = parseValue(row.safety);
 
       const values = [
-        desiredStockConcentration,
         desiredWellConcentration,
         prepVolume,
         numberOfWells,
@@ -137,8 +135,10 @@ export default function DosingCalculatorV2() {
         return { rowId: row.id, status: 'idle', message: 'Fill the small-molecule inputs to calculate this row.' };
       }
 
+      const calculatedDesiredStockConcentration =
+        (desiredWellConcentration * (prepVolume + volumeToAddPerWell)) / volumeToAddPerWell;
+
       if (
-        desiredStockConcentration <= 0 ||
         desiredWellConcentration <= 0 ||
         prepVolume <= 0 ||
         numberOfWells <= 0 ||
@@ -151,7 +151,7 @@ export default function DosingCalculatorV2() {
 
       const treatedWells = numberOfWells + safety;
       const stockVolume =
-        (desiredStockConcentration * treatedWells * volumeToAddPerWell) / stockConcentration;
+        (calculatedDesiredStockConcentration * treatedWells * volumeToAddPerWell) / stockConcentration;
       const mediaVolume = volumeToAddPerWell * treatedWells - stockVolume;
       const finalConcentrationBase =
         stockVolume + mediaVolume > 0
@@ -167,7 +167,7 @@ export default function DosingCalculatorV2() {
         status: 'success',
         mode: 'small-molecule',
         desiredTarget: desiredWellConcentration,
-        desiredStockConcentration,
+        desiredStockConcentration: calculatedDesiredStockConcentration,
         prepVolume,
         numberOfWells,
         volumeToAddPerWell,
@@ -299,19 +299,26 @@ export default function DosingCalculatorV2() {
                     ) : null}
                   </td>
                   <td>
-                    <input
-                      className="calc-input table-input"
-                      type="text"
-                      inputMode="decimal"
-                      value={mode === 'viral' ? row.desiredMoi : row.desiredStockConcentration}
-                      onChange={(event) =>
-                        updateRow(
-                          row.id,
-                          mode === 'viral' ? 'desiredMoi' : 'desiredStockConcentration',
-                          event.target.value,
-                        )
-                      }
-                    />
+                    {mode === 'viral' ? (
+                      <input
+                        className="calc-input table-input"
+                        type="text"
+                        inputMode="decimal"
+                        value={row.desiredMoi}
+                        onChange={(event) => updateRow(row.id, 'desiredMoi', event.target.value)}
+                      />
+                    ) : (
+                      <div className="planner-readonly-field">
+                        <input
+                          className="calc-input table-input"
+                          type="text"
+                          value={calc.status === 'success' ? formatNumber(calc.desiredStockConcentration) : '--'}
+                          disabled
+                          readOnly
+                        />
+                        <span className="planner-inline-note">Auto-calculated</span>
+                      </div>
+                    )}
                   </td>
                   <td>
                     <input
@@ -438,7 +445,7 @@ export default function DosingCalculatorV2() {
         <p className="result-formula">
           {mode === 'viral'
             ? 'Viral: vol stock = (MOI x cells x wells x safety) / (stock x 1000)'
-            : 'Small molecule: vol stock = desired stock conc x (wells + safety) x vol/add / stock conc'}
+            : 'Small molecule: desired stock conc = desired well conc x (prep vol + vol/add) / vol/add'}
         </p>
         <p className="result-detail">
           {mode === 'viral'

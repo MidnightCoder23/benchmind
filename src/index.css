@@ -288,6 +288,13 @@ select {
   border-color: #2a7a4b;
 }
 
+.calc-input:disabled,
+.calc-select:disabled {
+  background: #eef2ef;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
 .calc-field-full {
   grid-column: 1 / -1;
 }
@@ -487,6 +494,21 @@ select {
   font-weight: 600;
 }
 
+.planner-row-danger td {
+  background: #fff1f1;
+}
+
+.planner-row-warn td {
+  background: #fff9db;
+}
+
+.calc-field-inline .inline-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
 .table-row-action,
 .toolbar-button {
   min-height: 36px;
@@ -518,6 +540,12 @@ select {
 }
 
 .planner-stock-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planner-readonly-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -569,6 +597,113 @@ select {
   white-space: pre-wrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   color: #30463b;
+}
+
+.fit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fit-card {
+  padding: 16px;
+  border: 1px solid #d9e2db;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.fit-card-best {
+  border-color: #2a7a4b;
+  background: #eef8f1;
+}
+
+.fit-card-bad {
+  border-color: #d48b8b;
+  background: #fff3f3;
+}
+
+.fit-card h4 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.fit-equation {
+  margin: 0 0 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  color: #30463b;
+  word-break: break-word;
+}
+
+.result-alert {
+  margin: 0;
+  color: #8b2d2d;
+  font-weight: 700;
+}
+
+.protein-graph {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #d9e2db;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.graph-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 12px;
+  color: #30463b;
+}
+
+.graph-tooltip {
+  padding: 10px 12px;
+  border: 1px solid #d9e2db;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(18, 35, 24, 0.08);
+}
+
+.graph-tooltip-label,
+.graph-tooltip-line {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.graph-tooltip-line + .graph-tooltip-line {
+  margin-top: 4px;
+}
+
+.sample-replicate-cell {
+  min-width: 160px;
+  vertical-align: top;
+}
+
+.replicate-warning {
+  border-color: #d6b400;
+  background: #fff9db;
+}
+
+.info-panel {
+  padding: 14px 16px;
+  border: 1px solid #d9e2db;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.info-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #30463b;
+}
+
+.info-panel-body {
+  margin-top: 12px;
+  color: #30463b;
+}
+
+.info-panel-body p {
+  margin: 0 0 10px;
 }
 
 .viability-indicator {

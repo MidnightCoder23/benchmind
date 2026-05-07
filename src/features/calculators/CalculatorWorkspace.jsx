@@ -10,6 +10,7 @@ import MOICalculator from './MOICalculator';
 import PercentSolutionCalculator from './PercentSolutionCalculator';
 import ResuspensionCalculator from './ResuspensionCalculator';
 import SeedingCalculator from './SeedingCalculator';
+import WBLoadingCalculator from './WBLoadingCalculator';
 import TmCalculator from './TmCalculator';
 import ViabilityCalculator from './ViabilityCalculator';
 
@@ -83,6 +84,13 @@ const calculators = [
     name: 'Bradford / BCA',
     description: 'Calculate protein concentration from a standard curve.',
     component: BradfordBCACalculator,
+  },
+  {
+    id: 'wb-loading',
+    icon: '🫧',
+    name: 'WB Loading',
+    description: 'Prepare western blot sample loading mixes.',
+    component: WBLoadingCalculator,
   },
   {
     id: 'tm',
