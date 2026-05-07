@@ -84,6 +84,30 @@ select {
   color: #54645b;
 }
 
+.section-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.section-nav-button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #cbd6ce;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #30463b;
+  cursor: pointer;
+}
+
+.section-nav-button-active {
+  border-color: #2a7a4b;
+  background: #e9f4ed;
+  color: #2a7a4b;
+  font-weight: 600;
+}
+
 .workspace-home,
 .calculator-view {
   display: flex;
@@ -102,6 +126,116 @@ select {
   margin: 8px 0 0;
   color: #54645b;
   max-width: 640px;
+}
+
+.timers-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.timer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.timer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 220px;
+  padding: 20px;
+  border: 1px solid #d9e2db;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(18, 35, 24, 0.05);
+}
+
+.timer-card-active {
+  border-color: #2a7a4b;
+  box-shadow: 0 14px 34px rgba(42, 122, 75, 0.12);
+}
+
+.timer-card-done {
+  border-color: #d48b8b;
+  animation: timer-flash 900ms ease-in-out infinite;
+}
+
+.timer-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.timer-card-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.timer-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #edf7f0;
+  color: #2a7a4b;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.timer-card-done .timer-chip {
+  background: #fff1f1;
+  color: #8b2d2d;
+}
+
+.timer-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 86px;
+  border: 1px solid #e1e7e2;
+  border-radius: 8px;
+  background: #f8fbf9;
+  color: #14213d;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.timer-card-done .timer-display {
+  background: #fff1f1;
+  border-color: #f0caca;
+  color: #8b2d2d;
+}
+
+.timer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.timer-actions .toolbar-button {
+  flex: 1;
+}
+
+.custom-timer-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@keyframes timer-flash {
+  0%,
+  100% {
+    box-shadow: 0 10px 26px rgba(216, 89, 89, 0.08);
+    background: #ffffff;
+  }
+  50% {
+    box-shadow: 0 14px 34px rgba(216, 89, 89, 0.16);
+    background: #fff4f4;
+  }
 }
 
 .launcher-grid {
@@ -774,6 +908,37 @@ select {
   grid-column: 1 / -1;
 }
 
+.dome-reminder {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid #ecd58a;
+  border-radius: 8px;
+  background: #fff9db;
+}
+
+.prep-box {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #d9e2db;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.prep-box h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.prep-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: #30463b;
+}
+
+.prep-steps li + li {
+  margin-top: 8px;
+}
+
 .summary-label {
   font-size: 0.8rem;
   font-weight: 700;
@@ -813,12 +978,20 @@ select {
     flex-direction: column;
   }
 
+  .section-nav {
+    width: 100%;
+  }
+
   .launcher-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .calculator-grid {
     grid-template-columns: 1fr;
+  }
+
+  .timer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .calc-input-row {
@@ -841,5 +1014,16 @@ select {
   .antibody-header-row {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .custom-timer-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .launcher-grid,
+  .timer-grid {
+    grid-template-columns: 1fr;
   }
 }

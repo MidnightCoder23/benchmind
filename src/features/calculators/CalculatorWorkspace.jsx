@@ -5,8 +5,10 @@ import DilutionCalculator from './DilutionCalculator';
 import DosingCalculatorV2 from './DosingCalculatorV2';
 import FoldDilutionCalculator from './FoldDilutionCalculator';
 import MasterMixCalculator from './MasterMixCalculator';
+import MatrigelDomeCalculator from './MatrigelDomeCalculator';
 import MolarityCalculator from './MolarityCalculator';
 import MOICalculator from './MOICalculator';
+import GrowthFactorCalculator from './GrowthFactorCalculator';
 import PercentSolutionCalculator from './PercentSolutionCalculator';
 import ResuspensionCalculator from './ResuspensionCalculator';
 import SeedingCalculator from './SeedingCalculator';
@@ -77,6 +79,20 @@ const calculators = [
     name: 'Master Mix',
     description: 'Scale PCR master mix for any number of reactions.',
     component: MasterMixCalculator,
+  },
+  {
+    id: 'matrigel-dome',
+    icon: '🧠',
+    name: 'Matrigel Dome',
+    description: 'Plan Matrigel dome preparation for organoid culture.',
+    component: MatrigelDomeCalculator,
+  },
+  {
+    id: 'growth-factors',
+    icon: '🌱',
+    name: 'Growth Factors',
+    description: 'Prepare working solutions of growth factors for cell culture.',
+    component: GrowthFactorCalculator,
   },
   {
     id: 'bradford-bca',

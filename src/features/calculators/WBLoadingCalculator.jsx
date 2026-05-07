@@ -107,6 +107,33 @@ export default function WBLoadingCalculator() {
     setSamples((current) => (current.length > 1 ? current.filter((row) => row.id !== id) : current));
   }
 
+  function copyLoadingTable() {
+    const header = [
+      'Sample',
+      'Concentration (µg/µL)',
+      'Sample vol (µL)',
+      'Loading buffer vol (µL)',
+      'Reducing agent vol (µL)',
+      'Water (µL)',
+    ].join('\t');
+
+    const rows = analysis.rows
+      .filter((row) => row.concentration.trim() !== '')
+      .map((row) => {
+      return [
+        row.name,
+        row.concentration,
+        formatNumber(row.sampleVolume),
+        formatNumber(row.bufferVolume),
+        formatNumber(row.reducingVolume),
+        row.tooDilute ? 'Too dilute' : formatNumber(row.waterVolume),
+      ].join('\t');
+    });
+
+    const text = [header, ...rows].join('\n');
+    navigator.clipboard?.writeText(text);
+  }
+
   return (
     <article className="panel panel-feature">
       <div className="panel-heading">
@@ -223,6 +250,12 @@ export default function WBLoadingCalculator() {
               ))}
             </tbody>
           </table>
+        </div>
+
+        <div className="planner-toolbar">
+          <button type="button" className="toolbar-button" onClick={copyLoadingTable}>
+            Copy table
+          </button>
         </div>
       </section>
 

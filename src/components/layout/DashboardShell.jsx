@@ -1,4 +1,4 @@
-export default function DashboardShell({ children }) {
+export default function DashboardShell({ children, activeSection, onSectionChange }) {
   return (
     <main className="app-shell">
       <header className="app-header">
@@ -16,6 +16,23 @@ export default function DashboardShell({ children }) {
           and seeding workflows.
         </p>
       </header>
+
+      <div className="section-nav" role="tablist" aria-label="BenchMind sections">
+        <button
+          type="button"
+          className={activeSection === 'calculators' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('calculators')}
+        >
+          Calculators
+        </button>
+        <button
+          type="button"
+          className={activeSection === 'timers' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('timers')}
+        >
+          ⏱️ Lab Timers
+        </button>
+      </div>
 
       {children}
     </main>
