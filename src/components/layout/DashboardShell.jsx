@@ -32,6 +32,20 @@ export default function DashboardShell({ children, activeSection, onSectionChang
         >
           ⏱️ Lab Timers
         </button>
+        <button
+          type="button"
+          className={activeSection === 'cultures' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('cultures')}
+        >
+          🌿 Cultures
+        </button>
+        <button
+          type="button"
+          className={activeSection === 'virus-stocks' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('virus-stocks')}
+        >
+          🦠 Virus Stocks
+        </button>
       </div>
 
       {children}

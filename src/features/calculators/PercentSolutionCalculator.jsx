@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const massUnits = {
   g: 1,
@@ -41,6 +41,17 @@ export default function PercentSolutionCalculator() {
   const [massUnit, setMassUnit] = useState('g');
   const [volumeValue, setVolumeValue] = useState('');
   const [volumeUnit, setVolumeUnit] = useState('mL');
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const result = useMemo(() => {
     const percent = parseValue(percentValue);
@@ -194,6 +205,34 @@ export default function PercentSolutionCalculator() {
     };
   }, [massUnit, massValue, mode, percentValue, volumeUnit, volumeValue]);
 
+  function handleCopyResults() {
+    const lines = [
+      mode === 'w/v'
+        ? 'Example: 10g NaCl in 100mL = 10% w/v'
+        : mode === 'v/v'
+          ? 'Example: 5mL ethanol in 100mL = 5% v/v'
+          : '% w/w = (mass solute / total mass) × 100',
+    ];
+
+    if (result.status === 'success') {
+      lines.push(`${result.label}: ${result.value} ${result.unit}`);
+      lines.push(`Used: ${result.formula}`);
+    } else {
+      lines.push(`Message: ${result.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
+
   const firstFieldLabel =
     mode === 'v/v' ? 'Solute volume' : mode === 'w/w' ? 'Solute mass' : 'Mass';
   const secondFieldLabel =
@@ -301,6 +340,10 @@ export default function PercentSolutionCalculator() {
           <p className="result-detail">{result.message}</p>
         )}
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+        {copyLabel}
+      </button>
     </article>
   );
 }

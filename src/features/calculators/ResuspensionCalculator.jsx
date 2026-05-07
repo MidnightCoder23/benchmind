@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 function formatNumber(value) {
   if (!Number.isFinite(value)) {
@@ -25,6 +25,17 @@ export default function ResuspensionCalculator() {
   const [totalCells, setTotalCells] = useState('');
   const [targetConcentration, setTargetConcentration] = useState('');
   const [currentVolume, setCurrentVolume] = useState('0');
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const result = useMemo(() => {
     const cells = parseValue(totalCells);
@@ -67,6 +78,33 @@ export default function ResuspensionCalculator() {
           : `Resuspend pellet in ${formatNumber(mediaToAddUl)} µL of media`,
     };
   }, [currentVolume, targetConcentration, totalCells]);
+
+  function handleCopyResults() {
+    const lines = ['Formula: total volume = total cells / target concentration x 1000'];
+
+    if (result.status === 'success' || result.status === 'error') {
+      lines.push(
+        `Total volume needed: ${formatNumber(result.totalVolumeUl)} µL (${formatNumber(result.totalVolumeMl)} mL)`,
+      );
+      lines.push(
+        `Volume of media to add: ${formatNumber(result.mediaToAddUl)} µL (${formatNumber(result.mediaToAddMl)} mL)`,
+      );
+      lines.push(`Message: ${result.message}`);
+    } else {
+      lines.push(`Message: ${result.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   return (
     <article className="panel panel-feature">
@@ -136,6 +174,10 @@ export default function ResuspensionCalculator() {
           <p className="result-detail">{result.message}</p>
         )}
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+        {copyLabel}
+      </button>
     </article>
   );
 }

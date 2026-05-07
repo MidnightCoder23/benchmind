@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const platePresets = {
   6: { cellsPerWell: 500000, volumePerWell: 2000 },
@@ -42,6 +42,17 @@ export default function SeedingCalculator() {
   const [bufferWells, setBufferWells] = useState('0');
   const [concentrationInput, setConcentrationInput] = useState('');
   const [concentrationEdited, setConcentrationEdited] = useState(false);
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const countResult = useMemo(() => {
     const right = parsePositive(rightCount);
@@ -163,6 +174,51 @@ export default function SeedingCalculator() {
       mediaMl: mediaUl / 1000,
     };
   }, [bufferWells, cellsPerWell, concentrationInput, plateCount, selectedPlate, volumePerWell]);
+
+  function handleCopyResults() {
+    const lines = ['Hemocytometer formula: (Right + Left) x 10000 x DF / squares counted'];
+
+    if (countResult.status === 'success') {
+      lines.push(`Hemocytometer concentration: ${formatNumber(countResult.concentration)} cells/mL`);
+      lines.push(`TB volume: ${countResult.tbVolume === null ? '--' : `${formatNumber(countResult.tbVolume)} µL`}`);
+      lines.push(
+        `Media volume: ${countResult.mediaVolume === null ? '--' : `${formatNumber(countResult.mediaVolume)} µL`}`,
+      );
+      lines.push(
+        `Prep summary: ${
+          countResult.tbVolume === null || countResult.mediaVolume === null
+            ? '10 µL cells + X µL TB + X µL media'
+            : `10 µL cells + ${formatNumber(countResult.tbVolume)} µL TB + ${formatNumber(countResult.mediaVolume)} µL media`
+        }`,
+      );
+    } else {
+      lines.push(`Hemocytometer message: ${countResult.message}`);
+    }
+
+    lines.push('Seeding formula: total cells = total wells x cells/well, suspension = total cells / concentration');
+
+    if (seedingResult.status === 'success') {
+      lines.push(`Total wells: ${formatNumber(seedingResult.totalWells)}`);
+      lines.push(`Total cells needed: ${formatNumber(seedingResult.totalCellsNeeded)}`);
+      lines.push(`Volume of cell suspension: ${formatNumber(seedingResult.suspensionUl)} µL`);
+      lines.push(
+        `Media to add: ${formatNumber(seedingResult.mediaUl)} µL (${formatNumber(seedingResult.mediaMl)} mL)`,
+      );
+    } else {
+      lines.push(`Seeding message: ${seedingResult.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   function handlePlateSelect(wells) {
     setSelectedPlate(wells);
@@ -317,6 +373,10 @@ export default function SeedingCalculator() {
             <p className="result-detail">{seedingResult.message}</p>
           )}
         </div>
+
+        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+          {copyLabel}
+        </button>
       </section>
     </article>
   );

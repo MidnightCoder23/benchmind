@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const massUnits = {
   g: 1,
@@ -94,6 +94,17 @@ export default function MolarityCalculator() {
   const [concentrationUnit, setConcentrationUnit] = useState('mM');
   const [volumeValue, setVolumeValue] = useState('');
   const [volumeUnit, setVolumeUnit] = useState('mL');
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const result = useMemo(() => {
     const mw = parseValue(molecularWeight);
@@ -209,6 +220,28 @@ export default function MolarityCalculator() {
     volumeUnit,
     volumeValue,
   ]);
+
+  function handleCopyResults() {
+    const lines = ['Leave one field blank to solve automatically.'];
+
+    if (result.status === 'success') {
+      lines.push(`${result.label}: ${formatNumber(result.value)} ${result.unit}`);
+      lines.push(`Used: ${result.formula}`);
+    } else {
+      lines.push(`Message: ${result.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   return (
     <article className="panel panel-feature">
@@ -336,6 +369,10 @@ export default function MolarityCalculator() {
           <p className="result-detail">{result.message}</p>
         )}
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+        {copyLabel}
+      </button>
     </article>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const unitDefinitions = {
   x: { category: 'fold', toBase: (value) => value },
@@ -75,6 +75,17 @@ export default function MasterMixCalculator() {
   const [includeExtra, setIncludeExtra] = useState(true);
   const [reactionVolume, setReactionVolume] = useState('25');
   const [rows, setRows] = useState(defaultRows);
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const summary = useMemo(() => {
     const reactions = parseValue(numberOfReactions);
@@ -170,6 +181,32 @@ export default function MasterMixCalculator() {
           : 'Water auto-fills the remaining reaction volume.',
     };
   }, [includeExtra, numberOfReactions, reactionVolume, rows]);
+
+  function handleCopyResults() {
+    const lines = [
+      'Volume per reaction = final concentration / stock concentration × reaction volume',
+      `Effective reactions: ${summary.effectiveReactions ? formatNumber(summary.effectiveReactions) : '--'}`,
+      `Message: ${summary.message}`,
+      'Reagent: Volume / reaction (µL)\tTotal volume (µL)',
+    ];
+
+    summary.rows.forEach((row) => {
+      lines.push(
+        `Reagent: ${row.name}\tVolume / reaction (µL): ${formatNumber(row.volumePerReaction)}\tTotal volume (µL): ${formatNumber(row.totalVolume)}`,
+      );
+    });
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   function updateRow(id, field, value) {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
@@ -396,6 +433,10 @@ export default function MasterMixCalculator() {
             </tbody>
           </table>
         </div>
+
+        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+          {copyLabel}
+        </button>
       </section>
     </article>
   );

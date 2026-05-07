@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const titerUnits = ['PFU/mL', 'TCID50/mL', 'TU/mL','gc/ml', 'IU/mL', 'vg/mL'];
 
@@ -19,6 +19,17 @@ export default function MOICalculator() {
   const [moi, setMoi] = useState('');
   const [titer, setTiter] = useState('');
   const [titerUnit, setTiterUnit] = useState('PFU/mL');
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const result = useMemo(() => {
     const inputs = {
@@ -66,6 +77,31 @@ export default function MOICalculator() {
       volumeUl,
     };
   }, [cells, moi, titer]);
+
+  function handleCopyResults() {
+    const lines = ['Formula: Volume = (cells x MOI) / titer'];
+
+    if (result.status === 'success') {
+      lines.push(
+        `Total viral units needed: ${formatNumber(result.totalUnitsNeeded)} ${titerUnit.split('/')[0]}`,
+      );
+      lines.push(`Volume to add (µL): ${formatNumber(result.volumeUl)} µL`);
+      lines.push(`Volume to add (mL): ${formatNumber(result.volumeMl)} mL of stock at ${titerUnit}`);
+    } else {
+      lines.push(`Message: ${result.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   return (
     <article className="panel panel-feature">
@@ -153,6 +189,10 @@ export default function MOICalculator() {
           <p className="result-detail">{result.message}</p>
         )}
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+        {copyLabel}
+      </button>
     </article>
   );
 }

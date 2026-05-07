@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 function formatNumber(value) {
   if (!Number.isFinite(value)) {
@@ -39,6 +39,17 @@ export default function ViabilityCalculator() {
   const [quadrantsCounted, setQuadrantsCounted] = useState('4');
   const [dilutionFactor, setDilutionFactor] = useState('1');
   const [sampleVolume, setSampleVolume] = useState('');
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const result = useMemo(() => {
     const live = parseValue(liveCells);
@@ -87,6 +98,34 @@ export default function ViabilityCalculator() {
       tone: getViabilityTone(viability),
     };
   }, [deadCells, dilutionFactor, liveCells, quadrantsCounted, sampleVolume]);
+
+  function handleCopyResults() {
+    const lines = [
+      'Formula: viability = live / (live + dead) x 100; concentration = (live / quadrants) x 10000 x dilution factor',
+    ];
+
+    if (result.status === 'success') {
+      lines.push(`Viability: ${formatNumber(result.viability)}% viable`);
+      lines.push(`Live cell concentration: ${formatNumber(result.concentration)} cells/mL`);
+      if (result.totalLiveCells !== null) {
+        lines.push(`Total live cells in sample: ${formatNumber(result.totalLiveCells)}`);
+      }
+      lines.push(`${formatNumber(result.concentration)} cells/mL, ${formatNumber(result.viability)}% viable`);
+    } else {
+      lines.push(`Message: ${result.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   return (
     <article className="panel panel-feature">
@@ -181,6 +220,10 @@ export default function ViabilityCalculator() {
           <p className="result-detail">{result.message}</p>
         )}
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+        {copyLabel}
+      </button>
     </article>
   );
 }

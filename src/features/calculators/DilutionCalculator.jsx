@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const concentrationUnits = {
   M: 1,
@@ -55,6 +55,17 @@ function getKind(field) {
 
 export default function DilutionCalculator() {
   const [fields, setFields] = useState(initialFields);
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const result = useMemo(() => {
     const entries = Object.entries(fields).map(([key, config]) => ({
@@ -162,6 +173,28 @@ export default function DilutionCalculator() {
     }));
   }
 
+  function handleCopyResults() {
+    const lines = ['Formula: C1V1 = C2V2'];
+
+    if (result.status === 'success') {
+      lines.push(`${result.missingLabel}: ${formatNumber(result.value)} ${result.unit}`);
+      lines.push(`Used: ${result.formulaText}`);
+    } else {
+      lines.push(`Message: ${result.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
+
   function renderField(key) {
     const field = fields[key];
     const kind = getKind(key);
@@ -228,6 +261,10 @@ export default function DilutionCalculator() {
           <p className="result-detail">{result.message}</p>
         )}
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+        {copyLabel}
+      </button>
     </article>
   );
 }

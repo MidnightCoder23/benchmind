@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const nearestNeighborValues = {
   AA: { h: -7.9, s: -22.2 },
@@ -51,6 +51,17 @@ export default function TmCalculator() {
   const [primerConcentration, setPrimerConcentration] = useState('250');
   const [saltConcentration, setSaltConcentration] = useState('50');
   const [method, setMethod] = useState('wallace');
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const result = useMemo(() => {
     const sequence = sequenceInput.trim().toUpperCase();
@@ -129,6 +140,36 @@ export default function TmCalculator() {
       annealingTemp: methods[method] - 5,
     };
   }, [method, primerConcentration, saltConcentration, sequenceInput]);
+
+  function handleCopyResults() {
+    const lines = ['Basic = 2 x (A+T) + 4 x (G+C); Wallace = 69.3 + 0.41 x %GC - 675/length'];
+
+    if (result.status === 'success') {
+      lines.push(`Sequence: ${result.sequence}`);
+      lines.push(`Length: ${result.length} bp`);
+      lines.push(`GC content: ${formatNumber(result.gcPercent)}%`);
+      lines.push(`GC count: ${result.gcCount}`);
+      lines.push(`AT count: ${result.atCount}`);
+      lines.push(`Basic: ${formatNumber(result.methods.basic)}°C`);
+      lines.push(`Wallace: ${formatNumber(result.methods.wallace)}°C`);
+      lines.push(`Nearest neighbor: ${formatNumber(result.methods.nearest)}°C`);
+      lines.push(`Selected Tm: ${formatNumber(result.selectedTm)}°C`);
+      lines.push(`Recommended annealing temperature: ${formatNumber(result.annealingTemp)}°C`);
+    } else {
+      lines.push(`Message: ${result.message}`);
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   return (
     <article className="panel panel-feature">
@@ -244,6 +285,10 @@ export default function TmCalculator() {
           <p className="result-detail">{result.message}</p>
         )}
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+        {copyLabel}
+      </button>
     </article>
   );
 }
