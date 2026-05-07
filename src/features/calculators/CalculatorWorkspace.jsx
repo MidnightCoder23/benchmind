@@ -1,141 +1,45 @@
-import { useMemo, useState } from 'react';
-import AntibodyCalculator from './AntibodyCalculator';
-import BradfordBCACalculator from './BradfordBCACalculator';
-import DilutionCalculator from './DilutionCalculator';
-import DosingCalculatorV2 from './DosingCalculatorV2';
-import FoldDilutionCalculator from './FoldDilutionCalculator';
-import MasterMixCalculator from './MasterMixCalculator';
-import MatrigelDomeCalculator from './MatrigelDomeCalculator';
-import MolarityCalculator from './MolarityCalculator';
-import MOICalculator from './MOICalculator';
-import GrowthFactorCalculator from './GrowthFactorCalculator';
-import PercentSolutionCalculator from './PercentSolutionCalculator';
-import ResuspensionCalculator from './ResuspensionCalculator';
-import SeedingCalculator from './SeedingCalculator';
-import WBLoadingCalculator from './WBLoadingCalculator';
-import TmCalculator from './TmCalculator';
-import ViabilityCalculator from './ViabilityCalculator';
+import { useEffect, useMemo, useState } from 'react';
+import { getCalculatorById } from './calculatorCatalog';
 
-const calculators = [
+const categorySections = [
   {
-    id: 'antibody',
-    icon: '🩸',
-    name: 'Antibody',
-    description: 'Calculate antibody volumes for flow, IF, or western blot.',
-    component: AntibodyCalculator,
+    title: 'Cell Culture',
+    ids: ['seeding', 'viability', 'resuspension', 'moi'],
   },
   {
-    id: 'dilution',
-    icon: '🧪',
-    name: 'Dilution',
-    description: 'Solve C1V1 = C2V2 by entering any three values.',
-    component: DilutionCalculator,
+    title: 'Molecular',
+    ids: ['dilution', 'molarity', 'fold-dilution', 'master-mix', 'tm', 'percent-solution'],
   },
   {
-    id: 'percent-solution',
-    icon: '💯',
-    name: '% Solution',
-    description: 'Calculate w/v, v/v, and w/w percent solutions.',
-    component: PercentSolutionCalculator,
+    title: 'Protein',
+    ids: ['bradford-bca', 'wb-loading'],
   },
   {
-    id: 'moi',
-    icon: '🦠',
-    name: 'MOI',
-    description: 'Estimate virus stock volume for a target multiplicity of infection.',
-    component: MOICalculator,
+    title: 'Viral & Dosing',
+    ids: ['dosing-v2', 'moi'],
   },
   {
-    id: 'molarity',
-    icon: '⚖️',
-    name: 'Molarity',
-    description: 'Convert between mass, moles, concentration, and volume.',
-    component: MolarityCalculator,
-  },
-  {
-    id: 'resuspension',
-    icon: '🧫',
-    name: 'Resuspension',
-    description: 'Calculate media volume to reach target cell concentration.',
-    component: ResuspensionCalculator,
-  },
-  {
-    id: 'fold-dilution',
-    icon: '🔁',
-    name: 'Serial / Fold Dilution',
-    description: 'Plan a serial dilution across any number of steps.',
-    component: FoldDilutionCalculator,
-  },
-  {
-    id: 'dosing-v2',
-    icon: '⚗️',
-    name: 'Dosing Planner',
-    description: 'Plan viral or drug dosing with serial dilution carry-over.',
-    component: DosingCalculatorV2,
-  },
-  {
-    id: 'master-mix',
-    icon: '🧬',
-    name: 'Master Mix',
-    description: 'Scale PCR master mix for any number of reactions.',
-    component: MasterMixCalculator,
-  },
-  {
-    id: 'matrigel-dome',
-    icon: '🧠',
-    name: 'Matrigel Dome',
-    description: 'Plan Matrigel dome preparation for organoid culture.',
-    component: MatrigelDomeCalculator,
-  },
-  {
-    id: 'growth-factors',
-    icon: '🌱',
-    name: 'Growth Factors',
-    description: 'Prepare working solutions of growth factors for cell culture.',
-    component: GrowthFactorCalculator,
-  },
-  {
-    id: 'bradford-bca',
-    icon: '📊',
-    name: 'Bradford / BCA',
-    description: 'Calculate protein concentration from a standard curve.',
-    component: BradfordBCACalculator,
-  },
-  {
-    id: 'wb-loading',
-    icon: '🫧',
-    name: 'WB Loading',
-    description: 'Prepare western blot sample loading mixes.',
-    component: WBLoadingCalculator,
-  },
-  {
-    id: 'tm',
-    icon: '🌡️',
-    name: 'Tm',
-    description: 'Calculate primer melting temperature and annealing conditions.',
-    component: TmCalculator,
-  },
-  {
-    id: 'seeding',
-    icon: '🔬',
-    name: 'Seeding',
-    description: 'Go from hemocytometer counts to a plate-ready seeding mix.',
-    component: SeedingCalculator,
-  },
-  {
-    id: 'viability',
-    icon: '💉',
-    name: 'Viability',
-    description: 'Calculate live cell concentration and viability from trypan blue counts.',
-    component: ViabilityCalculator,
+    title: 'Organoid',
+    ids: ['matrigel-dome', 'growth-factors'],
   },
 ];
 
-export default function CalculatorWorkspace() {
+export default function CalculatorWorkspace({
+  initialCalculatorId = null,
+  onOpenCalculator = () => {},
+  onInitialCalculatorConsumed = () => {},
+}) {
   const [activeCalculatorId, setActiveCalculatorId] = useState(null);
 
+  useEffect(() => {
+    if (initialCalculatorId) {
+      setActiveCalculatorId(initialCalculatorId);
+      onInitialCalculatorConsumed();
+    }
+  }, [initialCalculatorId, onInitialCalculatorConsumed]);
+
   const activeCalculator = useMemo(
-    () => calculators.find((calculator) => calculator.id === activeCalculatorId) ?? null,
+    () => getCalculatorById(activeCalculatorId),
     [activeCalculatorId],
   );
 
@@ -182,20 +86,37 @@ export default function CalculatorWorkspace() {
         </p>
       </div>
 
-      <div className="launcher-grid">
-        {calculators.map((calculator) => (
-          <button
-            key={calculator.id}
-            type="button"
-            className="launcher-card"
-            onClick={() => setActiveCalculatorId(calculator.id)}
-          >
-            <span className="launcher-icon" aria-hidden="true">
-              {calculator.icon}
-            </span>
-            <span className="launcher-name">{calculator.name}</span>
-            <span className="launcher-description">{calculator.description}</span>
-          </button>
+      <div className="calculator-categories">
+        {categorySections.map((section) => (
+          <section key={section.title} className="calculator-category">
+            <h3 className="calculator-category-title">{section.title}</h3>
+            <div className="launcher-grid calculator-category-grid">
+              {section.ids.map((id) => {
+                const calculator = getCalculatorById(id);
+                if (!calculator) {
+                  return null;
+                }
+
+                return (
+                  <button
+                    key={`${section.title}-${calculator.id}`}
+                    type="button"
+                    className="launcher-card"
+                    onClick={() => {
+                      setActiveCalculatorId(calculator.id);
+                      onOpenCalculator(calculator.id);
+                    }}
+                  >
+                    <span className="launcher-icon" aria-hidden="true">
+                      {calculator.icon}
+                    </span>
+                    <span className="launcher-name">{calculator.name}</span>
+                    <span className="launcher-description">{calculator.description}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         ))}
       </div>
     </section>

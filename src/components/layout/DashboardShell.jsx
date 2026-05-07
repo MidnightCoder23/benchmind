@@ -12,12 +12,18 @@ export default function DashboardShell({ children, activeSection, onSectionChang
           </div>
         </div>
         <p className="header-copy">
-          A focused set of lab calculators for dilution planning, viral dosing,
-          and seeding workflows.
+          Your bench-side research companion — calculators, timers, culture tracking, and virus stock management in one place.
         </p>
       </header>
 
       <div className="section-nav" role="tablist" aria-label="BenchMind sections">
+        <button
+          type="button"
+          className={activeSection === 'home' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('home')}
+        >
+          🏠 Home
+        </button>
         <button
           type="button"
           className={activeSection === 'calculators' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}

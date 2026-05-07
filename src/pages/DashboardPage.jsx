@@ -1,17 +1,50 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import DashboardShell from '../components/layout/DashboardShell';
 import CalculatorWorkspace from '../features/calculators/CalculatorWorkspace';
 import CulturesTracker from '../features/cultures/CulturesTracker';
+import HomePage from '../features/home/HomePage';
 import LabTimers from '../features/timers/LabTimers';
 import VirusStockRegistry from '../features/virusstocks/VirusStockRegistry';
 
 export default function DashboardPage() {
-  const [activeSection, setActiveSection] = useState('calculators');
+  const [activeSection, setActiveSection] = useState('home');
+  const [requestedCalculatorId, setRequestedCalculatorId] = useState(null);
+
+  const updateRecentCalculator = useCallback((id) => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    try {
+      const raw = window.localStorage.getItem('benchmind_recent');
+      const current = raw ? JSON.parse(raw) : [];
+      const filtered = Array.isArray(current) ? current.filter((item) => item !== id) : [];
+      window.localStorage.setItem('benchmind_recent', JSON.stringify([id, ...filtered].slice(0, 3)));
+    } catch {
+      // Recent calculators are a convenience only.
+    }
+  }, []);
+
+  const launchCalculator = useCallback((id) => {
+    updateRecentCalculator(id);
+    setRequestedCalculatorId(id);
+    setActiveSection('calculators');
+  }, [updateRecentCalculator]);
+
+  const consumeRequestedCalculator = useCallback(() => {
+    setRequestedCalculatorId(null);
+  }, []);
 
   return (
     <DashboardShell activeSection={activeSection} onSectionChange={setActiveSection}>
-      {activeSection === 'calculators' ? (
-        <CalculatorWorkspace />
+      {activeSection === 'home' ? (
+        <HomePage onLaunchCalculator={launchCalculator} />
+      ) : activeSection === 'calculators' ? (
+        <CalculatorWorkspace
+          initialCalculatorId={requestedCalculatorId}
+          onOpenCalculator={updateRecentCalculator}
+          onInitialCalculatorConsumed={consumeRequestedCalculator}
+        />
       ) : activeSection === 'timers' ? (
         <LabTimers />
       ) : activeSection === 'cultures' ? (
