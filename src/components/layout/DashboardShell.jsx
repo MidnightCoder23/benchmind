@@ -3,15 +3,16 @@ export default function DashboardShell({ children, activeSection, onSectionChang
     <main className="app-shell">
       <header className="app-header">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">
-            BM
+          <div className="brand-mark" aria-hidden="true" style={{flexDirection:'column', gap:'1px'}}>
+            <span style={{fontSize:'11px', fontWeight:400, opacity:0.8}}>BE</span>
+            <span style={{fontSize:'15px', fontWeight:700}}>NYO</span>
           </div>
-          <div>
-            <p className="eyebrow">Bench-side Calculator Suite</p>
-            <h1>BenchMind</h1>
-          </div>
-        </div>
-        <p className="header-copy">
+        <div>
+        <h1>BenchMind</h1>
+        <p className="eyebrow">Bench-side Calculator Suite</p>
+      </div>
+    </div>
+      <p className="header-copy">
           Your bench-side research companion — calculators, timers, culture tracking, and virus stock management in one place.
         </p>
       </header>

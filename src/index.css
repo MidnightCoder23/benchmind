@@ -64,18 +64,15 @@ select {
   font-size: 2.5rem;
 }
 
-.brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
+
 
 .brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+   flex-direction: column;
+  width: 68px;
+  height: 68px;
   border-radius: 14px;
   background: #c084fc;
   color: #ffffff;
