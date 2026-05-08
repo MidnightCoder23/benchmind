@@ -101,7 +101,7 @@ export default function CalculatorWorkspace({
                   <button
                     key={`${section.title}-${calculator.id}`}
                     type="button"
-                    className="launcher-card"
+                    className="launcher-card calculator-launcher-card"
                     onClick={() => {
                       setActiveCalculatorId(calculator.id);
                       onOpenCalculator(calculator.id);

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import DashboardShell from '../components/layout/DashboardShell';
 import CalculatorWorkspace from '../features/calculators/CalculatorWorkspace';
 import CulturesTracker from '../features/cultures/CulturesTracker';
+import LabPage from '../features/lab/LabPage';
 import HomePage from '../features/home/HomePage';
 import LabTimers from '../features/timers/LabTimers';
 import VirusStockRegistry from '../features/virusstocks/VirusStockRegistry';
@@ -45,6 +46,8 @@ export default function DashboardPage() {
           onOpenCalculator={updateRecentCalculator}
           onInitialCalculatorConsumed={consumeRequestedCalculator}
         />
+      ) : activeSection === 'lab' ? (
+        <LabPage />
       ) : activeSection === 'timers' ? (
         <LabTimers />
       ) : activeSection === 'cultures' ? (
