@@ -4,7 +4,7 @@ import { getCalculatorById } from './calculatorCatalog';
 const categorySections = [
   {
     title: 'Cell Culture',
-    ids: ['seeding', 'viability', 'resuspension', 'moi'],
+    ids: ['seeding', 'viability', 'resuspension', 'growth-factors', 'matrigel-dome'],
   },
   {
     title: 'Molecular',
@@ -17,10 +17,6 @@ const categorySections = [
   {
     title: 'Viral & Dosing',
     ids: ['dosing-v2', 'moi'],
-  },
-  {
-    title: 'Organoid',
-    ids: ['matrigel-dome', 'growth-factors'],
   },
 ];
 
