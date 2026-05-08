@@ -309,6 +309,38 @@ function collectLegend(layout) {
   return [...map.values()];
 }
 
+function collectConditionPalette(layout) {
+  const spec = getPlateSpec(layout.format);
+  if (spec.custom) {
+    return [];
+  }
+
+  const map = new Map();
+  for (let rowIndex = 0; rowIndex < spec.rows; rowIndex += 1) {
+    for (let colIndex = 0; colIndex < spec.cols; colIndex += 1) {
+      const cellKey = getPlateCellKey(layout.format, rowIndex, colIndex);
+      const entries = Array.isArray(layout.cells?.[cellKey]?.entries) ? layout.cells[cellKey].entries : [];
+      entries.forEach((entry) => {
+        const condition = String(entry?.condition ?? '').trim();
+        if (!condition) {
+          return;
+        }
+
+        const key = condition.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            id: entry?.id || makeId(),
+            condition,
+            color: entry?.color || plateColorChoices[0].value,
+          });
+        }
+      });
+    }
+  }
+
+  return [...map.values()];
+}
+
 function loadExperiments() {
   const experiments = loadJson(STORAGE_KEY, []);
   return Array.isArray(experiments)
@@ -444,16 +476,32 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
   }));
   const [isPlateDesignerOpen, setIsPlateDesignerOpen] = useState(false);
   const [layoutEditor, setLayoutEditor] = useState(null);
+  const [conditionPalette, setConditionPalette] = useState(() =>
+    collectConditionPalette(normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign)),
+  );
+  const [paletteDraft, setPaletteDraft] = useState({
+    condition: '',
+    color: plateColorChoices[0].value,
+  });
+  const [paintCondition, setPaintCondition] = useState(null);
   const plateDesignerRef = useRef(null);
   const editorRef = useRef(null);
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
+    const normalizedLayout = normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign);
     setForm({
       ...initialValue,
-      plateLayout: normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign),
+      plateLayout: normalizedLayout,
+    });
+    setConditionPalette(collectConditionPalette(normalizedLayout));
+    setPaletteDraft({
+      condition: '',
+      color: plateColorChoices[0].value,
     });
     setIsPlateDesignerOpen(false);
     setLayoutEditor(null);
+    setPaintCondition(null);
   }, [initialValue]);
 
   function update(field, value) {
@@ -516,6 +564,32 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     return normalizePlateLayout(current.plateLayout, current.experimentDesign);
   }
 
+  function upsertConditionPalette(condition, color) {
+    const nextCondition = String(condition ?? '').trim();
+    if (!nextCondition) {
+      return;
+    }
+
+    setConditionPalette((current) => {
+      const next = [...current];
+      const key = nextCondition.toLowerCase();
+      const existingIndex = next.findIndex((entry) => String(entry.condition).trim().toLowerCase() === key);
+      const nextEntry = {
+        id: existingIndex >= 0 ? next[existingIndex].id : makeId(),
+        condition: nextCondition,
+        color: color || plateColorChoices[0].value,
+      };
+
+      if (existingIndex >= 0) {
+        next[existingIndex] = nextEntry;
+      } else {
+        next.push(nextEntry);
+      }
+
+      return next;
+    });
+  }
+
   function setCellEntries(cellKey, entries) {
     setForm((current) => {
       const normalized = getNormalizedPlateLayout(current);
@@ -539,6 +613,51 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         experimentDesign: nextLayout.format === 'None' ? nextLayout.customText : '',
       };
     });
+  }
+
+  function getCellEntries(cellKey, current = form) {
+    const normalized = getNormalizedPlateLayout(current);
+    return Array.isArray(normalized.cells?.[cellKey]?.entries) ? normalized.cells[cellKey].entries : [];
+  }
+
+  function addEntryToCell(cellKey, entry) {
+    const nextEntry = makePlateEntry(entry);
+    if (!nextEntry) {
+      return;
+    }
+
+    setForm((current) => {
+      const normalized = getNormalizedPlateLayout(current);
+      const nextCells = { ...normalized.cells };
+      const currentEntries = Array.isArray(nextCells[cellKey]?.entries) ? nextCells[cellKey].entries : [];
+      const nextEntries = [...currentEntries];
+      const existingIndex = nextEntries.findIndex((existing) => String(existing.condition).trim().toLowerCase() === String(nextEntry.condition).trim().toLowerCase());
+
+      if (existingIndex >= 0) {
+        nextEntries[existingIndex] = nextEntry;
+      } else {
+        nextEntries.push(nextEntry);
+      }
+
+      nextCells[cellKey] = { entries: nextEntries };
+
+      const nextLayout = {
+        ...normalized,
+        cells: nextCells,
+      };
+
+      return {
+        ...current,
+        plateLayout: nextLayout,
+        experimentDesign: nextLayout.format === 'None' ? nextLayout.customText : '',
+      };
+    });
+
+    upsertConditionPalette(nextEntry.condition, nextEntry.color);
+  }
+
+  function clearCellEntries(cellKey) {
+    setCellEntries(cellKey, []);
   }
 
   function syncMatchingConditions(condition, color) {
@@ -585,39 +704,13 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       return;
     }
 
-    const nextEntry = {
-      id: makeId(),
+    addEntryToCell(layoutEditor.cellKey, {
       condition,
       color: layoutEditor.color || plateColorChoices[0].value,
-    };
-
-    setForm((current) => {
-      const normalized = getNormalizedPlateLayout(current);
-      const nextCells = { ...normalized.cells };
-      const currentEntries = Array.isArray(nextCells[layoutEditor.cellKey]?.entries) ? nextCells[layoutEditor.cellKey].entries : [];
-      const nextEntries = [...currentEntries];
-      const existingIndex = nextEntries.findIndex((entry) => String(entry.condition).trim().toLowerCase() === condition.toLowerCase());
-      if (existingIndex >= 0) {
-        nextEntries[existingIndex] = nextEntry;
-      } else {
-        nextEntries.push(nextEntry);
-      }
-      nextCells[layoutEditor.cellKey] = { entries: nextEntries };
-
-      const nextLayout = {
-        ...normalized,
-        cells: nextCells,
-      };
-
-      return {
-        ...current,
-        plateLayout: nextLayout,
-        experimentDesign: nextLayout.format === 'None' ? nextLayout.customText : '',
-      };
     });
 
     if (layoutEditor.applyToAll) {
-      syncMatchingConditions(condition, nextEntry.color);
+      syncMatchingConditions(condition, layoutEditor.color || plateColorChoices[0].value);
     }
 
     setLayoutEditor((current) =>
@@ -642,6 +735,58 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
 
   function closeLayoutEditor() {
     setLayoutEditor(null);
+  }
+
+  function beginPaint(condition, color) {
+    const nextCondition = String(condition ?? '').trim();
+    if (!nextCondition) {
+      return;
+    }
+
+    setPaintCondition({
+      condition: nextCondition,
+      color: color || plateColorChoices[0].value,
+    });
+    suppressClickRef.current = false;
+  }
+
+  function endPaint() {
+    setPaintCondition(null);
+  }
+
+  function paintCell(cellKey, source) {
+    if (!source?.condition) {
+      return;
+    }
+
+    addEntryToCell(cellKey, source);
+    suppressClickRef.current = true;
+  }
+
+  function handleCellPointerEnter(cellKey) {
+    if (paintCondition) {
+      paintCell(cellKey, paintCondition);
+    }
+  }
+
+  function handleCellDrop(cellKey, event) {
+    event.preventDefault();
+    const raw = event.dataTransfer?.getData('text/plain');
+    if (!raw) {
+      return;
+    }
+
+    try {
+      const payload = JSON.parse(raw);
+      if (payload?.condition) {
+        paintCell(cellKey, payload);
+      }
+    } catch {
+      const condition = String(raw).trim();
+      if (condition) {
+        paintCell(cellKey, { condition, color: plateColorChoices[0].value });
+      }
+    }
   }
 
   useEffect(() => {
@@ -675,6 +820,19 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [layoutEditor]);
+
+  useEffect(() => {
+    function handleMouseUp() {
+      endPaint();
+    }
+
+    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('blur', handleMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('blur', handleMouseUp);
+    };
+  }, [paintCondition]);
 
   const plateLayout = getNormalizedPlateLayout();
   const plateSpec = getPlateSpec(plateLayout.format);
@@ -801,6 +959,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     const rowLabelWidth = sizing.rowLabelWidth || 44;
     const gap = sizing.gap || 8;
     const currentEntries = layoutEditor ? (plateLayout.cells?.[layoutEditor.cellKey]?.entries ?? []) : [];
+    const paletteColors = conditionPalette.length > 0 ? conditionPalette : [];
 
     return (
       <div className="lab-modal-backdrop" role="presentation" onClick={finalizePlateDesigner}>
@@ -852,184 +1011,334 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
               ))}
             </div>
 
-            <div
-              ref={plateDesignerRef}
-              className="lab-plate-grid-shell"
-              style={{
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minHeight: 0,
-                overflow: 'auto',
-                padding: 24,
-              }}
-            >
-              {plateLayout.format === 'None' ? (
-                <textarea
-                  className="calc-input lab-textarea"
-                  rows={8}
-                  placeholder="Add a custom layout description..."
-                  value={plateLayout.customText}
-                  onChange={(event) =>
-                    updatePlateLayout({
-                      ...plateLayout,
-                      customText: event.target.value,
-                      format: 'None',
-                      cells: {},
-                    })
-                  }
-                  style={{ minHeight: 220, width: '100%', maxWidth: 900 }}
-                />
-              ) : (
-                <div
-                  className="lab-plate-grid"
-                  style={{
-                    gridTemplateColumns: `${rowLabelWidth}px repeat(${plateSpec.cols}, ${designerCellWidth}px)`,
-                    gridTemplateRows: `28px repeat(${plateSpec.rows}, ${designerCellHeight}px)`,
-                    gap: `${gap}px`,
-                    width: 'max-content',
-                    minWidth: '100%',
-                  }}
-                >
-                  <div className="lab-plate-grid-corner" style={{ width: rowLabelWidth, height: 28 }} />
-                  {plateSpec.colLabels.map((colLabel) => (
-                    <div key={`designer-col-${colLabel}`} className="lab-plate-grid-label" style={{ minWidth: designerCellWidth, minHeight: 28, fontSize: '0.8rem' }}>
-                      {colLabel}
-                    </div>
-                  ))}
-                  {Array.from({ length: plateSpec.rows }).map((_, rowIndex) => (
-                    <div key={`designer-row-${rowIndex}`} className="lab-plate-grid-row">
-                      <div
-                        className="lab-plate-grid-label lab-plate-grid-row-label"
-                        style={{ width: rowLabelWidth, minWidth: rowLabelWidth, minHeight: designerCellHeight, fontSize: '0.85rem' }}
-                      >
-                        {plateSpec.rowLabels[rowIndex] ?? rowIndex + 1}
-                      </div>
-                      {Array.from({ length: plateSpec.cols }).map((__, colIndex) => {
-                        const cellKey = getPlateCellKey(plateLayout.format, rowIndex, colIndex);
-                        const cell = plateLayout.cells?.[cellKey];
-                        const entries = Array.isArray(cell?.entries) ? cell.entries : [];
-                        const primaryEntry = entries[0];
-                        const colorChoice = plateColorChoices.find((option) => option.value === primaryEntry?.color) || plateColorChoices[0];
-                        const displayLabel = getPlateCellLabel(plateLayout.format, rowIndex, colIndex);
-                        const summary = entries.length > 0 ? `${entries[0].condition}${entries.length > 1 ? ` +${entries.length - 1}` : ''}` : '';
-
-                        return (
-                          <button
-                            key={cellKey}
-                            type="button"
-                            data-plate-cell="true"
-                            className="lab-plate-cell"
-                            title={summary || displayLabel}
-                            onClick={(event) => openCellEditor(cellKey, event)}
-                            style={{
-                              width: designerCellWidth,
-                              height: designerCellHeight,
-                              fontSize: designerCellWidth <= 60 ? '0.62rem' : '0.72rem',
-                              background: summary ? colorChoice.swatch : 'var(--color-surface)',
-                              borderColor: summary ? 'rgba(30, 27, 75, 0.15)' : 'var(--color-border)',
-                            }}
-                          >
-                            <span className="lab-plate-cell-label" style={{ fontSize: designerCellWidth <= 60 ? '0.52rem' : '0.6rem' }}>
-                              {displayLabel}
-                            </span>
-                            <span className="lab-plate-cell-condition">{summary || ''}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
-
-                  {layoutEditor ? (
-                    <div
-                      ref={editorRef}
-                      className="lab-plate-popover"
-                      style={{
-                        left: `${layoutEditor.left}px`,
-                        top: `${layoutEditor.top}px`,
-                      }}
-                    >
-                      <div className="lab-plate-popover-title">{layoutEditor.cellKey}</div>
-
-                      <div className="lab-plate-popover-list">
-                        {currentEntries.length > 0 ? (
-                          currentEntries.map((entry) => (
-                            <div key={entry.id} className="lab-plate-entry-row">
-                              <span className="lab-plate-legend-swatch" style={{ background: plateColorChoices.find((option) => option.value === entry.color)?.swatch || plateColorChoices[0].swatch }} />
-                              <span className="lab-plate-entry-text">{entry.condition}</span>
-                              <button
-                                type="button"
-                                className="lab-plate-entry-remove"
-                                aria-label={`Remove ${entry.condition}`}
-                                onClick={() => removeLayoutCondition(layoutEditor.cellKey, entry.id)}
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ))
-                        ) : (
-                          <p className="lab-plate-empty-entry">No conditions yet</p>
-                        )}
-                      </div>
-
-                      <label className="calc-field">
-                        <span className="calc-field-label">New condition</span>
-                        <input
-                          className="calc-input"
-                          type="text"
-                          value={layoutEditor.condition}
-                          onChange={(event) => setLayoutEditor((current) => ({ ...current, condition: event.target.value }))}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                              event.preventDefault();
-                              addLayoutCondition();
+            <div style={{ display: 'grid', gridTemplateColumns: '280px minmax(0, 1fr)', gap: 16, minHeight: 0 }}>
+              <aside className="lab-plate-sidebar" style={{ display: 'flex', flexDirection: 'column', gap: 14, minHeight: 0 }}>
+                <div className="panel" style={{ margin: 0 }}>
+                  <div className="summary-label" style={{ marginBottom: 8, fontSize: '0.82rem' }}>
+                    Conditions
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <label className="calc-field">
+                      <span className="calc-field-label">Add condition</span>
+                      <input
+                        className="calc-input"
+                        type="text"
+                        value={paletteDraft.condition}
+                        onChange={(event) => setPaletteDraft((current) => ({ ...current, condition: event.target.value }))}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            if (paletteDraft.condition.trim()) {
+                              upsertConditionPalette(paletteDraft.condition, paletteDraft.color);
+                              setPaletteDraft((current) => ({ ...current, condition: '' }));
                             }
+                          }
+                        }}
+                      />
+                    </label>
+
+                    <div className="lab-color-picker" style={{ marginTop: 0 }}>
+                      {plateColorChoices.map((choice) => (
+                        <button
+                          key={`palette-${choice.value}`}
+                          type="button"
+                          className="lab-color-swatch"
+                          aria-label={choice.label}
+                          title={choice.label}
+                          onClick={() => setPaletteDraft((current) => ({ ...current, color: choice.value }))}
+                          style={{
+                            background: choice.swatch,
+                            outline:
+                              paletteDraft.color === choice.value
+                                ? '2px solid var(--color-primary)'
+                                : '1px solid rgba(107, 114, 128, 0.2)',
                           }}
                         />
-                      </label>
-                      <div className="lab-color-picker">
-                        {plateColorChoices.map((choice) => (
+                      ))}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        className="toolbar-button"
+                        onClick={() => {
+                          if (!paletteDraft.condition.trim()) {
+                            return;
+                          }
+                          upsertConditionPalette(paletteDraft.condition, paletteDraft.color);
+                          setPaletteDraft((current) => ({ ...current, condition: '' }));
+                        }}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="panel" style={{ margin: 0, minHeight: 0, overflow: 'auto' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {paletteColors.length > 0 ? (
+                      paletteColors.map((entry) => (
+                        <div
+                          key={entry.id}
+                          className="lab-plate-condition-pill"
+                          draggable
+                          onMouseDown={() => beginPaint(entry.condition, entry.color)}
+                          onDragStart={(event) => {
+                            beginPaint(entry.condition, entry.color);
+                            event.dataTransfer.effectAllowed = 'copy';
+                            event.dataTransfer.setData('text/plain', JSON.stringify(entry));
+                          }}
+                          onDragEnd={endPaint}
+                          role="button"
+                          tabIndex={0}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            padding: '8px 10px',
+                            borderRadius: 999,
+                            border: '1px solid rgba(15, 23, 42, 0.08)',
+                            background: plateColorChoices.find((option) => option.value === entry.color)?.swatch || plateColorChoices[0].swatch,
+                            color: 'var(--color-text)',
+                            fontSize: '0.84rem',
+                            fontWeight: 700,
+                          }}
+                        >
+                          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.condition}</span>
                           <button
-                            key={choice.value}
                             type="button"
-                            className="lab-color-swatch"
-                            aria-label={choice.label}
-                            title={choice.label}
-                            onClick={() => setLayoutEditor((current) => ({ ...current, color: choice.value }))}
-                            style={{
-                              background: choice.swatch,
-                              outline:
-                                layoutEditor.color === choice.value
-                                  ? '2px solid var(--color-primary)'
-                                  : '1px solid rgba(107, 114, 128, 0.2)',
+                            className="lab-plate-entry-remove"
+                            aria-label={`Delete ${entry.condition}`}
+                            onMouseDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setConditionPalette((current) => current.filter((item) => item.id !== entry.id));
                             }}
-                          />
-                        ))}
-                      </div>
-                      <div className="lab-plate-popover-actions" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                        <label className="lab-checkbox" style={{ marginTop: 0 }}>
-                          <input
-                            type="checkbox"
-                            checked={layoutEditor.applyToAll}
-                            onChange={(event) => setLayoutEditor((current) => ({ ...current, applyToAll: event.target.checked }))}
-                          />
-                          <span>Apply to all matching</span>
-                        </label>
-                        <div style={{ display: 'flex', gap: 8 }}>
-                          <button type="button" className="toolbar-button" onClick={addLayoutCondition}>
-                            Add
-                          </button>
-                          <button type="button" className="toolbar-button" onClick={closeLayoutEditor}>
-                            Confirm
+                          >
+                            ×
                           </button>
                         </div>
-                      </div>
-                    </div>
-                  ) : null}
+                      ))
+                    ) : (
+                      <p className="lab-plate-empty-entry">No saved conditions yet</p>
+                    )}
+                  </div>
                 </div>
-              )}
+              </aside>
+
+              <div
+                ref={plateDesignerRef}
+                className="lab-plate-grid-shell"
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: 0,
+                  overflow: 'auto',
+                  padding: 24,
+                }}
+              >
+                {plateLayout.format === 'None' ? (
+                  <textarea
+                    className="calc-input lab-textarea"
+                    rows={8}
+                    placeholder="Add a custom layout description..."
+                    value={plateLayout.customText}
+                    onChange={(event) =>
+                      updatePlateLayout({
+                        ...plateLayout,
+                        customText: event.target.value,
+                        format: 'None',
+                        cells: {},
+                      })
+                    }
+                    style={{ minHeight: 220, width: '100%', maxWidth: 900 }}
+                  />
+                ) : (
+                  <div
+                    className="lab-plate-grid"
+                    style={{
+                      gridTemplateColumns: `${rowLabelWidth}px repeat(${plateSpec.cols}, ${designerCellWidth}px)`,
+                      gridTemplateRows: `28px repeat(${plateSpec.rows}, ${designerCellHeight}px)`,
+                      gap: `${gap}px`,
+                      width: 'max-content',
+                      minWidth: '100%',
+                    }}
+                  >
+                    <div className="lab-plate-grid-corner" style={{ width: rowLabelWidth, height: 28 }} />
+                    {plateSpec.colLabels.map((colLabel) => (
+                      <div key={`designer-col-${colLabel}`} className="lab-plate-grid-label" style={{ minWidth: designerCellWidth, minHeight: 28, fontSize: '0.8rem' }}>
+                        {colLabel}
+                      </div>
+                    ))}
+                    {Array.from({ length: plateSpec.rows }).map((_, rowIndex) => (
+                      <div key={`designer-row-${rowIndex}`} className="lab-plate-grid-row">
+                        <div
+                          className="lab-plate-grid-label lab-plate-grid-row-label"
+                          style={{ width: rowLabelWidth, minWidth: rowLabelWidth, minHeight: designerCellHeight, fontSize: '0.85rem' }}
+                        >
+                          {plateSpec.rowLabels[rowIndex] ?? rowIndex + 1}
+                        </div>
+                        {Array.from({ length: plateSpec.cols }).map((__, colIndex) => {
+                          const cellKey = getPlateCellKey(plateLayout.format, rowIndex, colIndex);
+                          const cell = plateLayout.cells?.[cellKey];
+                          const entries = Array.isArray(cell?.entries) ? cell.entries : [];
+                          const primaryEntry = entries[0];
+                          const colorChoice = plateColorChoices.find((option) => option.value === primaryEntry?.color) || plateColorChoices[0];
+                          const displayLabel = getPlateCellLabel(plateLayout.format, rowIndex, colIndex);
+                          const summary = entries.length > 0 ? `${entries[0].condition}${entries.length > 1 ? ` +${entries.length - 1}` : ''}` : '';
+
+                          return (
+                            <button
+                              key={cellKey}
+                              type="button"
+                              data-plate-cell="true"
+                              className="lab-plate-cell"
+                              title={summary || displayLabel}
+                              draggable={false}
+                              onMouseDown={() => {
+                                suppressClickRef.current = false;
+                              }}
+                              onMouseEnter={() => handleCellPointerEnter(cellKey)}
+                              onDragOver={(event) => event.preventDefault()}
+                              onDrop={(event) => handleCellDrop(cellKey, event)}
+                              onContextMenu={(event) => {
+                                event.preventDefault();
+                                clearCellEntries(cellKey);
+                              }}
+                              onClick={(event) => {
+                                if (suppressClickRef.current) {
+                                  suppressClickRef.current = false;
+                                  return;
+                                }
+                                openCellEditor(cellKey, event);
+                              }}
+                              style={{
+                                width: designerCellWidth,
+                                height: designerCellHeight,
+                                fontSize: designerCellWidth <= 60 ? '0.62rem' : '0.72rem',
+                                background: summary ? colorChoice.swatch : 'var(--color-surface)',
+                                borderColor: summary ? 'rgba(30, 27, 75, 0.15)' : 'var(--color-border)',
+                              }}
+                            >
+                              <span className="lab-plate-cell-label" style={{ fontSize: designerCellWidth <= 60 ? '0.52rem' : '0.6rem' }}>
+                                {displayLabel}
+                              </span>
+                              <span className="lab-plate-cell-condition">{summary || ''}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+
+                    {layoutEditor ? (
+                      <div
+                        ref={editorRef}
+                        className="lab-plate-popover"
+                        style={{
+                          left: `${layoutEditor.left}px`,
+                          top: `${layoutEditor.top}px`,
+                        }}
+                      >
+                        <div className="lab-plate-popover-title">{layoutEditor.cellKey}</div>
+
+                        <div className="lab-plate-popover-list">
+                          {currentEntries.length > 0 ? (
+                            currentEntries.map((entry) => (
+                              <div key={entry.id} className="lab-plate-entry-row">
+                                <span
+                                  className="lab-plate-legend-swatch"
+                                  style={{ background: plateColorChoices.find((option) => option.value === entry.color)?.swatch || plateColorChoices[0].swatch }}
+                                />
+                                <span className="lab-plate-entry-text">{entry.condition}</span>
+                                <button
+                                  type="button"
+                                  className="lab-plate-entry-remove"
+                                  aria-label={`Remove ${entry.condition}`}
+                                  onClick={() => removeLayoutCondition(layoutEditor.cellKey, entry.id)}
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="lab-plate-empty-entry">No conditions yet</p>
+                          )}
+                        </div>
+
+                        <label className="calc-field">
+                          <span className="calc-field-label">New condition</span>
+                          <input
+                            className="calc-input"
+                            type="text"
+                            value={layoutEditor.condition}
+                            onChange={(event) => setLayoutEditor((current) => ({ ...current, condition: event.target.value }))}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault();
+                                addLayoutCondition();
+                              }
+                            }}
+                          />
+                        </label>
+                        <div className="lab-color-picker">
+                          {plateColorChoices.map((choice) => (
+                            <button
+                              key={choice.value}
+                              type="button"
+                              className="lab-color-swatch"
+                              aria-label={choice.label}
+                              title={choice.label}
+                              onClick={() => setLayoutEditor((current) => ({ ...current, color: choice.value }))}
+                              style={{
+                                background: choice.swatch,
+                                outline:
+                                  layoutEditor.color === choice.value
+                                    ? '2px solid var(--color-primary)'
+                                    : '1px solid rgba(107, 114, 128, 0.2)',
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div className="lab-plate-popover-actions" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <label className="lab-checkbox" style={{ marginTop: 0 }}>
+                            <input
+                              type="checkbox"
+                              checked={layoutEditor.applyToAll}
+                              onChange={(event) => setLayoutEditor((current) => ({ ...current, applyToAll: event.target.checked }))}
+                            />
+                            <span>Apply to all matching</span>
+                          </label>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button type="button" className="toolbar-button" onClick={addLayoutCondition}>
+                              Add
+                            </button>
+                            <button type="button" className="toolbar-button" onClick={closeLayoutEditor}>
+                              Confirm
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+              </div>
             </div>
+            {plateLayout.format !== 'None' && plateLegend.length > 0 ? (
+              <div className="lab-plate-legend">
+                {plateLegend.map((entry) => (
+                  <div key={entry.condition} className="lab-plate-legend-item">
+                    <span className="lab-plate-legend-swatch" style={{ background: plateColorChoices.find((option) => option.value === entry.color)?.swatch || plateColorChoices[0].swatch }} />
+                    <span className="lab-plate-legend-text">
+                      {entry.condition} — {entry.wells.join(', ')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
