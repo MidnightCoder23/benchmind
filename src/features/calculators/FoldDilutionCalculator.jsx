@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const unitOptions = [
   'M',
@@ -33,6 +33,38 @@ export default function FoldDilutionCalculator() {
   const [numberOfSteps, setNumberOfSteps] = useState('6');
   const [volumePerStep, setVolumePerStep] = useState('100');
   const [deadVolumeEnabled, setDeadVolumeEnabled] = useState(false);
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  function handleCopyResults() {
+    const lines = [];
+    const currentUnit = concentrationUnit === 'custom' ? customUnit.trim() || 'custom units' : concentrationUnit;
+
+    result.rows.forEach((row) => {
+      lines.push(
+        `Step ${row.stepNumber} - Dilution Factor: ${row.dilutionRatio} | Volume: ${formatNumber(row.transferVolume + row.diluentVolume)} µL | Concentration: ${formatNumber(row.concentration)} ${currentUnit}`
+      );
+    });
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   const result = useMemo(() => {
     const start = startingConcentration.trim() === '' ? null : Number(startingConcentration);
@@ -239,6 +271,14 @@ export default function FoldDilutionCalculator() {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : null}
+
+      {result.status === 'success' ? (
+        <div className="planner-toolbar" style={{ marginTop: '16px' }}>
+          <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+            {copyLabel}
+          </button>
         </div>
       ) : null}
     </article>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const MU_G_PER_ML = 'µg/mL';
 const NG_PER_ML = 'ng/mL';
@@ -129,6 +129,42 @@ function calculateRow(row) {
 export default function GrowthFactorCalculator() {
   const [rows, setRows] = useState([createRow(1, 'BDNF')]);
   const [showReference, setShowReference] = useState(false);
+  const [copyLabel, setCopyLabel] = useState('Copy Results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  function handleCopyResults() {
+    const lines = [];
+    
+    analysis.forEach((row, index) => {
+      const calc = row.calculations;
+      if (calc && calc.stockConcentrationUgMl !== null) {
+        lines.push(
+          `${row.name || `Factor ${index + 1}`} - Stock Conc: ${formatNumber(calc.stockConcentrationUgMl)} µg/mL | Vol to Add: ${formatNumber(calc.stockVolumeUl)} µL | Media Vol: ${formatNumber(calc.mediaVolumeUl)} µL | Dilution Factor: ${formatNumber(calc.dilutionFactor)}x`
+        );
+      }
+    });
+
+    if (lines.length === 0) return;
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy Results');
+    }, 2000);
+  }
 
   const analysis = useMemo(
     () =>
@@ -309,6 +345,12 @@ export default function GrowthFactorCalculator() {
             Aliquot reminder: Growth factors degrade with freeze-thaw cycles. Aliquot stock into single-use volumes and store at -80°C.
           </p>
         </div>
+      </div>
+
+      <div className="planner-toolbar" style={{ marginTop: '16px' }}>
+        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+          {copyLabel}
+        </button>
       </div>
 
       <details className="info-panel">

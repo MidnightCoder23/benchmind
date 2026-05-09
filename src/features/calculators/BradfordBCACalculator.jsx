@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CartesianGrid,
   ComposedChart,
@@ -285,6 +285,42 @@ export default function BradfordBCACalculator() {
   const [dilutionFactor, setDilutionFactor] = useState('10');
   const [targetMass, setTargetMass] = useState('500');
   const [infoOpen, setInfoOpen] = useState(false);
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  function handleCopyResults() {
+    const lines = [];
+    if (analysis.bestFit) {
+      lines.push(`Curve Fit: y = ${analysis.bestFit.equation}`);
+      lines.push(`R² = ${formatNumber(analysis.bestFit.rSquared)}`);
+    }
+
+    analysis.sampleResults.forEach((res) => {
+      lines.push(
+        `Sample ${res.id} (${res.name}) - Curve Conc: ${formatNumber(res.curveConcentration)} µg/mL | Actual Stock: ${formatNumber(res.actualStockConcentration)} µg/mL | Volume for target: ${formatNumber(res.volumeForTargetMass)} µL`
+      );
+    });
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   const assay = mode === 'Bradford' ? 'OD595' : 'OD562';
 
@@ -797,6 +833,10 @@ export default function BradfordBCACalculator() {
         ) : null}
         <p className="result-detail">{analysis.message}</p>
       </div>
+
+      <button type="button" className="toolbar-button" onClick={handleCopyResults} style={{ marginBottom: '24px' }}>
+        {copyLabel}
+      </button>
 
       <details className="info-panel" open={infoOpen} onToggle={(event) => setInfoOpen(event.currentTarget.open)}>
         <summary>How this works</summary>

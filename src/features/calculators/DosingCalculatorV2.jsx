@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const MAX_ROWS = 10;
 
@@ -42,6 +42,41 @@ function formatNumber(value) {
 export default function DosingCalculatorV2() {
   const [mode, setMode] = useState('viral');
   const [rows, setRows] = useState([createRow(1), createRow(2), createRow(3)]);
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  function handleCopyResults() {
+    const lines = [];
+    calculations.forEach((calc, index) => {
+      if (calc.status === 'success') {
+        const finalConcOrMoi = mode === 'viral' ? `Final MOI: ${formatNumber(calc.finalMoi)}` : `Final Conc in well: ${formatNumber(calc.desiredConcentrationInWell)} µM`;
+        const finalConcInTube = mode === 'viral' ? `Final Conc: ${formatNumber(calc.finalConcentration)} gc/µL` : `Final Conc: ${formatNumber(calc.finalConcentration)} µM`;
+        lines.push(
+          `Row ${index + 1} - Vol Stock: ${formatNumber(calc.stockVolume)} µL | Vol Media: ${formatNumber(calc.mediaVolume)} µL | ${finalConcInTube} | ${finalConcOrMoi} | Wells: ${Math.floor(calc.wellsThisCanTreat)}`
+        );
+      }
+    });
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   const calculations = useMemo(() => {
     const baseRows = rows.map((row) => {
@@ -452,6 +487,12 @@ export default function DosingCalculatorV2() {
             ? 'Final MOI = final concentration x volume to add per well / cells per well. Red rows are impossible preps, yellow rows leave less than 5 μL.'
             : 'Final conc. in well = final concentration x volume to add per well / (total vol per well + volume to add). Red rows are impossible preps, yellow rows leave less than 5 μL.'}
         </p>
+      </div>
+
+      <div className="planner-toolbar" style={{ marginTop: '16px' }}>
+        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+          {copyLabel}
+        </button>
       </div>
     </article>
   );

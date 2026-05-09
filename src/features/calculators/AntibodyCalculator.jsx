@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const modeDefaults = {
   flow: '100',
@@ -114,6 +114,45 @@ export default function AntibodyCalculator() {
   const [ifNote, setIfNote] = useState('');
   const [membraneArea, setMembraneArea] = useState('1');
   const [blockingType, setBlockingType] = useState('5% milk');
+  const [copyLabel, setCopyLabel] = useState('Copy results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  function handleCopyResults() {
+    const lines = [];
+
+    const formatPrep = (name, prep) => {
+      if (!prep) return;
+      lines.push(`${name || 'Antibody'} - Total Vol: ${formatNumber(prep.totalVolumeUl)} µL | Antibody Stock: ${formatNumber(prep.antibodyUl)} µL | Diluent Vol: ${formatNumber(prep.diluentUl)} µL`);
+    };
+
+    if (mode === 'wb') {
+      formatPrep('Western Blot Primary', sharedPrep);
+    } else if (mode === 'flow') {
+      flowPrepRows.forEach((row, i) => formatPrep(row.name || `Antibody ${i + 1}`, row.prep));
+    } else if (mode === 'if') {
+      ifPrepSections.primary.forEach((row, i) => formatPrep(row.name || `Primary ${i + 1}`, row.prep));
+      ifPrepSections.secondary.forEach((row, i) => formatPrep(row.name || `Secondary ${i + 1}`, row.prep));
+    }
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy results');
+    }, 2000);
+  }
 
   useEffect(() => {
     setVolumePerSample(modeDefaults[mode]);
@@ -484,6 +523,12 @@ export default function AntibodyCalculator() {
           {mode === 'if' && ifNote ? <p className="result-detail">Incubation note: {ifNote}</p> : null}
         </div>
       ) : null}
+
+      <div className="planner-toolbar" style={{ marginTop: '16px' }}>
+        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+          {copyLabel}
+        </button>
+      </div>
     </article>
   );
 }

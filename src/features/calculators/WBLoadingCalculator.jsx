@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const bufferOptions = [
   { label: '4x LDS/Laemmli', multiplier: 4 },
@@ -77,6 +77,16 @@ export default function WBLoadingCalculator() {
   const [bufferLabel, setBufferLabel] = useState('4x LDS/Laemmli');
   const [reducingAgentEnabled, setReducingAgentEnabled] = useState(false);
   const [samples, setSamples] = useState([createSample(1)]);
+  const [copyLabel, setCopyLabel] = useState('Copy Results');
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const selectedBuffer = bufferOptions.find((option) => option.label === bufferLabel) ?? bufferOptions[0];
 
@@ -107,31 +117,44 @@ export default function WBLoadingCalculator() {
     setSamples((current) => (current.length > 1 ? current.filter((row) => row.id !== id) : current));
   }
 
-  function copyLoadingTable() {
+  function handleCopyResults() {
     const header = [
       'Sample',
-      'Concentration (µg/µL)',
-      'Sample vol (µL)',
-      'Loading buffer vol (µL)',
-      'Reducing agent vol (µL)',
-      'Water (µL)',
+      'Protein Concentration',
+      'Sample Vol',
+      'Loading Buffer Vol',
+      'Reducing Agent Vol',
+      'Water',
+      'Total Vol',
     ].join('\t');
 
     const rows = analysis.rows
       .filter((row) => row.concentration.trim() !== '')
       .map((row) => {
-      return [
-        row.name,
-        row.concentration,
-        formatNumber(row.sampleVolume),
-        formatNumber(row.bufferVolume),
-        formatNumber(row.reducingVolume),
-        row.tooDilute ? 'Too dilute' : formatNumber(row.waterVolume),
-      ].join('\t');
-    });
+        return [
+          row.name,
+          row.concentration,
+          formatNumber(row.sampleVolume),
+          formatNumber(row.bufferVolume),
+          formatNumber(row.reducingVolume),
+          row.tooDilute ? 'Too dilute' : formatNumber(row.waterVolume),
+          formatNumber(analysis.wellVolumeValue),
+        ].join('\t');
+      });
+
+    if (rows.length === 0) return;
 
     const text = [header, ...rows].join('\n');
-    navigator.clipboard?.writeText(text);
+    void window.navigator.clipboard?.writeText(text);
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy Results');
+    }, 2000);
   }
 
   return (
@@ -252,9 +275,9 @@ export default function WBLoadingCalculator() {
           </table>
         </div>
 
-        <div className="planner-toolbar">
-          <button type="button" className="toolbar-button" onClick={copyLoadingTable}>
-            Copy table
+        <div className="planner-toolbar" style={{ marginTop: '16px' }}>
+          <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+            {copyLabel}
           </button>
         </div>
       </section>

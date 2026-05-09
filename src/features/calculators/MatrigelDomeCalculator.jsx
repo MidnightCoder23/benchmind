@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const plateDefaults = {
   '6-well': 40,
@@ -56,10 +56,42 @@ export default function MatrigelDomeCalculator() {
   const [percentMode, setPercentMode] = useState('100');
   const [customPercent, setCustomPercent] = useState('100');
   const [safetyFactor, setSafetyFactor] = useState('1.1');
+  const [copyLabel, setCopyLabel] = useState('Copy Results');
+  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     setDomeVolume(String(plateDefaults[plateFormat]));
   }, [plateFormat]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  function handleCopyResults() {
+    if (!analysis.totalDomes) return;
+
+    const lines = [
+      `Total Domes: ${analysis.totalDomes}`,
+      `Total Matrigel Volume: ${formatNumber(analysis.totalMatrigelUl)} µL`,
+      `Per-dome Matrigel: ${formatNumber(analysis.perDomeMatrigelUl)} µL`,
+      `Per-dome Media: ${formatNumber(analysis.perDomeMediaUl)} µL`
+    ];
+
+    void window.navigator.clipboard?.writeText(lines.join('\n'));
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyLabel('Copied!');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyLabel('Copy Results');
+    }, 2000);
+  }
 
   const analysis = useMemo(() => {
     const wellsValue = parseValue(wellsToPlate);
@@ -258,6 +290,12 @@ export default function MatrigelDomeCalculator() {
         <p className="result-detail">
           Matrigel concentration selected: {matrigelConcentration}
         </p>
+      </div>
+
+      <div className="planner-toolbar" style={{ marginTop: '16px' }}>
+        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+          {copyLabel}
+        </button>
       </div>
     </article>
   );
