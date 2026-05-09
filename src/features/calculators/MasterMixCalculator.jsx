@@ -280,8 +280,8 @@ export default function MasterMixCalculator() {
               <th>Reagent</th>
               <th>Stock concentration</th>
               <th>Final concentration</th>
-              <th>Volume / reaction (µL)</th>
-              <th>Total volume (µL)</th>
+              <th>Volume / reaction (<span style={{ textTransform: 'none' }}>µL</span>)</th>
+              <th>Total volume (<span style={{ textTransform: 'none' }}>µL</span>)</th>
               <th>Row</th>
             </tr>
           </thead>
@@ -418,8 +418,8 @@ export default function MasterMixCalculator() {
             <thead>
               <tr>
                 <th>Reagent</th>
-                <th>Volume / reaction (µL)</th>
-                <th>Total volume (µL)</th>
+                <th>Volume / reaction (<span style={{ textTransform: 'none' }}>µL</span>)</th>
+                <th>Total volume (<span style={{ textTransform: 'none' }}>µL</span>)</th>
               </tr>
             </thead>
             <tbody>

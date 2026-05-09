@@ -181,12 +181,12 @@ export default function GrowthFactorCalculator() {
                 <th>Factor</th>
                 <th>Mode</th>
                 <th>Lyophilized / stock input</th>
-                <th>Target working conc. (ng/mL)</th>
-                <th>Working volume (mL)</th>
-                <th>Stock conc. (µg/mL)</th>
-                <th>Stock conc. (ng/mL)</th>
-                <th>Volume of stock to add (µL)</th>
-                <th>Media / buffer to add (µL)</th>
+                <th>Target working conc. (<span style={{ textTransform: 'none' }}>ng/mL</span>)</th>
+                <th>Working volume (<span style={{ textTransform: 'none' }}>mL</span>)</th>
+                <th>Stock conc. (<span style={{ textTransform: 'none' }}>µg/mL</span>)</th>
+                <th>Stock conc. (<span style={{ textTransform: 'none' }}>ng/mL</span>)</th>
+                <th>Volume of stock to add (<span style={{ textTransform: 'none' }}>µL</span>)</th>
+                <th>Media / buffer to add (<span style={{ textTransform: 'none' }}>µL</span>)</th>
                 <th>Dilution factor</th>
                 <th>Row</th>
               </tr>

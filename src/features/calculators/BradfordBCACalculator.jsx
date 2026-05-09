@@ -549,7 +549,7 @@ export default function BradfordBCACalculator() {
           <table className="calc-table">
             <thead>
               <tr>
-                <th>Concentration (&micro;g/mL)</th>
+                <th>Concentration (<span style={{ textTransform: 'none' }}>&micro;g/mL</span>)</th>
                 <th>Rep 1 ({assay})</th>
                 <th>Rep 2 ({assay})</th>
                 <th>Rep 3 ({assay})</th>
@@ -659,10 +659,10 @@ export default function BradfordBCACalculator() {
                 <th>Rep 2 ({assay})</th>
                 <th>Rep 3 ({assay})</th>
                 <th>Average absorbance</th>
-                <th>Curve conc. (&micro;g/mL)</th>
-                <th>Actual stock (&micro;g/mL)</th>
-                <th>Stock (&micro;g/&micro;L)</th>
-                <th>Volume for target mass (&micro;L)</th>
+                <th>Curve conc. (<span style={{ textTransform: 'none' }}>&micro;g/mL</span>)</th>
+                <th>Actual stock (<span style={{ textTransform: 'none' }}>&micro;g/mL</span>)</th>
+                <th>Stock (<span style={{ textTransform: 'none' }}>&micro;g/&micro;L</span>)</th>
+                <th>Volume for target mass (<span style={{ textTransform: 'none' }}>&micro;L</span>)</th>
                 <th>Row</th>
               </tr>
             </thead>

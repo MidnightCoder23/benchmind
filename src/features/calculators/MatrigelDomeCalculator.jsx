@@ -222,19 +222,19 @@ export default function MatrigelDomeCalculator() {
           <strong>{analysis.totalDomes ?? '--'}</strong>
         </div>
         <div className="summary-item">
-          <span className="summary-label">Total Matrigel volume needed (µL)</span>
+          <span className="summary-label">Total Matrigel volume needed (<span style={{ textTransform: 'none' }}>µL</span>)</span>
           <strong>{formatNumber(analysis.totalMatrigelUl)}</strong>
         </div>
         <div className="summary-item">
-          <span className="summary-label">Total media volume to mix in (µL)</span>
+          <span className="summary-label">Total media volume to mix in (<span style={{ textTransform: 'none' }}>µL</span>)</span>
           <strong>{formatNumber(analysis.totalMediaUl)}</strong>
         </div>
         <div className="summary-item">
-          <span className="summary-label">Per-dome Matrigel (µL)</span>
+          <span className="summary-label">Per-dome Matrigel (<span style={{ textTransform: 'none' }}>µL</span>)</span>
           <strong>{formatNumber(analysis.perDomeMatrigelUl)}</strong>
         </div>
         <div className="summary-item summary-item-full">
-          <span className="summary-label">Per-dome media (µL)</span>
+          <span className="summary-label">Per-dome media (<span style={{ textTransform: 'none' }}>µL</span>)</span>
           <strong>{formatNumber(analysis.perDomeMediaUl)}</strong>
         </div>
       </div>

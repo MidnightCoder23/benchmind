@@ -207,11 +207,11 @@ export default function WBLoadingCalculator() {
             <thead>
               <tr>
                 <th>Sample</th>
-                <th>Protein concentration (µg/µL)</th>
-                <th>Sample vol (µL)</th>
-                <th>Loading buffer vol (µL)</th>
-                <th>Reducing agent vol (µL)</th>
-                <th>Water (µL)</th>
+                <th>Protein concentration (<span style={{ textTransform: 'none' }}>µg/µL</span>)</th>
+                <th>Sample vol (<span style={{ textTransform: 'none' }}>µL</span>)</th>
+                <th>Loading buffer vol (<span style={{ textTransform: 'none' }}>µL</span>)</th>
+                <th>Reducing agent vol (<span style={{ textTransform: 'none' }}>µL</span>)</th>
+                <th>Water (<span style={{ textTransform: 'none' }}>µL</span>)</th>
                 <th>Row</th>
               </tr>
             </thead>

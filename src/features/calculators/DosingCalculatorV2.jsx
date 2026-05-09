@@ -261,21 +261,21 @@ export default function DosingCalculatorV2() {
           <thead>
             <tr>
               <th>Link</th>
-              {mode === 'viral' ? <th>Desired MOI (gc/cell)</th> : <th>Desired stock conc. (μM)</th>}
-              {mode === 'viral' ? <th>Cells/well</th> : <th>Desired conc. in well (μM)</th>}
-              <th>{mode === 'viral' ? 'Prep vol (μL)' : 'Total vol before add (μL)'}</th>
+              {mode === 'viral' ? <th>Desired MOI (gc/cell)</th> : <th>Desired stock conc. (<span style={{ textTransform: 'none' }}>μM</span>)</th>}
+              {mode === 'viral' ? <th>Cells/well</th> : <th>Desired conc. in well (<span style={{ textTransform: 'none' }}>μM</span>)</th>}
+              <th>{mode === 'viral' ? <>Prep vol (<span style={{ textTransform: 'none' }}>μL</span>)</> : <>Total vol before add (<span style={{ textTransform: 'none' }}>μL</span>)</>}</th>
               <th>Wells</th>
-              <th>Vol to add/well (μL)</th>
+              <th>Vol to add/well (<span style={{ textTransform: 'none' }}>μL</span>)</th>
               <th>Safety</th>
-              <th>{mode === 'viral' ? 'Stock (gc/μL)' : 'Stock (μM)'}</th>
-              <th>Removed for dilution (μL)</th>
-              <th>Volume stock (μL)</th>
-              <th>Volume media (μL)</th>
-              <th>{mode === 'viral' ? 'Final conc. (gc/μL)' : 'Final conc. (μM)'}</th>
-              <th>{mode === 'viral' ? 'Final MOI (gc/cell)' : 'Final conc. in well (μM)'}</th>
-              <th>Final total vol (μL)</th>
+              <th>{mode === 'viral' ? <>Stock (gc/<span style={{ textTransform: 'none' }}>μL</span>)</> : <>Stock (<span style={{ textTransform: 'none' }}>μM</span>)</>}</th>
+              <th>Removed for dilution (<span style={{ textTransform: 'none' }}>μL</span>)</th>
+              <th>Volume stock (<span style={{ textTransform: 'none' }}>μL</span>)</th>
+              <th>Volume media (<span style={{ textTransform: 'none' }}>μL</span>)</th>
+              <th>{mode === 'viral' ? <>Final conc. (gc/<span style={{ textTransform: 'none' }}>μL</span>)</> : <>Final conc. (<span style={{ textTransform: 'none' }}>μM</span>)</>}</th>
+              <th>{mode === 'viral' ? 'Final MOI (gc/cell)' : <>Final conc. in well (<span style={{ textTransform: 'none' }}>μM</span>)</>}</th>
+              <th>Final total vol (<span style={{ textTransform: 'none' }}>μL</span>)</th>
               <th>Wells this can treat</th>
-              <th>Left over (μL)</th>
+              <th>Left over (<span style={{ textTransform: 'none' }}>μL</span>)</th>
               <th>Row</th>
             </tr>
           </thead>
