@@ -4,8 +4,8 @@ export default function DashboardShell({ children, activeSection, onSectionChang
       <header className="app-header">
         <div className="brand-lockup">
           <div className="brand-mark" aria-hidden="true" style={{flexDirection:'column',gap:'1px'}}>
-            <span style={{fontSize:'11px',fontWeight:400,opacity:0.8}}>BE</span>
-            <span style={{fontSize:'15px',fontWeight:700}}>NYO</span>
+            <span style={{fontSize:'15px',fontWeight:400,opacity:0.8}}>BE</span>
+            <span style={{fontSize:'18px',fontWeight:700}}>NYO</span>
           </div>
           <div>
             <h1>BenchMind</h1>
