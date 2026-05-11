@@ -3,16 +3,19 @@ import { useEffect, useMemo, useState } from 'react';
 const STORAGE_KEY = 'benchmind_weekly_planner';
 
 const categories = [
-  { value: 'Experiment', label: 'Experiment', emoji: '🔵', tone: 'blue' },
-  { value: 'Lab Meeting', label: 'Lab Meeting', emoji: '🟣', tone: 'purple' },
-  { value: 'Presentation', label: 'Presentation', emoji: '🟠', tone: 'orange' },
-  { value: 'OOO', label: 'OOO', emoji: '🔴', tone: 'red' },
-  { value: 'Cell Culture', label: 'Cell Culture', emoji: '🟢', tone: 'green' },
-  { value: 'Restocking/Misc', label: 'Restocking/Misc', emoji: '🟡', tone: 'yellow' },
-  { value: 'Training', label: 'Training', emoji: '⚪', tone: 'grey' },
+  { value: 'Experiment', label: 'Experiment', tone: 'blue' },
+  { value: 'Lab Meeting', label: 'Lab Meeting', tone: 'purple' },
+  { value: 'Presentation', label: 'Presentation', tone: 'orange' },
+  { value: 'OOO', label: 'OOO', tone: 'red' },
+  { value: 'Cell Culture', label: 'Cell Culture', tone: 'green' },
+  { value: 'Restocking/Misc', label: 'Restocking/Misc', tone: 'grey' },
+  { value: 'Training', label: 'Training', tone: 'steel' },
+  { value: 'Virus Work', label: 'Virus Work', tone: 'deepred' },
+  { value: 'Data/Analysis', label: 'Data/Analysis', tone: 'teal' },
+  { value: 'Writing', label: 'Writing', tone: 'writing' },
 ];
 
-const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function makeId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -37,7 +40,7 @@ function parseDate(value) {
 
 function formatWeekLabel(startDate) {
   const endDate = new Date(startDate);
-  endDate.setDate(endDate.getDate() + 4);
+  endDate.setDate(endDate.getDate() + 6);
 
   const startMonth = startDate.toLocaleDateString(undefined, { month: 'short' });
   const endMonth = endDate.toLocaleDateString(undefined, { month: 'short' });
@@ -72,6 +75,7 @@ function loadTasks() {
       date: task.date || todayIso(),
       text: task.text || '',
       category: task.category || 'Experiment',
+      done: !!task.done,
     }));
   } catch {
     return [];
@@ -117,27 +121,30 @@ function exportWeekTsv(weekDates, tasks) {
   return lines.join('\n');
 }
 
-function TaskModal({ date, onClose, onSave }) {
-  const [text, setText] = useState('');
-  const [category, setCategory] = useState('Experiment');
+function TaskModal({ task, date, onClose, onSave, onDelete }) {
+  const isEditing = !!task;
+  const [text, setText] = useState(task?.text || '');
+  const [category, setCategory] = useState(task?.category || 'Experiment');
+  const [done, setDone] = useState(task?.done || false);
 
   function handleSubmit(event) {
     event.preventDefault();
     onSave({
-      id: makeId(),
-      date,
+      id: task?.id || makeId(),
+      date: task?.date || date,
       text: text.trim(),
       category,
+      done,
     });
   }
 
   return (
     <div className="lab-modal-backdrop" role="presentation" onClick={onClose}>
-      <div className="lab-modal lab-modal-narrow" role="dialog" aria-modal="true" aria-label="Add task" onClick={(event) => event.stopPropagation()}>
+      <div className="lab-modal lab-modal-narrow" role="dialog" aria-modal="true" aria-label={isEditing ? "Edit task" : "Add task"} onClick={(event) => event.stopPropagation()}>
         <div className="lab-modal-header">
           <div>
-            <h3>Add Task</h3>
-            <p>{date}</p>
+            <h3>{isEditing ? 'Edit Task' : 'Add Task'}</h3>
+            <p>{task?.date || date}</p>
           </div>
           <button type="button" className="back-button" onClick={onClose}>
             Close
@@ -155,18 +162,30 @@ function TaskModal({ date, onClose, onSave }) {
             <select className="calc-select" value={category} onChange={(event) => setCategory(event.target.value)}>
               {categories.map((item) => (
                 <option key={item.value} value={item.value}>
-                  {item.emoji} {item.label}
+                  {item.label}
                 </option>
               ))}
             </select>
           </label>
 
+          {isEditing && (
+            <label className="calc-field calc-field-full" style={{ flexDirection: 'row', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
+              <input type="checkbox" checked={done} onChange={(event) => setDone(event.target.checked)} style={{ width: '18px', height: '18px' }} />
+              <span className="calc-field-label" style={{ marginBottom: 0 }}>Mark as done</span>
+            </label>
+          )}
+
           <div className="lab-modal-actions">
+            {isEditing && (
+              <button type="button" className="toolbar-button" onClick={() => onDelete(task.id)} style={{ marginRight: 'auto', borderColor: '#ef4444', color: '#ef4444' }}>
+                Delete
+              </button>
+            )}
             <button type="button" className="toolbar-button" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="toolbar-button">
-              Save
+              {isEditing ? 'Save changes' : 'Save task'}
             </button>
           </div>
         </form>
@@ -177,30 +196,50 @@ function TaskModal({ date, onClose, onSave }) {
 
 export default function WeeklyPlanner() {
   const [tasks, setTasks] = useState(() => loadTasks());
-  const [activeDate, setActiveDate] = useState(null);
+  const [modalData, setModalData] = useState(null); // { task }
+  const [activeCategory, setActiveCategory] = useState(() => {
+    if (typeof window === 'undefined') return 'Experiment';
+    return window.localStorage.getItem('benchmind_active_category') || 'Experiment';
+  });
+  const [inlineAddingDate, setInlineAddingDate] = useState(null);
   const [draggedTaskId, setDraggedTaskId] = useState(null);
+  const [weekOffset, setWeekOffset] = useState(0);
 
   useEffect(() => {
     saveTasks(tasks);
   }, [tasks]);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('benchmind_active_category', activeCategory);
+    }
+  }, [activeCategory]);
+
   const weekStarts = useMemo(() => {
     const start = startOfCurrentWeek();
-    return [0, 1, 2, 3].map((offset) => addDays(start, offset * 7));
-  }, []);
+    return [0, 1, 2, 3].map((offset) => addDays(start, (offset + weekOffset) * 7));
+  }, [weekOffset]);
 
   const weekDates = useMemo(
     () => weekStarts.map((weekStart) => days.map((_, dayIndex) => addDays(weekStart, dayIndex).toISOString().slice(0, 10))),
     [weekStarts],
   );
 
-  function addTask(task) {
-    setTasks((current) => [task, ...current]);
-    setActiveDate(null);
+  function saveTask(task) {
+    setTasks((current) => {
+      const exists = current.find((t) => t.id === task.id);
+      if (exists) {
+        return current.map((t) => (t.id === task.id ? task : t));
+      }
+      return [task, ...current];
+    });
+    setModalData(null);
+    setInlineAddingDate(null);
   }
 
   function deleteTask(id) {
     setTasks((current) => current.filter((task) => task.id !== id));
+    setModalData(null);
   }
 
   function moveTask(id, date) {
@@ -229,20 +268,48 @@ export default function WeeklyPlanner() {
       </div>
 
       <div className="lab-toolbar">
+        <div className="week-nav">
+          <button type="button" className="toolbar-button" onClick={() => setWeekOffset((prev) => prev - 1)}>
+            ←
+          </button>
+          <button type="button" className="toolbar-button" onClick={() => setWeekOffset(0)}>
+            Current
+          </button>
+          <button type="button" className="toolbar-button" onClick={() => setWeekOffset((prev) => prev + 1)}>
+            →
+          </button>
+        </div>
         <button type="button" className="toolbar-button" onClick={handleExportWeek}>
           Export week
         </button>
       </div>
 
+      <div className="category-selector">
+        {categories.map((cat) => (
+          <button
+            key={cat.value}
+            type="button"
+            className={`category-chip ${activeCategory === cat.value ? 'active' : ''}`}
+            onClick={() => setActiveCategory(cat.value)}
+          >
+            <span className={`dot dot-${cat.tone}`} />
+            {cat.label}
+          </button>
+        ))}
+      </div>
+
       <div className="weekly-planner">
         <div className="weekly-grid weekly-grid-header">
           <div className="weekly-corner" />
-          {weekStarts.map((weekStart, index) => (
-            <div key={weekStart.toISOString()} className="weekly-week-header">
-              {formatWeekLabel(weekStart)}
-              <span>{index === 0 ? 'Current week' : `Week +${index}`}</span>
-            </div>
-          ))}
+          {weekStarts.map((weekStart) => {
+            const isCurrentWeek = weekStart.toISOString().slice(0, 10) === startOfCurrentWeek().toISOString().slice(0, 10);
+            return (
+              <div key={weekStart.toISOString()} className="weekly-week-header">
+                {formatWeekLabel(weekStart)}
+                {isCurrentWeek && <span>Current week</span>}
+              </div>
+            );
+          })}
         </div>
 
         {days.map((dayLabel, dayIndex) => (
@@ -250,12 +317,13 @@ export default function WeeklyPlanner() {
             <div className="weekly-day-label">{dayLabel}</div>
             {weekDates.map((week, weekIndex) => {
               const date = week[dayIndex];
+              const isPast = date < todayIso();
               const cellTasks = tasks.filter((task) => task.date === date);
 
               return (
                 <div
                   key={`${weekIndex}-${date}`}
-                  className="weekly-cell"
+                  className={`weekly-cell ${isPast ? 'weekly-cell-past' : ''}`}
                   role="button"
                   tabIndex={0}
                   onDragOver={(event) => {
@@ -272,15 +340,14 @@ export default function WeeklyPlanner() {
                     moveTask(taskId, date);
                     setDraggedTaskId(null);
                   }}
-                  onClick={() => setActiveDate(date)}
+                  onClick={() => setInlineAddingDate(date)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      setActiveDate(date);
+                      setInlineAddingDate(date);
                     }
                   }}
                 >
-                  <div className="weekly-cell-date">{date}</div>
                   <div className="weekly-cell-tasks">
                     {cellTasks.map((task) => {
                       const meta = categoryMeta(task.category);
@@ -288,7 +355,7 @@ export default function WeeklyPlanner() {
                         <button
                           type="button"
                           key={task.id}
-                          className={`task-pill task-pill-${meta.tone}`}
+                          className={`task-pill task-pill-${meta.tone} ${task.done ? 'task-done' : ''}`}
                           draggable
                           onDragStart={(event) => {
                             setDraggedTaskId(task.id);
@@ -297,13 +364,37 @@ export default function WeeklyPlanner() {
                           }}
                           onClick={(event) => {
                             event.stopPropagation();
-                            deleteTask(task.id);
+                            setModalData({ task });
                           }}
                         >
+                          <span className={`dot dot-${meta.tone}`} />
                           {task.text}
                         </button>
                       );
                     })}
+                    {inlineAddingDate === date && (
+                      <input
+                        autoFocus
+                        className={`inline-task-input inline-task-input-${categoryMeta(activeCategory).tone}`}
+                        placeholder="Task name..."
+                        onKeyDown={(event) => {
+                          event.stopPropagation(); // Prevents cell keydown from capturing
+                          if (event.key === 'Enter' && event.target.value.trim()) {
+                            saveTask({
+                              id: makeId(),
+                              date,
+                              text: event.target.value.trim(),
+                              category: activeCategory,
+                              done: false,
+                            });
+                          } else if (event.key === 'Escape') {
+                            setInlineAddingDate(null);
+                          }
+                        }}
+                        onBlur={() => setInlineAddingDate(null)}
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                    )}
                   </div>
                 </div>
               );
@@ -312,8 +403,13 @@ export default function WeeklyPlanner() {
         ))}
       </div>
 
-      {activeDate ? (
-        <TaskModal date={activeDate} onClose={() => setActiveDate(null)} onSave={addTask} />
+      {modalData ? (
+        <TaskModal
+          task={modalData.task}
+          onClose={() => setModalData(null)}
+          onSave={saveTask}
+          onDelete={deleteTask}
+        />
       ) : null}
     </section>
   );
