@@ -27,7 +27,7 @@ export default function DashboardShell({ children, activeSection, onSectionChang
           className={activeSection === 'calculators' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
           onClick={() => onSectionChange('calculators')}
         >
-          Calculators
+         🧮 Calculators
         </button>
         <button
           type="button"
