@@ -145,7 +145,6 @@ export default function HomePage({ onLaunchCalculator }) {
     <section className="home-page" aria-label="BenchMind home">
       <div className="home-hero">
         <div>
-          <p className="home-greeting-label">{timeGreeting}</p>
           {username ? (
             <h2 className="home-greeting">
               {timeGreeting}, {username}

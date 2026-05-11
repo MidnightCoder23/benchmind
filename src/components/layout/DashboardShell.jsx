@@ -3,7 +3,7 @@ export default function DashboardShell({ children, activeSection, onSectionChang
     <main className="app-shell">
       <header className="app-header">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true" style={{flexDirection:'column',gap:'1px'}}>
+          <div className="brand-mark" aria-hidden="true">
             <span style={{fontSize:'15px',fontWeight:400,opacity:0.8}}>BE</span>
             <span style={{fontSize:'18px',fontWeight:700}}>NYO</span>
           </div>
