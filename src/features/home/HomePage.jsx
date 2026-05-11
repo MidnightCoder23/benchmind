@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react';
 import { getCalculatorById } from '../calculators/calculatorCatalog';
 
-const quickLaunchCards = [
-  { id: 'bradford-bca', label: 'BCA/Bradford' },
-  { id: 'dosing-v2', label: 'Dosing Planner' },
-  { id: 'seeding', label: 'Seeding' },
-  { id: 'moi', label: 'MOI' },
-  { id: 'wb-loading', label: 'WB Loading' },
-  { id: 'dilution', label: 'Dilution' },
-];
+
+const categoryColors = {
+  Experiment: '#3b82f6',
+  'Lab Meeting': '#8b5cf6',
+  Presentation: '#f97316',
+  OOO: '#ef4444',
+  'Cell Culture': '#22c55e',
+  'Restocking/Misc': '#6b7280',
+  Training: '#2563eb',
+  'Virus Work': '#c0392b',
+  'Data/Analysis': '#0e7490',
+  Writing: '#7c3aed',
+};
 
 function greetingForHour(hour) {
   if (hour < 12) {
@@ -68,7 +73,7 @@ function pushRecentCalculator(id) {
   try {
     const current = readJson('benchmind_recent', []);
     const filtered = Array.isArray(current) ? current.filter((item) => item !== id) : [];
-    window.localStorage.setItem('benchmind_recent', JSON.stringify([id, ...filtered].slice(0, 3)));
+    window.localStorage.setItem('benchmind_recent', JSON.stringify([id, ...filtered].slice(0, 6)));
   } catch {
     // Intentionally silent. Recent calculators are a convenience, not critical state.
   }
@@ -84,7 +89,7 @@ export default function HomePage({ onLaunchCalculator }) {
   const stocks = useMemo(() => loadStocks(), []);
   const recentIds = useMemo(() => {
     const stored = readJson('benchmind_recent', []);
-    return Array.isArray(stored) ? stored.slice(0, 3) : [];
+    return Array.isArray(stored) ? stored.slice(0, 6) : [];
   }, []);
 
   const cultureStats = useMemo(() => {
@@ -104,6 +109,12 @@ export default function HomePage({ onLaunchCalculator }) {
 
     return { active, runningLow };
   }, [stocks]);
+
+  const todayTasks = useMemo(() => {
+    const allTasks = readJson('benchmind_weekly_planner', []);
+    const today = new Date().toISOString().split('T')[0];
+    return Array.isArray(allTasks) ? allTasks.filter((task) => task.date === today) : [];
+  }, []);
 
   function handleNameSubmit(event) {
     if (event.key !== 'Enter') {
@@ -183,39 +194,36 @@ export default function HomePage({ onLaunchCalculator }) {
         </div>
       </section>
 
-      <section className="home-launch-section">
+      <section className="home-today-section">
         <div className="home-section-header">
-          <h3>Quick Launch</h3>
-          <p>Jump straight into the calculator you need.</p>
+          <h3>Today</h3>
+          <p>Your planned tasks for {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}.</p>
         </div>
-        <div className="home-launch-grid">
-          {quickLaunchCards.map((card) => {
-            const calculator = getCalculatorById(card.id);
-            if (!calculator) {
-              return null;
-            }
-
-            return (
-              <button
-                key={card.id}
-                type="button"
-                className="launcher-card home-launch-card"
-                onClick={() => launchCalculator(card.id)}
-              >
-                <span className="launcher-icon" aria-hidden="true">
-                  {calculator.icon}
-                </span>
-                <span className="launcher-name">{card.label}</span>
-              </button>
-            );
-          })}
+        <div className="home-today-list-container">
+          {todayTasks.length > 0 ? (
+            <div className="home-today-list">
+              {todayTasks.map((task) => (
+                <div key={task.id} className="home-today-row">
+                  <span
+                    className="today-dot"
+                    style={{ backgroundColor: categoryColors[task.category] || '#94a3b8' }}
+                  />
+                  <span className={task.done ? 'today-text today-done' : 'today-text'}>
+                    {task.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="home-today-empty">Nothing planned for today.</p>
+          )}
         </div>
       </section>
 
       <section className="home-launch-section">
         <div className="home-section-header">
-          <h3>Recent</h3>
-          <p>The last three calculators you opened.</p>
+          <h3>Recently Used</h3>
+          <p>The last few calculators you opened for quick access.</p>
         </div>
         {recentCards.length > 0 ? (
           <div className="home-launch-grid">
@@ -235,7 +243,7 @@ export default function HomePage({ onLaunchCalculator }) {
           </div>
         ) : (
           <div className="panel">
-            <p className="panel-copy">No recent calculators yet.</p>
+            <p className="panel-copy">No recently used calculators yet.</p>
           </div>
         )}
       </section>

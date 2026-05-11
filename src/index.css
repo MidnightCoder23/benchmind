@@ -1060,6 +1060,7 @@ select {
 }
 
 .home-stats-section,
+.home-today-section,
 .home-launch-section {
   display: flex;
   flex-direction: column;
@@ -1096,6 +1097,50 @@ select {
 
 .home-stat-card-zero strong {
   color: #6b7280;
+}
+
+.home-today-list-container {
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 26px rgba(18, 35, 24, 0.05);
+}
+
+.home-today-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-today-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.today-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.today-text {
+  font-weight: 600;
+  color: var(--color-text);
+  font-size: 0.95rem;
+}
+
+.today-done {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.home-today-empty {
+  color: var(--color-text-muted);
+  font-style: italic;
+  margin: 0;
 }
 
 .home-launch-grid {
