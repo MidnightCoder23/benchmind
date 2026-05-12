@@ -112,7 +112,10 @@ export default function HomePage({ onLaunchCalculator }) {
 
   const todayTasks = useMemo(() => {
     const allTasks = readJson('benchmind_weekly_planner', []);
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    const local = new Date(now.getTime() - offset * 60 * 1000);
+    const today = local.toISOString().slice(0, 10);
     return Array.isArray(allTasks) ? allTasks.filter((task) => task.date === today) : [];
   }, []);
 
