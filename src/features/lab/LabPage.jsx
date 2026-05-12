@@ -2,9 +2,11 @@ import { useState } from 'react';
 import ExperimentNotebook from './ExperimentNotebook';
 import StickyNotes from './StickyNotes';
 import WeeklyPlanner from './WeeklyPlanner';
+import Protocols from './Protocols';
 
 const sections = [
   { id: 'experiments', label: 'Experiments' },
+  { id: 'protocols', label: 'Protocols' },
   { id: 'planner', label: 'Weekly Planner' },
   { id: 'notes', label: 'Sticky Notes' },
 ];
@@ -36,6 +38,8 @@ export default function LabPage() {
         <ExperimentNotebook />
       ) : activeSection === 'planner' ? (
         <WeeklyPlanner />
+      ) : activeSection === 'protocols' ? (
+        <Protocols />
       ) : (
         <StickyNotes />
       )}
