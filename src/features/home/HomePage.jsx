@@ -110,6 +110,33 @@ export default function HomePage({ onLaunchCalculator }) {
     return { active, runningLow };
   }, [stocks]);
 
+  const mediaStats = useMemo(() => {
+    const recipes = readJson('benchmind_media_reagents', []);
+    if (!Array.isArray(recipes)) return { expiringSoon: 0 };
+    
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    const today = new Date(now.getTime() - offset * 60 * 1000);
+    today.setUTCHours(0,0,0,0);
+
+    const expiringSoon = recipes.filter(recipe => {
+      if (!recipe.datePrepared || !recipe.reminderDays) return false;
+      
+      const prepDate = new Date(`${recipe.datePrepared}T00:00:00`);
+      if (Number.isNaN(prepDate.getTime())) return false;
+      
+      const expiryDate = new Date(prepDate);
+      expiryDate.setDate(expiryDate.getDate() + Number(recipe.reminderDays));
+      
+      const diffTime = expiryDate.getTime() - today.getTime();
+      const diffDays = diffTime / (1000 * 60 * 60 * 24);
+      
+      return diffDays <= 3;
+    }).length;
+
+    return { expiringSoon };
+  }, []);
+
   const todayTasks = useMemo(() => {
     const allTasks = readJson('benchmind_weekly_planner', []);
     const now = new Date();
@@ -192,6 +219,10 @@ export default function HomePage({ onLaunchCalculator }) {
           <article className={stockStats.runningLow === 0 ? 'home-stat-card home-stat-card-zero' : 'home-stat-card'}>
             <span className="summary-label">Stocks Running Low</span>
             <strong>{stockStats.runningLow}</strong>
+          </article>
+          <article className={mediaStats.expiringSoon === 0 ? 'home-stat-card home-stat-card-zero' : 'home-stat-card'}>
+            <span className="summary-label">Media Expiring Soon</span>
+            <strong>{mediaStats.expiringSoon}</strong>
           </article>
         </div>
       </section>

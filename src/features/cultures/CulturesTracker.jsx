@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import MediaReagents from './MediaReagents';
 
 const STORAGE_KEY = 'benchmind_cultures';
 
@@ -396,6 +397,7 @@ function CultureModal({ title, initialValue, onClose, onSave }) {
 }
 
 export default function CulturesTracker() {
+  const [activeSection, setActiveSection] = useState('cell-lines');
   const [cultures, setCultures] = useState(() => loadCultures());
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
@@ -557,33 +559,52 @@ export default function CulturesTracker() {
     <section className="cultures-page" aria-label="Culture tracker">
       <div className="workspace-intro">
         <h2>Culture Tracker</h2>
-        <p>Track cell lines, passage history, split timing, and mycoplasma status in one place.</p>
+        <p>Track cell lines, passage history, split timing, mycoplasma status, and media recipes in one place.</p>
       </div>
 
-      <div className="cultures-toolbar">
-        <div className="cultures-toolbar-actions">
-          <button type="button" className="toolbar-button" onClick={openAddModal}>
-            Add Culture
-          </button>
-          <button type="button" className="toolbar-button" onClick={handleExportCsv}>
-            Export CSV
-          </button>
-          <button type="button" className="toolbar-button" onClick={handleCopyAll}>
-            Copy All
-          </button>
-        </div>
-
-        <label className="cultures-search">
-          <span className="sr-only">Search cultures</span>
-          <input
-            className="calc-input"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name, type, or status"
-          />
-        </label>
+      <div className="lab-subnav" role="tablist" aria-label="Cultures sections">
+        <button
+          type="button"
+          className={activeSection === 'cell-lines' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => setActiveSection('cell-lines')}
+        >
+          Cell Lines
+        </button>
+        <button
+          type="button"
+          className={activeSection === 'media' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => setActiveSection('media')}
+        >
+          Media & Reagents
+        </button>
       </div>
+
+      {activeSection === 'cell-lines' ? (
+        <>
+          <div className="cultures-toolbar">
+            <div className="cultures-toolbar-actions">
+              <button type="button" className="toolbar-button" onClick={openAddModal}>
+                Add Culture
+              </button>
+              <button type="button" className="toolbar-button" onClick={handleExportCsv}>
+                Export CSV
+              </button>
+              <button type="button" className="toolbar-button" onClick={handleCopyAll}>
+                Copy All
+              </button>
+            </div>
+
+            <label className="cultures-search">
+              <span className="sr-only">Search cultures</span>
+              <input
+                className="calc-input"
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search by name, type, or status"
+              />
+            </label>
+          </div>
 
       {filteredCultures.length === 0 ? (
         <div className="panel">
@@ -717,13 +738,17 @@ export default function CulturesTracker() {
       )}
 
       {activeModal ? (
-        <CultureModal
-          title={activeModal.mode === 'log' ? 'Log Split' : editingCultureId ? 'Edit Culture' : 'Add Culture'}
-          initialValue={activeModal.initialValue}
-          onClose={closeModal}
-          onSave={handleModalSave}
-        />
-      ) : null}
+          <CultureModal
+            title={activeModal.mode === 'log' ? 'Log Split' : editingCultureId ? 'Edit Culture' : 'Add Culture'}
+            initialValue={activeModal.initialValue}
+            onClose={closeModal}
+            onSave={handleModalSave}
+          />
+        ) : null}
+        </>
+      ) : (
+        <MediaReagents />
+      )}
     </section>
   );
 }
