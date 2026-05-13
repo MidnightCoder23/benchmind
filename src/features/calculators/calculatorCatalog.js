@@ -1,3 +1,4 @@
+import AAVqPCRCalculator from './AAVqPCRCalculator';
 import AntibodyCalculator from './AntibodyCalculator';
 import BradfordBCACalculator from './BradfordBCACalculator';
 import DilutionCalculator from './DilutionCalculator';
@@ -143,6 +144,14 @@ export const calculatorCatalog = [
     description: 'Calculate live cell concentration and viability from trypan blue counts.',
     category: 'cell-culture',
     component: ViabilityCalculator,
+  },
+  {
+    id: 'aav-qpcr',
+    icon: '🧬',
+    name: 'AAV qPCR / Titration',
+    description: 'Calculate standard curves and viral titers with ssDNA correction.',
+    category: 'viral-dosing',
+    component: AAVqPCRCalculator,
   },
 ];
 

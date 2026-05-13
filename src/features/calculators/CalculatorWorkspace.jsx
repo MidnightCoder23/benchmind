@@ -16,7 +16,7 @@ const categorySections = [
   },
   {
     title: 'Viral & Dosing',
-    ids: ['dosing-v2', 'moi'],
+    ids: ['dosing-v2', 'moi', 'aav-qpcr'],
   },
 ];
 
