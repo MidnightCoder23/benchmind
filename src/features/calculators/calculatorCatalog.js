@@ -9,6 +9,7 @@ import MasterMixCalculator from './MasterMixCalculator';
 import MatrigelDomeCalculator from './MatrigelDomeCalculator';
 import MolarityCalculator from './MolarityCalculator';
 import MOICalculator from './MOICalculator';
+import NanodropCalculator from './NanodropCalculator';
 import PercentSolutionCalculator from './PercentSolutionCalculator';
 import ResuspensionCalculator from './ResuspensionCalculator';
 import SeedingCalculator from './SeedingCalculator';
@@ -40,6 +41,14 @@ export const calculatorCatalog = [
     description: 'Calculate w/v, v/v, and w/w percent solutions.',
     category: 'molecular',
     component: PercentSolutionCalculator,
+  },
+  {
+    id: 'nanodrop',
+    icon: '💧',
+    name: 'Nanodrop / Purity',
+    description: 'Calculate concentration and evaluate purity ratios for DNA, RNA, and protein.',
+    category: 'molecular',
+    component: NanodropCalculator,
   },
   {
     id: 'moi',
