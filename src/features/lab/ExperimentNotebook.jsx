@@ -932,6 +932,127 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     );
   }
 
+  function printPlateLayout() {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const sizing = plateDesignerSizing[plateLayout.format] || plateDesignerSizing.None;
+    const designerCellWidth = sizing.cellWidth || 40;
+    const designerCellHeight = sizing.cellHeight || 40;
+    const rowLabelWidth = sizing.rowLabelWidth || 44;
+    const gap = sizing.gap || 8;
+
+    let gridHtml = '';
+    if (plateLayout.format === 'None') {
+      gridHtml = `<div style="padding: 20px; border: 1px solid #ddd; width: 100%; min-height: 100px; white-space: pre-wrap;">${plateLayout.customText || 'No layout description.'}</div>`;
+    } else {
+      let colLabelsHtml = plateSpec.colLabels.map(label => `
+        <div style="min-width: ${designerCellWidth}px; min-height: 28px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; font-weight: bold; border-bottom: 1px solid #eee;">${label}</div>
+      `).join('');
+      
+      let rowsHtml = Array.from({ length: plateSpec.rows }).map((_, rowIndex) => {
+        let rowLabel = plateSpec.rowLabels[rowIndex] ?? rowIndex + 1;
+        let cellsHtml = Array.from({ length: plateSpec.cols }).map((__, colIndex) => {
+          const cellKey = getPlateCellKey(plateLayout.format, rowIndex, colIndex);
+          const cell = plateLayout.cells?.[cellKey];
+          const entries = Array.isArray(cell?.entries) ? cell.entries : [];
+          const primaryEntry = entries[0];
+          const colorChoice = plateColorChoices.find((option) => option.value === primaryEntry?.color) || plateColorChoices[0];
+          const displayLabel = getPlateCellLabel(plateLayout.format, rowIndex, colIndex);
+          const summary = entries.length > 0 ? `${entries[0].condition}${entries.length > 1 ? ` +${entries.length - 1}` : ''}` : '';
+          
+          return `
+            <div style="width: ${designerCellWidth}px; height: ${designerCellHeight}px; font-size: ${designerCellWidth <= 60 ? '0.62rem' : '0.72rem'}; background: ${summary ? colorChoice.swatch : 'white'}; border: 1px solid rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; box-sizing: border-box;">
+              <span style="font-size: ${designerCellWidth <= 60 ? '0.52rem' : '0.6rem'}; color: #666;">${displayLabel}</span>
+              <span style="text-align: center; overflow: hidden; text-overflow: ellipsis; width: 100%; font-weight: bold;">${summary || ''}</span>
+            </div>
+          `;
+        }).join('');
+        
+        return `
+          <div style="display: flex; align-items: stretch; gap: ${gap}px;">
+            <div style="width: ${rowLabelWidth}px; min-width: ${rowLabelWidth}px; min-height: ${designerCellHeight}px; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; font-weight: bold; border-right: 1px solid #eee;">${rowLabel}</div>
+            ${cellsHtml}
+          </div>
+        `;
+      }).join('');
+
+      gridHtml = `
+        <div style="display: inline-block; border: 1px solid #eee; padding: 10px; background: white;">
+          <div style="display: flex; align-items: center; gap: ${gap}px; margin-bottom: ${gap}px;">
+            <div style="width: ${rowLabelWidth}px; height: 28px;"></div>
+            ${colLabelsHtml}
+          </div>
+          <div style="display: flex; flex-direction: column; gap: ${gap}px;">
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    let legendHtml = '';
+    if (plateLayout.format !== 'None' && plateLegend.length > 0) {
+      const legendItems = plateLegend.map(entry => `
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: ${plateColorChoices.find(o => o.value === entry.color)?.swatch || plateColorChoices[0].swatch}; border: 1px solid rgba(0,0,0,0.1);"></span>
+          <span style="font-size: 0.9rem;">${entry.condition}</span>
+        </div>
+      `).join('');
+      legendHtml = `
+        <div style="margin-top: 32px;">
+          <h2 style="font-size: 1.2rem; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 4px;">Conditions</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+            ${legendItems}
+          </div>
+        </div>
+      `;
+    }
+
+    const html = [
+      '<html>',
+      '<head>',
+      '  <title>BenchMind - Plate Layout</title>',
+      '  <style>',
+      '    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 40px; color: #1e293b; background: white; }',
+      '    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #334155; padding-bottom: 10px; }',
+      '    .brand { font-weight: bold; font-size: 1.2rem; color: #0f172a; }',
+      '    .date { color: #64748b; font-size: 0.9rem; }',
+      '    h1 { margin: 0; font-size: 1.5rem; }',
+      '    .plate-container { display: flex; justify-content: center; margin-top: 20px; }',
+      '    @media print {',
+      '      body { padding: 20px; }',
+      '      header { margin-top: 0; }',
+      '      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }',
+      '    }',
+      '  </style>',
+      '</head>',
+      '<body>',
+      '  <header>',
+      '    <div class="brand">BenchMind</div>',
+      '    <div class="date">Printed on ' + formatDate(todayIso()) + '</div>',
+      '  </header>',
+      '  <div style="margin-bottom: 20px;">',
+      '    <h1>' + (form.title || 'Experiment Plate Layout') + '</h1>',
+      '  </div>',
+      '  <div class="plate-container">',
+      '    ' + gridHtml,
+      '  </div>',
+      '  ' + legendHtml,
+      '  <script>',
+      '    window.onload = () => {',
+      '      setTimeout(() => {',
+      '        window.print();',
+      '      }, 250);',
+      '    };',
+      '  </script>',
+      '</body>',
+      '</html>'
+    ].join('\n');
+
+    printWindow.document.write(html);
+    printWindow.document.close();
+  }
+
   async function copyPlateLayout() {
     const text = exportPlateMatrix(plateLayout);
     if (window.navigator.clipboard?.writeText) {
@@ -983,6 +1104,12 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
               <p>Build the plate map, label each well, and save it back to the experiment.</p>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
+              <button type="button" className="toolbar-button" onClick={copyPlateLayout}>
+                Copy Layout
+              </button>
+              <button type="button" className="toolbar-button" onClick={() => printPlateLayout()}>
+                Print Layout
+              </button>
               <button type="button" className="toolbar-button" onClick={finalizePlateDesigner}>
                 Close
               </button>
