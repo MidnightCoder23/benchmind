@@ -16,6 +16,53 @@ const plateColorChoices = [
   { value: 'plate-slate', label: 'Slate', swatch: '#e2e8f0' },
 ];
 
+function WellPieSlices({ entries, size }) {
+  if (!entries || entries.length <= 1) return null;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size / 2 - 1;
+  const total = entries.length;
+  const sliceAngle = (2 * Math.PI) / total;
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none' }}
+    >
+      <defs>
+        <clipPath id={`rounded-${size}`}>
+          <rect x="0" y="0" width={size} height={size} rx="7" ry="7" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#rounded-${size})`}>
+        {entries.map((entry, index) => {
+          const startAngle = index * sliceAngle - Math.PI / 2;
+          const endAngle = startAngle + sliceAngle;
+          const x1 = cx + r * Math.cos(startAngle);
+          const y1 = cy + r * Math.sin(startAngle);
+          const x2 = cx + r * Math.cos(endAngle);
+          const y2 = cy + r * Math.sin(endAngle);
+          const largeArc = sliceAngle > Math.PI ? 1 : 0;
+          const swatch = plateColorChoices.find(
+            (option) => option.value === entry.color
+          )?.swatch || plateColorChoices[0].swatch;
+          return (
+            <path
+              key={entry.id || index}
+              d={`M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${largeArc},1 ${x2},${y2} Z`}
+              fill={swatch}
+              stroke="white"
+              strokeWidth="1.5"
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
 const plateFormats = {
   '6-well': { label: '6-well', rows: 2, cols: 3, rowLabels: ['A', 'B'], colLabels: ['1', '2', '3'], custom: false },
   '12-well': { label: '12-well', rows: 3, cols: 4, rowLabels: ['A', 'B', 'C'], colLabels: ['1', '2', '3', '4'], custom: false },
@@ -476,6 +523,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
   }));
   const [isPlateDesignerOpen, setIsPlateDesignerOpen] = useState(false);
   const [layoutEditor, setLayoutEditor] = useState(null);
+  const [draggingCellKey, setDraggingCellKey] = useState(null);
   const [conditionPalette, setConditionPalette] = useState(() =>
     collectConditionPalette(normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign)),
   );
@@ -622,34 +670,32 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
 
   function addEntryToCell(cellKey, entry) {
     const nextEntry = makePlateEntry(entry);
-    if (!nextEntry) {
-      return;
-    }
+    if (!nextEntry) return;
 
     setForm((current) => {
-      const normalized = getNormalizedPlateLayout(current);
-      const nextCells = { ...normalized.cells };
-      const currentEntries = Array.isArray(nextCells[cellKey]?.entries) ? nextCells[cellKey].entries : [];
-      const nextEntries = [...currentEntries];
-      const existingIndex = nextEntries.findIndex((existing) => String(existing.condition).trim().toLowerCase() === String(nextEntry.condition).trim().toLowerCase());
+      const existingCells = current.plateLayout?.cells || {};
+      const existingEntries = Array.isArray(existingCells[cellKey]?.entries)
+        ? existingCells[cellKey].entries
+        : [];
 
-      if (existingIndex >= 0) {
-        nextEntries[existingIndex] = nextEntry;
-      } else {
-        nextEntries.push(nextEntry);
-      }
+      const alreadyExists = existingEntries.findIndex(
+        (e) => String(e.condition).trim().toLowerCase() ===
+               String(nextEntry.condition).trim().toLowerCase()
+      );
 
-      nextCells[cellKey] = { entries: nextEntries };
-
-      const nextLayout = {
-        ...normalized,
-        cells: nextCells,
-      };
+      const nextEntries = alreadyExists >= 0
+        ? existingEntries.map((e, i) => i === alreadyExists ? nextEntry : e)
+        : [...existingEntries, nextEntry];
 
       return {
         ...current,
-        plateLayout: nextLayout,
-        experimentDesign: nextLayout.format === 'None' ? nextLayout.customText : '',
+        plateLayout: {
+          ...current.plateLayout,
+          cells: {
+            ...existingCells,
+            [cellKey]: { entries: nextEntries },
+          },
+        },
       };
     });
 
@@ -774,6 +820,23 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     const raw = event.dataTransfer?.getData('text/plain');
     if (!raw) {
       return;
+    }
+
+    if (draggingCellKey && draggingCellKey !== cellKey) {
+      const sourceEntries = plateLayout.cells?.[draggingCellKey]?.entries;
+      if (sourceEntries && sourceEntries.length > 0) {
+        updatePlateLayout({
+          ...plateLayout,
+          cells: {
+            ...plateLayout.cells,
+            [cellKey]: {
+              entries: sourceEntries.map((entry) => ({ ...entry, id: makeId() })),
+            },
+          },
+        });
+        setDraggingCellKey(null);
+        return;
+      }
     }
 
     try {
@@ -913,14 +976,16 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
                     key={`preview-${cellKey}`}
                     className="lab-plate-cell"
                     style={{
+                      position: 'relative',
                       width: thumbnailCellSize,
                       height: thumbnailCellSize,
                       padding: 0,
-                      background: summary ? colorChoice.swatch : 'var(--color-surface)',
+                      background: entries.length > 1 ? 'transparent' : summary ? colorChoice.swatch : 'var(--color-surface)',
                       borderColor: summary ? 'rgba(30, 27, 75, 0.15)' : 'var(--color-border)',
                     }}
                     title={summary || cellKey}
                   >
+                    <WellPieSlices entries={entries} size={thumbnailCellSize} />
                     <span className="sr-only">{summary || cellKey}</span>
                   </div>
                 );
@@ -1325,7 +1390,17 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
                               data-plate-cell="true"
                               className="lab-plate-cell"
                               title={summary || displayLabel}
-                              draggable={false}
+                              draggable={entries.length > 0}
+                              onDragStart={(event) => {
+                                if (entries.length === 0) {
+                                  event.preventDefault();
+                                  return;
+                                }
+                                setDraggingCellKey(cellKey);
+                                event.dataTransfer.effectAllowed = 'copy';
+                                event.dataTransfer.setData('text/plain', cellKey);
+                              }}
+                              onDragEnd={() => setDraggingCellKey(null)}
                               onMouseDown={() => {
                                 suppressClickRef.current = false;
                               }}
@@ -1344,17 +1419,19 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
                                 openCellEditor(cellKey, event);
                               }}
                               style={{
+                                position: 'relative',
                                 width: designerCellWidth,
                                 height: designerCellHeight,
                                 fontSize: designerCellWidth <= 60 ? '0.62rem' : '0.72rem',
-                                background: summary ? colorChoice.swatch : 'var(--color-surface)',
+                                background: entries.length > 1 ? 'transparent' : summary ? colorChoice.swatch : 'var(--color-surface)',
                                 borderColor: summary ? 'rgba(30, 27, 75, 0.15)' : 'var(--color-border)',
                               }}
                             >
-                              <span className="lab-plate-cell-label" style={{ fontSize: designerCellWidth <= 60 ? '0.52rem' : '0.6rem' }}>
-                                {displayLabel}
+                              <WellPieSlices entries={entries} size={designerCellWidth} />
+                              <span className="lab-plate-cell-label" style={{ fontSize: designerCellWidth <= 60 ? '0.52rem' : '0.6rem', position: 'relative', zIndex: 1 }}>
+                              {displayLabel}
                               </span>
-                              <span className="lab-plate-cell-condition">{summary || ''}</span>
+                            <span className="lab-plate-cell-condition" style={{ position: 'relative', zIndex: 1 }}>{summary || ''}</span>
                             </button>
                           );
                         })}

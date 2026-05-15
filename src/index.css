@@ -1901,9 +1901,10 @@ select {
   justify-content: center;
   width: 36px;
   height: 36px;
-  padding: 4px;
+  padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+  overflow: hidden;
   color: var(--color-text);
   font-size: 0.63rem;
   line-height: 1.05;
