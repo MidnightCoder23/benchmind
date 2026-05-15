@@ -2,9 +2,49 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 const MAX_ROWS = 10;
 
+function readStoredArray(key) {
+  if (typeof window === 'undefined') {
+    return [];
+  }
+
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) {
+      return [];
+    }
+
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function uniqueNames(rows) {
+  return [...new Set(rows.map((row) => String(row?.name ?? '').trim()).filter(Boolean))];
+}
+
+function loadCellLineOptions() {
+  const cultures = readStoredArray('benchmind_cultures');
+  return uniqueNames(
+    cultures.filter((culture) => {
+      const status = String(culture?.status ?? '').trim();
+      return status !== 'Frozen Down' && status !== 'Retired';
+    }),
+  );
+}
+
+function loadVirusStockOptions() {
+  return uniqueNames(readStoredArray('benchmind_virus_stocks'));
+}
+
 function createRow(id) {
   return {
     id,
+    cellLineChoice: '',
+    cellLineManual: '',
+    virusStockChoice: '',
+    virusStockManual: '',
     desiredMoi: '',
     desiredStockConcentration: '',
     desiredWellConcentration: '',
@@ -44,6 +84,8 @@ export default function DosingCalculatorV2() {
   const [rows, setRows] = useState([createRow(1), createRow(2), createRow(3)]);
   const [copyLabel, setCopyLabel] = useState('Copy results');
   const copyTimerRef = useRef(null);
+  const cellLineOptions = loadCellLineOptions();
+  const virusStockOptions = loadVirusStockOptions();
 
   useEffect(
     () => () => {
@@ -296,6 +338,8 @@ export default function DosingCalculatorV2() {
           <thead>
             <tr>
               <th>Link</th>
+              {mode === 'viral' ? <th>Cell line</th> : null}
+              {mode === 'viral' ? <th>Virus stock</th> : null}
               {mode === 'viral' ? <th>Desired MOI (gc/cell)</th> : <th>Desired stock conc. (<span style={{ textTransform: 'none' }}>μM</span>)</th>}
               {mode === 'viral' ? <th>Cells/well</th> : <th>Desired conc. in well (<span style={{ textTransform: 'none' }}>μM</span>)</th>}
               <th>{mode === 'viral' ? <>Prep vol (<span style={{ textTransform: 'none' }}>μL</span>)</> : <>Total vol before add (<span style={{ textTransform: 'none' }}>μL</span>)</>}</th>
@@ -333,6 +377,99 @@ export default function DosingCalculatorV2() {
                       </span>
                     ) : null}
                   </td>
+                  {mode === 'viral' ? (
+                    <td>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {cellLineOptions.length > 0 ? (
+                          <>
+                            <select
+                              className="calc-input table-input"
+                              value={row.cellLineChoice}
+                              onChange={(event) => {
+                                const nextChoice = event.target.value;
+                                updateRow(row.id, 'cellLineChoice', nextChoice);
+                                if (nextChoice !== 'Other/Not applicable') {
+                                  updateRow(row.id, 'cellLineManual', '');
+                                }
+                              }}
+                            >
+                              <option value="">Select cell line</option>
+                              {cellLineOptions.map((name) => (
+                                <option key={name} value={name}>
+                                  {name}
+                                </option>
+                              ))}
+                              <option value="Other/Not applicable">Other/Not applicable</option>
+                            </select>
+                            {row.cellLineChoice === 'Other/Not applicable' ? (
+                              <input
+                                className="calc-input table-input"
+                                type="text"
+                                value={row.cellLineManual}
+                                onChange={(event) => updateRow(row.id, 'cellLineManual', event.target.value)}
+                                placeholder="Type cell line"
+                              />
+                            ) : null}
+                          </>
+                        ) : (
+                          <input
+                            className="calc-input table-input"
+                            type="text"
+                            value={row.cellLineManual}
+                            onChange={(event) => updateRow(row.id, 'cellLineManual', event.target.value)}
+                            placeholder="Cell line"
+                          />
+                        )}
+                      </div>
+                    </td>
+                  ) : null}
+                  {mode === 'viral' ? (
+                    <td>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {virusStockOptions.length > 0 ? (
+                          <>
+                            <select
+                              className="calc-input table-input"
+                              value={row.virusStockChoice}
+                              onChange={(event) => {
+                                const nextChoice = event.target.value;
+                                updateRow(row.id, 'virusStockChoice', nextChoice);
+                                if (nextChoice !== 'Other') {
+                                  updateRow(row.id, 'virusStockManual', '');
+                                }
+                              }}
+                            >
+                              <option value="">Select virus stock</option>
+                              {virusStockOptions.map((name) => (
+                                <option key={name} value={name}>
+                                  {name}
+                                </option>
+                              ))}
+                              <option value="None">None</option>
+                              <option value="Other">Other</option>
+                            </select>
+                            {row.virusStockChoice === 'Other' ? (
+                              <input
+                                className="calc-input table-input"
+                                type="text"
+                                value={row.virusStockManual}
+                                onChange={(event) => updateRow(row.id, 'virusStockManual', event.target.value)}
+                                placeholder="Type virus stock"
+                              />
+                            ) : null}
+                          </>
+                        ) : (
+                          <input
+                            className="calc-input table-input"
+                            type="text"
+                            value={row.virusStockManual}
+                            onChange={(event) => updateRow(row.id, 'virusStockManual', event.target.value)}
+                            placeholder="Virus stock"
+                          />
+                        )}
+                      </div>
+                    </td>
+                  ) : null}
                   <td>
                     {mode === 'viral' ? (
                       <input
