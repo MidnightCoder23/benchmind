@@ -97,7 +97,10 @@ function createCulture(input = {}) {
     status: input.status || 'Healthy',
     lastMycoplasmaTestDate: input.lastMycoplasmaTestDate || '',
     mycoplasmaResult: input.mycoplasmaResult || 'Never tested',
-    history: normalizeHistory(input.history, dateOfLastSplit, passageNumber),
+    history:
+      Array.isArray(input.history) && input.history.length > 0
+        ? normalizeHistory(input.history, dateOfLastSplit, passageNumber)
+        : [],
   };
 }
 
@@ -132,7 +135,10 @@ function loadCultures() {
       return [];
     }
 
-    return parsed.map((culture) => createCulture(culture));
+    return parsed.map((culture) => createCulture({
+      ...culture,
+      history: Array.isArray(culture.history) ? culture.history : [],
+    }));
   } catch {
     return [];
   }
@@ -518,7 +524,7 @@ export default function CulturesTracker() {
           ...culture,
           ...updated,
           id: culture.id,
-          history: [newEntry, ...culture.history.filter((entry) => entry.date !== newEntry.date || entry.passageNumber !== newEntry.passageNumber)],
+          history: [newEntry, ...(culture.history || []).filter((entry) => entry.date !== newEntry.date || entry.passageNumber !== newEntry.passageNumber)],
         };
       }),
     );
@@ -702,8 +708,9 @@ export default function CulturesTracker() {
                   className="culture-history"
                   open={isHistoryOpen}
                   onToggle={(event) => {
+                    const isOpen = event.currentTarget.open;
                     setOpenHistoryIds((current) => {
-                      const open = event.currentTarget.open;
+                      const open = isOpen;
                       if (open) {
                         return current.includes(culture.id) ? current : [...current, culture.id];
                       }
@@ -712,25 +719,29 @@ export default function CulturesTracker() {
                   }}
                 >
                   <summary>Passage history</summary>
-                  <div className="table-wrap culture-history-table-wrap">
-                    <table className="calc-table">
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Passage number</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {culture.history.map((entry) => (
-                          <tr key={`${culture.id}-${entry.date}-${entry.passageNumber}`}>
-                            <td>{formatDate(entry.date)}</td>
-                            <td>P{entry.passageNumber}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
+                    {Array.isArray(culture.history) && culture.history.length > 0 ? (
+                      <div className="table-wrap culture-history-table-wrap">
+                        <table className="calc-table">
+                          <thead>
+                            <tr>
+                              <th>Date</th>
+                              <th>Passage number</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {(culture.history || []).map((entry) => (
+                              <tr key={`${culture.id}-${entry.date}-${entry.passageNumber}`}>
+                                <td>{formatDate(entry.date)}</td>
+                                <td>P{entry.passageNumber}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p style={{ padding: '0.5rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>No splits logged yet.</p>
+                    )}
+                  </details>
               </article>
             );
           })}

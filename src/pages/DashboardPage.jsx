@@ -7,7 +7,15 @@ import HomePage from '../features/home/HomePage';
 import LabTimers from '../features/timers/LabTimers';
 import VirusStockRegistry from '../features/virusstocks/VirusStockRegistry';
 
-export default function DashboardPage() {
+export default function DashboardPage({
+  timers,
+  customTimer,
+  customName,
+  customMinutes,
+  onToggle,
+  onReset,
+  onUpdateCustom,
+}) {
   const [activeSection, setActiveSection] = useState('home');
   const [requestedCalculatorId, setRequestedCalculatorId] = useState(null);
 
@@ -49,7 +57,15 @@ export default function DashboardPage() {
       ) : activeSection === 'lab' ? (
         <LabPage />
       ) : activeSection === 'timers' ? (
-        <LabTimers />
+        <LabTimers
+          timers={timers}
+          customTimer={customTimer}
+          customName={customName}
+          customMinutes={customMinutes}
+          onToggle={onToggle}
+          onReset={onReset}
+          onUpdateCustom={onUpdateCustom}
+        />
       ) : activeSection === 'cultures' ? (
         <CulturesTracker />
       ) : (
