@@ -86,6 +86,10 @@ export default function DosingCalculatorV2() {
   const copyTimerRef = useRef(null);
   const cellLineOptions = loadCellLineOptions();
   const virusStockOptions = loadVirusStockOptions();
+  const [globalCellLineChoice, setGlobalCellLineChoice] = useState('');
+  const [globalCellLineManual, setGlobalCellLineManual] = useState('');
+  const [globalVirusStockChoice, setGlobalVirusStockChoice] = useState('');
+  const [globalVirusStockManual, setGlobalVirusStockManual] = useState('');
 
   useEffect(
     () => () => {
@@ -331,6 +335,110 @@ export default function DosingCalculatorV2() {
             {option.label}
           </button>
         ))}
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: mode === 'viral' ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
+        <label className="calc-field">
+          <span className="calc-field-label">Cell Line</span>
+          {cellLineOptions.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <select
+                className="calc-select"
+                value={globalCellLineChoice}
+                onChange={(event) => {
+                  const nextChoice = event.target.value;
+                  setGlobalCellLineChoice(nextChoice);
+                  if (nextChoice !== 'Other / Not applicable') {
+                    setGlobalCellLineManual('');
+                  }
+                }}
+              >
+                <option value="" disabled>
+                  Select cell line...
+                </option>
+                {cellLineOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+                <option value="Other / Not applicable">Other / Not applicable</option>
+              </select>
+              {globalCellLineChoice === 'Other / Not applicable' ? (
+                <input
+                  className="calc-input"
+                  type="text"
+                  value={globalCellLineManual}
+                  onChange={(event) => setGlobalCellLineManual(event.target.value)}
+                  placeholder="Type cell line"
+                />
+              ) : null}
+            </div>
+          ) : (
+            <input
+              className="calc-input"
+              type="text"
+              value={globalCellLineManual}
+              onChange={(event) => setGlobalCellLineManual(event.target.value)}
+              placeholder="Cell line"
+            />
+          )}
+        </label>
+
+        {mode === 'viral' ? (
+          <label className="calc-field">
+            <span className="calc-field-label">Virus Stock</span>
+            {virusStockOptions.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <select
+                  className="calc-select"
+                  value={globalVirusStockChoice}
+                  onChange={(event) => {
+                    const nextChoice = event.target.value;
+                    setGlobalVirusStockChoice(nextChoice);
+                    if (nextChoice !== 'Other') {
+                      setGlobalVirusStockManual('');
+                    }
+                  }}
+                >
+                  <option value="" disabled>
+                    Select virus stock...
+                  </option>
+                  {virusStockOptions.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                  <option value="None">None</option>
+                  <option value="Other">Other</option>
+                </select>
+                {globalVirusStockChoice === 'Other' ? (
+                  <input
+                    className="calc-input"
+                    type="text"
+                    value={globalVirusStockManual}
+                    onChange={(event) => setGlobalVirusStockManual(event.target.value)}
+                    placeholder="Type virus stock"
+                  />
+                ) : null}
+              </div>
+            ) : (
+              <input
+                className="calc-input"
+                type="text"
+                value={globalVirusStockManual}
+                onChange={(event) => setGlobalVirusStockManual(event.target.value)}
+                placeholder="Virus stock"
+              />
+            )}
+          </label>
+        ) : null}
       </div>
 
       <div className="table-wrap">
