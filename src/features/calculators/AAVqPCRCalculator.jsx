@@ -148,6 +148,24 @@ export default function AAVqPCRCalculator() {
     }));
   });
 
+  const [geneRows, setGeneRows] = useState([
+    {
+      id: 1,
+      sampleName: '',
+      geneCt1: '',
+      geneCt2: '',
+      geneCt3: '',
+      refCt1: '',
+      refCt2: '',
+      refCt3: '',
+      isControl: false,
+    },
+  ]);
+  const [geneTarget, setGeneTarget] = useState('');
+  const [refGene, setRefGene] = useState('');
+  const [efficiencyTarget, setEfficiencyTarget] = useState('100');
+  const [efficiencyRef, setEfficiencyRef] = useState('100');
+
   function updateSample(id, field, value) {
     setSamples((prev) => prev.map((s) => (s.id === id ? { ...s, [field]: value } : s)));
   }
@@ -260,6 +278,82 @@ export default function AAVqPCRCalculator() {
     }));
   }, [standards, regressionStats]);
 
+  function avgCt(ct1, ct2, ct3) {
+    const vals = [ct1, ct2, ct3]
+      .map((v) => parseFloat(v))
+      .filter((v) => !isNaN(v));
+    if (vals.length === 0) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+
+  function calcDeltaCt(row) {
+    const gene = avgCt(row.geneCt1, row.geneCt2, row.geneCt3);
+    const ref = avgCt(row.refCt1, row.refCt2, row.refCt3);
+    if (gene === null || ref === null) return null;
+    return gene - ref;
+  }
+
+  function getControlDeltaCt() {
+    const controlRow = geneRows.find((r) => r.isControl);
+    if (!controlRow) return null;
+    return calcDeltaCt(controlRow);
+  }
+
+  function calcDeltaDeltaCt(row) {
+    const dCt = calcDeltaCt(row);
+    const controlDCt = getControlDeltaCt();
+    if (dCt === null || controlDCt === null) return null;
+    return dCt - controlDCt;
+  }
+
+  function calcFoldChange(row) {
+    const ddCt = calcDeltaDeltaCt(row);
+    if (ddCt === null) return null;
+    const eff = parseFloat(efficiencyTarget) / 100;
+    if (isNaN(eff) || eff <= 0) return null;
+    return Math.pow(1 + eff, -ddCt);
+  }
+
+  function addGeneRow() {
+    setGeneRows((current) => [
+      ...current,
+      {
+        id: Date.now() + current.length,
+        sampleName: '',
+        geneCt1: '',
+        geneCt2: '',
+        geneCt3: '',
+        refCt1: '',
+        refCt2: '',
+        refCt3: '',
+        isControl: false,
+      },
+    ]);
+  }
+
+  function removeGeneRow(id) {
+    setGeneRows((current) => current.filter((row) => row.id !== id));
+  }
+
+  function updateGeneRow(id, field, value) {
+    setGeneRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+  }
+
+  function copyGeneResults() {
+    const lines = [
+      ['Sample', 'Avg Gene Ct', 'Avg Ref Ct', 'ΔCt', 'ΔΔCt', 'Fold Change'].join('\t'),
+      ...geneRows.map((row) => [
+        row.sampleName || 'Sample',
+        avgCt(row.geneCt1, row.geneCt2, row.geneCt3)?.toFixed(3) ?? '--',
+        avgCt(row.refCt1, row.refCt2, row.refCt3)?.toFixed(3) ?? '--',
+        calcDeltaCt(row)?.toFixed(3) ?? '--',
+        calcDeltaDeltaCt(row)?.toFixed(3) ?? '--',
+        calcFoldChange(row)?.toFixed(3) ?? '--',
+      ].join('\t')),
+    ].join('\n');
+    navigator.clipboard?.writeText(lines);
+  }
+
   return (
     <article className="panel panel-feature" style={{ maxWidth: '1000px', margin: '0 auto' }}>
       <div className="lab-subnav" role="tablist" style={{ marginBottom: '24px' }}>
@@ -276,6 +370,13 @@ export default function AAVqPCRCalculator() {
           onClick={() => setActiveTab('analysis')}
         >
           Analysis
+        </button>
+        <button
+          type="button"
+          className={activeTab === 'gene-expression' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => setActiveTab('gene-expression')}
+        >
+          Gene Expression
         </button>
       </div>
 
@@ -585,6 +686,182 @@ export default function AAVqPCRCalculator() {
             )}
           </section>
         </div>
+      )}
+
+      {activeTab === 'gene-expression' && (
+        <section className="subsection">
+          <div className="subsection-header">
+            <h3>ΔΔCt Gene Expression Analysis</h3>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+              Relative quantification using the ΔΔCt method. Mark one sample as the control/reference condition.
+              Fold change = (1 + E)^(-ΔΔCt) where E is primer efficiency.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', marginBottom: '24px' }}>
+            <label className="calc-field">
+              <span className="calc-field-label">Target gene name</span>
+              <input
+                className="calc-input"
+                type="text"
+                value={geneTarget}
+                onChange={(e) => setGeneTarget(e.target.value)}
+                placeholder="e.g. STXBP1"
+              />
+            </label>
+            <label className="calc-field">
+              <span className="calc-field-label">Reference gene name</span>
+              <input
+                className="calc-input"
+                type="text"
+                value={refGene}
+                onChange={(e) => setRefGene(e.target.value)}
+                placeholder="e.g. GAPDH"
+              />
+            </label>
+            <label className="calc-field">
+              <span className="calc-field-label">Target primer efficiency (%)</span>
+              <input
+                className="calc-input"
+                type="text"
+                inputMode="decimal"
+                value={efficiencyTarget}
+                onChange={(e) => setEfficiencyTarget(e.target.value)}
+              />
+            </label>
+            <label className="calc-field">
+              <span className="calc-field-label">Reference primer efficiency (%)</span>
+              <input
+                className="calc-input"
+                type="text"
+                inputMode="decimal"
+                value={efficiencyRef}
+                onChange={(e) => setEfficiencyRef(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div style={{ overflowX: 'auto', width: '100%' }}>
+            <table className="calc-table">
+              <thead>
+                <tr>
+                  <th>Sample</th>
+                  <th>Control?</th>
+                  <th>{geneTarget || 'Target'} Ct1</th>
+                  <th>{geneTarget || 'Target'} Ct2</th>
+                  <th>{geneTarget || 'Target'} Ct3</th>
+                  <th>{refGene || 'Ref'} Ct1</th>
+                  <th>{refGene || 'Ref'} Ct2</th>
+                  <th>{refGene || 'Ref'} Ct3</th>
+                  <th>Avg Target Ct</th>
+                  <th>Avg Ref Ct</th>
+                  <th>ΔCt</th>
+                  <th>ΔΔCt</th>
+                  <th>Fold Change</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {geneRows.map((row) => {
+                  const dCt = calcDeltaCt(row);
+                  const ddCt = calcDeltaDeltaCt(row);
+                  const fc = calcFoldChange(row);
+
+                  return (
+                    <tr key={row.id} style={{ background: row.isControl ? 'var(--color-primary-light)' : undefined }}>
+                      <td>
+                        <input
+                          className="calc-input"
+                          type="text"
+                          value={row.sampleName}
+                          onChange={(e) => updateGeneRow(row.id, 'sampleName', e.target.value)}
+                          placeholder="Sample name"
+                          style={{ minWidth: '100px' }}
+                        />
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={row.isControl}
+                          onChange={(e) => {
+                            setGeneRows((current) =>
+                              current.map((entry) => ({
+                                ...entry,
+                                isControl: entry.id === row.id ? e.target.checked : false,
+                              }))
+                            );
+                          }}
+                        />
+                      </td>
+                      {['geneCt1', 'geneCt2', 'geneCt3', 'refCt1', 'refCt2', 'refCt3'].map((field) => (
+                        <td key={field}>
+                          <input
+                            className="calc-input"
+                            type="text"
+                            inputMode="decimal"
+                            value={row[field]}
+                            onChange={(e) => updateGeneRow(row.id, field, e.target.value)}
+                            style={{ width: '60px' }}
+                          />
+                        </td>
+                      ))}
+                      <td>{avgCt(row.geneCt1, row.geneCt2, row.geneCt3)?.toFixed(3) ?? '--'}</td>
+                      <td>{avgCt(row.refCt1, row.refCt2, row.refCt3)?.toFixed(3) ?? '--'}</td>
+                      <td>{dCt?.toFixed(3) ?? '--'}</td>
+                      <td>{ddCt?.toFixed(3) ?? '--'}</td>
+                      <td
+                        style={{
+                          fontWeight: 700,
+                          color:
+                            fc !== null
+                              ? fc >= 2
+                                ? 'var(--color-green)'
+                                : fc <= 0.5
+                                  ? 'var(--color-red)'
+                                  : 'var(--color-text)'
+                              : undefined,
+                        }}
+                      >
+                        {fc?.toFixed(3) ?? '--'}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="lab-plate-entry-remove"
+                          onClick={() => removeGeneRow(row.id)}
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+            <button type="button" className="toolbar-button" onClick={addGeneRow}>
+              Add Sample Row
+            </button>
+            <button type="button" className="toolbar-button" onClick={copyGeneResults}>
+              Copy Results
+            </button>
+          </div>
+
+          <div
+            style={{
+              marginTop: '24px',
+              padding: '12px 16px',
+              background: 'var(--color-surface)',
+              borderRadius: '8px',
+              fontSize: '0.82rem',
+              color: 'var(--color-text-muted)',
+            }}
+          >
+            <strong>Formula:</strong> ΔCt = Ct(target) - Ct(reference) &nbsp;|&nbsp; ΔΔCt = ΔCt(sample) - ΔCt(control) &nbsp;|&nbsp; Fold Change = (1 + E)^(-ΔΔCt)
+          </div>
+        </section>
       )}
     </article>
   );
