@@ -1015,7 +1015,7 @@ select {
 .home-page {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
 }
 
 .home-hero {
@@ -1073,36 +1073,83 @@ select {
   gap: 16px;
 }
 
+.home-middle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.home-today-card,
+.home-stats-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 26px rgba(18, 35, 24, 0.05);
+}
+
 .home-stats-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 
 .home-stat-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 120px;
-  padding: 18px;
-  border: 1px solid #d9e2db;
-  border-radius: 8px;
+  gap: 8px;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: 10px;
   background: #ffffff;
-  box-shadow: 0 10px 26px rgba(18, 35, 24, 0.05);
+  box-shadow: 0 8px 18px rgba(18, 35, 24, 0.06);
 }
 
 .home-stat-card strong {
-  font-size: 1.8rem;
+  font-size: 2rem;
   line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.home-stat-label {
+  display: block;
+  min-height: 2.5rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .home-stat-card-zero {
-  background: #f6f8f7;
+  border-left-color: #cbd5e1;
+  background: #f8fafc;
   color: #6b7280;
 }
 
 .home-stat-card-zero strong {
   color: #6b7280;
+}
+
+.home-stat-card-green {
+  border-left-color: var(--color-green);
+}
+
+.home-stat-card-yellow {
+  border-left-color: var(--color-yellow);
+}
+
+.home-stat-card-red {
+  border-left-color: var(--color-red);
+}
+
+.home-stat-card-purple {
+  border-left-color: var(--color-primary);
 }
 
 .home-today-list-container {
@@ -1111,6 +1158,16 @@ select {
   border-radius: 8px;
   background: var(--color-surface);
   box-shadow: 0 10px 26px rgba(18, 35, 24, 0.05);
+}
+
+.home-today-list-container-plain {
+  overflow-y: auto;
+  max-height: 400px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .home-today-list {
@@ -2466,6 +2523,10 @@ select {
 
   .launcher-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-middle-grid {
+    grid-template-columns: 1fr;
   }
 
   .home-stats-grid {

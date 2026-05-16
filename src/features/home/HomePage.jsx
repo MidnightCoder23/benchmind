@@ -52,6 +52,10 @@ function loadStocks() {
   return readJson('benchmind_virus_stocks', []);
 }
 
+function loadExperiments() {
+  return readJson('benchmind_experiments', []);
+}
+
 function countDaysSince(date) {
   if (!date) {
     return null;
@@ -87,6 +91,7 @@ export default function HomePage({ onLaunchCalculator }) {
 
   const cultures = useMemo(() => loadCultures(), []);
   const stocks = useMemo(() => loadStocks(), []);
+  const experiments = useMemo(() => loadExperiments(), []);
   const recentIds = useMemo(() => {
     const stored = readJson('benchmind_recent', []);
     return Array.isArray(stored) ? stored.slice(0, 6) : [];
@@ -109,6 +114,22 @@ export default function HomePage({ onLaunchCalculator }) {
 
     return { active, runningLow };
   }, [stocks]);
+
+  const experimentStats = useMemo(() => {
+    const inProgress = experiments.filter((experiment) => experiment.status === 'In Progress').length;
+    return { inProgress };
+  }, [experiments]);
+
+  const mycoplasmaReviewDue = useMemo(() => {
+    return cultures.filter((culture) => {
+      if (culture.mycoplasmaResult === 'Never tested') {
+        return true;
+      }
+
+      const daysSinceTest = countDaysSince(culture.lastMycoplasmaTestDate);
+      return daysSinceTest !== null && daysSinceTest > 90;
+    }).length;
+  }, [cultures]);
 
   const mediaStats = useMemo(() => {
     const recipes = readJson('benchmind_media_reagents', []);
@@ -171,6 +192,14 @@ export default function HomePage({ onLaunchCalculator }) {
     .map((id) => getCalculatorById(id))
     .filter(Boolean);
 
+  function statCardClass(baseTone, value, isSourceEmpty) {
+    if (value === 0 && isSourceEmpty) {
+      return 'home-stat-card home-stat-card-zero';
+    }
+
+    return `home-stat-card home-stat-card-${baseTone}`;
+  }
+
   return (
     <section className="home-page" aria-label="BenchMind home">
       <div className="home-hero">
@@ -199,57 +228,64 @@ export default function HomePage({ onLaunchCalculator }) {
       </div>
 
       <section className="home-stats-section">
-        <div className="home-section-header">
-          <h3>At a glance</h3>
-          <p>Live counts drawn from your saved cultures and virus stocks.</p>
-        </div>
-        <div className="home-stats-grid">
-          <article className={cultureStats.active === 0 ? 'home-stat-card home-stat-card-zero' : 'home-stat-card'}>
-            <span className="summary-label">Cultures Active</span>
-            <strong>{cultureStats.active}</strong>
-          </article>
-          <article className={cultureStats.dueForSplit === 0 ? 'home-stat-card home-stat-card-zero' : 'home-stat-card'}>
-            <span className="summary-label">Due for Split</span>
-            <strong>{cultureStats.dueForSplit}</strong>
-          </article>
-          <article className={stockStats.active === 0 ? 'home-stat-card home-stat-card-zero' : 'home-stat-card'}>
-            <span className="summary-label">Virus Stocks Active</span>
-            <strong>{stockStats.active}</strong>
-          </article>
-          <article className={stockStats.runningLow === 0 ? 'home-stat-card home-stat-card-zero' : 'home-stat-card'}>
-            <span className="summary-label">Stocks Running Low</span>
-            <strong>{stockStats.runningLow}</strong>
-          </article>
-          <article className={mediaStats.expiringSoon === 0 ? 'home-stat-card home-stat-card-zero' : 'home-stat-card'}>
-            <span className="summary-label">Media Expiring Soon</span>
-            <strong>{mediaStats.expiringSoon}</strong>
-          </article>
-        </div>
-      </section>
-
-      <section className="home-today-section">
-        <div className="home-section-header">
-          <h3>Today</h3>
-          <p>Your planned tasks for {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}.</p>
-        </div>
-        <div className="home-today-list-container">
-          {todayTasks.length > 0 ? (
-            <div className="home-today-list">
-              {todayTasks.map((task) => (
-                <div key={task.id} className="home-today-row">
-                  <span
-                    className="today-dot"
-                    style={{ backgroundColor: categoryColors[task.category] || '#94a3b8' }}
-                  />
-                  <span className={task.done ? 'today-text today-done' : 'today-text'}>
-                    {task.text}
-                  </span>
-                </div>
-              ))}
+        <div className="home-middle-grid">
+          <section className="home-today-card">
+            <div className="home-section-header">
+              <h3>Today</h3>
+              <p>Your planned tasks for {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}.</p>
             </div>
-          ) : (
-            <p className="home-today-empty">Nothing planned for today.</p>
-          )}
+            <div className="home-today-list-container home-today-list-container-plain">
+              {todayTasks.length > 0 ? (
+                <div className="home-today-list">
+                  {todayTasks.map((task) => (
+                    <div key={task.id} className="home-today-row">
+                      <span
+                        className="today-dot"
+                        style={{ backgroundColor: categoryColors[task.category] || '#94a3b8' }}
+                      />
+                      <span className={task.done ? 'today-text today-done' : 'today-text'}>
+                        {task.text}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="home-today-empty">Nothing planned for today</p>
+              )}
+            </div>
+          </section>
+
+          <section className="home-stats-card">
+            <div className="home-section-header">
+              <h3>At a glance</h3>
+            </div>
+            <div className="home-stats-grid">
+              <article className={statCardClass('green', cultureStats.active, cultures.length === 0)}>
+                <span className="summary-label home-stat-label">Cultures Active</span>
+                <strong>{cultureStats.active}</strong>
+              </article>
+              <article className={statCardClass(cultureStats.dueForSplit > 0 ? 'yellow' : 'green', cultureStats.dueForSplit, cultures.length === 0)}>
+                <span className="summary-label home-stat-label">Due for Split</span>
+                <strong>{cultureStats.dueForSplit}</strong>
+              </article>
+              <article className={statCardClass('green', stockStats.active, stocks.length === 0)}>
+                <span className="summary-label home-stat-label">Virus Stocks Active</span>
+                <strong>{stockStats.active}</strong>
+              </article>
+              <article className={statCardClass(stockStats.runningLow > 0 ? 'yellow' : 'green', stockStats.runningLow, stocks.length === 0)}>
+                <span className="summary-label home-stat-label">Stocks Running Low</span>
+                <strong>{stockStats.runningLow}</strong>
+              </article>
+              <article className={statCardClass('purple', experimentStats.inProgress, experiments.length === 0)}>
+                <span className="summary-label home-stat-label">Experiments In Progress</span>
+                <strong>{experimentStats.inProgress}</strong>
+              </article>
+              <article className={statCardClass(mycoplasmaReviewDue > 0 ? 'red' : 'green', mycoplasmaReviewDue, cultures.length === 0)}>
+                <span className="summary-label home-stat-label">Mycoplasma Review Due</span>
+                <strong>{mycoplasmaReviewDue}</strong>
+              </article>
+            </div>
+          </section>
         </div>
       </section>
 
