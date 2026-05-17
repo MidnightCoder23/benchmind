@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getCalculatorById } from '../calculators/calculatorCatalog';
 
 
@@ -191,6 +191,19 @@ export default function HomePage({ onLaunchCalculator }) {
   const recentCards = recentIds
     .map((id) => getCalculatorById(id))
     .filter(Boolean);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+
+    function syncUsername() {
+      setUsername(window.localStorage.getItem('benchmind_username') || '');
+    }
+
+    window.addEventListener('benchmind-settings-saved', syncUsername);
+    return () => window.removeEventListener('benchmind-settings-saved', syncUsername);
+  }, []);
 
   function statCardClass(baseTone, value, isSourceEmpty) {
     if (value === 0 && isSourceEmpty) {

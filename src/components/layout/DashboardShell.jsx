@@ -36,6 +36,7 @@ export default function DashboardShell({ children, activeSection, onSectionChang
       window.localStorage.setItem('benchmind_username', settingsName.trim());
       window.localStorage.setItem('benchmind_theme', settingsTheme);
       applyTheme(settingsTheme);
+      window.dispatchEvent(new Event('benchmind-settings-saved'));
     }
     setSettingsOpen(false);
   }
