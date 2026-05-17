@@ -1,5 +1,19 @@
 import { useState, useMemo } from 'react';
-import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart, Line } from 'recharts';
+import {
+  ScatterChart,
+  Scatter,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  ComposedChart,
+  Line,
+  BarChart,
+  Bar,
+  ReferenceLine,
+  Cell,
+} from 'recharts';
 
 function makeId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -353,6 +367,13 @@ export default function AAVqPCRCalculator() {
     ].join('\n');
     navigator.clipboard?.writeText(lines);
   }
+
+  const geneChartData = geneRows
+    .filter((row) => calcFoldChange(row) !== null && !row.isControl)
+    .map((row) => ({
+      name: row.sampleName || 'Sample',
+      foldChange: parseFloat(calcFoldChange(row).toFixed(3)),
+    }));
 
   return (
     <article className="panel panel-feature" style={{ maxWidth: '1000px', margin: '0 auto' }}>
@@ -848,6 +869,74 @@ export default function AAVqPCRCalculator() {
               Copy Results
             </button>
           </div>
+
+          {geneChartData.length >= 1 && (
+            <div style={{ marginTop: '32px' }}>
+              <h4
+                style={{
+                  fontSize: '0.9rem',
+                  fontWeight: 700,
+                  marginBottom: '16px',
+                  color: 'var(--color-primary)',
+                }}
+              >
+                Fold Change vs Control
+              </h4>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={geneChartData} margin={{ top: 16, right: 24, left: 0, bottom: 24 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 12 }}
+                    angle={-30}
+                    textAnchor="end"
+                    interval={0}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12 }}
+                    label={{
+                      value: 'Fold Change',
+                      angle: -90,
+                      position: 'insideLeft',
+                      style: { fontSize: '0.75rem' },
+                    }}
+                  />
+                  <Tooltip formatter={(value) => [`${value}x`, 'Fold Change']} />
+                  <ReferenceLine
+                    y={1}
+                    stroke="#888"
+                    strokeDasharray="4 4"
+                    label={{ value: 'baseline', fontSize: 10, fill: '#888' }}
+                  />
+                  <Bar dataKey="foldChange" radius={[4, 4, 0, 0]}>
+                    {geneChartData.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={
+                          entry.foldChange >= 2
+                            ? '#059669'
+                            : entry.foldChange <= 0.5
+                              ? '#dc2626'
+                              : '#94a3b8'
+                        }
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+              <p
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--color-text-muted)',
+                  marginTop: '8px',
+                  textAlign: 'center',
+                }}
+              >
+                Green = ≥2x upregulated · Red = ≤0.5x downregulated · Grey = no significant change ·
+                Control row excluded from chart
+              </p>
+            </div>
+          )}
 
           <div
             style={{
