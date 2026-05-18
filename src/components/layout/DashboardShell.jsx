@@ -1,11 +1,113 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+function loadSearchIndex() {
+  const results = [];
+
+  if (typeof window === 'undefined') {
+    return results;
+  }
+
+  try {
+    const experiments = JSON.parse(window.localStorage.getItem('benchmind_experiments') || '[]');
+    experiments.forEach((experiment) =>
+      results.push({
+        type: 'Experiment',
+        title: experiment.title || 'Untitled experiment',
+        subtitle: `${experiment.status || ''} · ${experiment.cellLine || ''}`.trim(),
+        tab: 'lab',
+        color: '#7c3aed',
+        emoji: '🧪',
+      })
+    );
+  } catch {}
+
+  try {
+    const cultures = JSON.parse(window.localStorage.getItem('benchmind_cultures') || '[]');
+    cultures.forEach((culture) =>
+      results.push({
+        type: 'Culture',
+        title: culture.name || 'Untitled culture',
+        subtitle: `${culture.type || ''} · P${culture.passageNumber || 0} · ${culture.status || ''}`,
+        tab: 'cultures',
+        color: '#059669',
+        emoji: '🔬',
+      })
+    );
+  } catch {}
+
+  try {
+    const stocks = JSON.parse(window.localStorage.getItem('benchmind_virus_stocks') || '[]');
+    stocks.forEach((stock) =>
+      results.push({
+        type: 'Virus Stock',
+        title: stock.name || 'Untitled stock',
+        subtitle: `${stock.titer || ''} · ${(stock.volumeRemaining ?? stock.volume ?? '')}µL remaining`,
+        tab: 'virus-stocks',
+        color: '#dc2626',
+        emoji: '🦠',
+      })
+    );
+  } catch {}
+
+  try {
+    const protocols = JSON.parse(window.localStorage.getItem('benchmind_protocols') || '[]');
+    protocols.forEach((protocol) =>
+      results.push({
+        type: 'Protocol',
+        title: protocol.title || 'Untitled protocol',
+        subtitle: protocol.category || '',
+        tab: 'lab',
+        color: '#0369a1',
+        emoji: '📋',
+      })
+    );
+  } catch {}
+
+  const calculators = [
+    { title: 'Seeding Calculator', emoji: '🌱' },
+    { title: 'Viability Calculator', emoji: '💊' },
+    { title: 'MOI Calculator', emoji: '🦠' },
+    { title: 'Dilution Calculator', emoji: '💧' },
+    { title: 'Molarity Calculator', emoji: '⚗️' },
+    { title: 'Bradford / BCA', emoji: '🔬' },
+    { title: 'Dosing Planner', emoji: '💉' },
+    { title: 'Master Mix Calculator', emoji: '🧬' },
+    { title: 'Nanodrop / Purity', emoji: '📊' },
+    { title: 'AAV qPCR / Titration', emoji: '🧫' },
+    { title: 'WB Loading Calculator', emoji: '🧪' },
+    { title: 'Matrigel Dome Calculator', emoji: '🫧' },
+    { title: 'Growth Factor Calculator', emoji: '📈' },
+    { title: 'Resuspension Calculator', emoji: '💊' },
+    { title: 'Tm Calculator', emoji: '🌡️' },
+    { title: 'Fold Dilution Calculator', emoji: '🔢' },
+    { title: 'Percent Solution Calculator', emoji: '💯' },
+    { title: 'Antibody Calculator', emoji: '🔬' },
+  ];
+
+  calculators.forEach((calculator) =>
+    results.push({
+      type: 'Calculator',
+      title: calculator.title,
+      subtitle: 'Calculator',
+      tab: 'calculators',
+      color: '#d97706',
+      emoji: calculator.emoji,
+    })
+  );
+
+  return results;
+}
 
 export default function DashboardShell({ children, activeSection, onSectionChange }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsName, setSettingsName] = useState('');
   const [settingsTheme, setSettingsTheme] = useState('light');
   const [clearConfirm, setClearConfirm] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchIndex, setSearchIndex] = useState([]);
   const importInputRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -24,6 +126,39 @@ export default function DashboardShell({ children, activeSection, onSectionChang
     setSettingsTheme(savedTheme === 'dark' ? 'dark' : 'light');
     setClearConfirm(false);
   }, [settingsOpen]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    setSearchIndex(loadSearchIndex());
+    setSearchQuery('');
+    const timeout = setTimeout(() => searchInputRef.current?.focus(), 0);
+    return () => clearTimeout(timeout);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+
+    function handleEscape(event) {
+      if (event.key === 'Escape') {
+        setSearchOpen(false);
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [searchOpen]);
 
   function applyTheme(theme) {
     if (typeof window === 'undefined') return;
@@ -87,6 +222,40 @@ export default function DashboardShell({ children, activeSection, onSectionChang
     window.location.reload();
   }
 
+  const searchResults = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) {
+      return [];
+    }
+
+    return searchIndex
+      .filter((item) => {
+        const haystack = `${item.title} ${item.subtitle}`.toLowerCase();
+        return haystack.includes(query);
+      })
+      .slice(0, 20);
+  }, [searchIndex, searchQuery]);
+
+  const groupedSearchResults = useMemo(() => {
+    const groups = [];
+    const seen = new Map();
+
+    searchResults.forEach((result) => {
+      if (!seen.has(result.type)) {
+        seen.set(result.type, []);
+        groups.push([result.type, seen.get(result.type)]);
+      }
+      seen.get(result.type).push(result);
+    });
+
+    return groups;
+  }, [searchResults]);
+
+  function handleSearchSelect(tab) {
+    onSectionChange(tab);
+    setSearchOpen(false);
+  }
+
   return (
     <main className="app-shell">
       <header className="app-header">
@@ -101,14 +270,27 @@ export default function DashboardShell({ children, activeSection, onSectionChang
           </div>
         </div>
 
-        <button
-          type="button"
-          className="settings-button"
-          aria-label="Open settings"
-          onClick={() => setSettingsOpen(true)}
-        >
-          ⚙️
-        </button>
+        <div className="header-actions">
+          <div className="header-search-wrap">
+            <button
+              type="button"
+              className="settings-button"
+              aria-label="Search BenchMind"
+              onClick={() => setSearchOpen(true)}
+            >
+              🔍
+            </button>
+            <span className="header-shortcut">⌘K</span>
+          </div>
+          <button
+            type="button"
+            className="settings-button"
+            aria-label="Open settings"
+            onClick={() => setSettingsOpen(true)}
+          >
+            ⚙️
+          </button>
+        </div>
       </header>
 
       <div className="section-nav" role="tablist" aria-label="BenchMind sections">
@@ -245,6 +427,58 @@ export default function DashboardShell({ children, activeSection, onSectionChang
               <button type="button" className="toolbar-button" onClick={saveSettings}>
                 Save
               </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {searchOpen ? (
+        <div className="search-backdrop" onClick={() => setSearchOpen(false)}>
+          <div className="search-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="search-input-shell">
+              <span className="search-input-icon" aria-hidden="true">
+                🔍
+              </span>
+              <input
+                ref={searchInputRef}
+                className="search-input"
+                type="text"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search experiments, cultures, calculators..."
+              />
+              <span className="search-esc">ESC</span>
+            </div>
+
+            <div className="search-results">
+              {!searchQuery.trim() ? (
+                <p className="search-empty">Start typing to search across all your BenchMind data...</p>
+              ) : searchResults.length === 0 ? (
+                <p className="search-empty">{`No results for "${searchQuery.trim()}"`}</p>
+              ) : (
+                groupedSearchResults.map(([type, items]) => (
+                  <div key={type} className="search-group">
+                    <div className="search-group-label">{type}</div>
+                    {items.map((item) => (
+                      <button
+                        key={`${item.type}-${item.title}-${item.tab}`}
+                        type="button"
+                        className="search-result-row"
+                        onClick={() => handleSearchSelect(item.tab)}
+                      >
+                        <span className="search-result-pill" style={{ background: `${item.color}20`, color: item.color }}>
+                          {item.emoji}
+                        </span>
+                        <span className="search-result-copy">
+                          <strong>{item.title}</strong>
+                          <span>{item.subtitle}</span>
+                        </span>
+                        <span className="search-result-type">{item.type}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
