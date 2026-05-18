@@ -272,28 +272,52 @@ export default function HomePage({ onLaunchCalculator }) {
             <div className="home-section-header">
               <h3>At a glance</h3>
             </div>
+            <p
+              style={{
+                fontSize: '0.75rem',
+                color: 'var(--color-text-muted)',
+                marginBottom: '12px',
+                display: 'flex',
+                gap: '12px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <span>🟢 All good</span>
+              <span>🟡 Needs attention</span>
+              <span>🔴 Urgent action</span>
+              <span style={{ color: '#7c3aed' }}>🟣 Informational</span>
+            </p>
             <div className="home-stats-grid">
-              <article className={statCardClass('green', cultureStats.active, cultures.length === 0)}>
+              <article className={statCardClass('green', cultureStats.active, cultures.length === 0)} style={{ borderLeft: '4px solid #059669' }}>
                 <span className="summary-label home-stat-label">Cultures Active</span>
                 <strong>{cultureStats.active}</strong>
               </article>
-              <article className={statCardClass(cultureStats.dueForSplit > 0 ? 'yellow' : 'green', cultureStats.dueForSplit, cultures.length === 0)}>
+              <article
+                className={statCardClass(cultureStats.dueForSplit > 0 ? 'yellow' : 'green', cultureStats.dueForSplit, cultures.length === 0)}
+                style={{ borderLeft: `4px solid ${cultureStats.dueForSplit > 0 ? '#d97706' : '#059669'}` }}
+              >
                 <span className="summary-label home-stat-label">Due for Split</span>
                 <strong>{cultureStats.dueForSplit}</strong>
               </article>
-              <article className={statCardClass('green', stockStats.active, stocks.length === 0)}>
+              <article className={statCardClass('green', stockStats.active, stocks.length === 0)} style={{ borderLeft: '4px solid #059669' }}>
                 <span className="summary-label home-stat-label">Virus Stocks Active</span>
                 <strong>{stockStats.active}</strong>
               </article>
-              <article className={statCardClass(stockStats.runningLow > 0 ? 'yellow' : 'green', stockStats.runningLow, stocks.length === 0)}>
+              <article
+                className={statCardClass(stockStats.runningLow > 0 ? 'yellow' : 'green', stockStats.runningLow, stocks.length === 0)}
+                style={{ borderLeft: `4px solid ${stockStats.runningLow > 0 ? '#d97706' : '#059669'}` }}
+              >
                 <span className="summary-label home-stat-label">Stocks Running Low</span>
                 <strong>{stockStats.runningLow}</strong>
               </article>
-              <article className={statCardClass('purple', experimentStats.inProgress, experiments.length === 0)}>
+              <article className={statCardClass('purple', experimentStats.inProgress, experiments.length === 0)} style={{ borderLeft: '4px solid #7c3aed' }}>
                 <span className="summary-label home-stat-label">Experiments In Progress</span>
                 <strong>{experimentStats.inProgress}</strong>
               </article>
-              <article className={statCardClass(mycoplasmaReviewDue > 0 ? 'red' : 'green', mycoplasmaReviewDue, cultures.length === 0)}>
+              <article
+                className={statCardClass(mycoplasmaReviewDue > 0 ? 'red' : 'green', mycoplasmaReviewDue, cultures.length === 0)}
+                style={{ borderLeft: `4px solid ${mycoplasmaReviewDue > 0 ? '#dc2626' : '#059669'}` }}
+              >
                 <span className="summary-label home-stat-label">Mycoplasma Review Due</span>
                 <strong>{mycoplasmaReviewDue}</strong>
               </article>
