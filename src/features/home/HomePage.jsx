@@ -4,10 +4,10 @@ import { getCalculatorById } from '../calculators/calculatorCatalog';
 
 const categoryColors = {
   Experiment: '#3b82f6',
-  'Lab Meeting': '#8b5cf6',
+  'Lab Meeting': '#7c3aed',
   Presentation: '#f97316',
-  OOO: '#ef4444',
-  'Cell Culture': '#22c55e',
+  OOO: '#dc2626',
+  'Cell Culture': '#059669',
   'Restocking/Misc': '#6b7280',
   Training: '#2563eb',
   'Virus Work': '#c0392b',
@@ -86,6 +86,7 @@ function pushRecentCalculator(id) {
 export default function HomePage({ onLaunchCalculator }) {
   const [username, setUsername] = useState(() => (typeof window === 'undefined' ? '' : window.localStorage.getItem('benchmind_username') || ''));
   const [draftName, setDraftName] = useState('');
+  const [weeklyTasks, setWeeklyTasks] = useState(() => readJson('benchmind_weekly_planner', []));
 
   const timeGreeting = useMemo(() => greetingForHour(new Date().getHours()), []);
 
@@ -159,13 +160,12 @@ export default function HomePage({ onLaunchCalculator }) {
   }, []);
 
   const todayTasks = useMemo(() => {
-    const allTasks = readJson('benchmind_weekly_planner', []);
     const now = new Date();
     const offset = now.getTimezoneOffset();
     const local = new Date(now.getTime() - offset * 60 * 1000);
     const today = local.toISOString().slice(0, 10);
-    return Array.isArray(allTasks) ? allTasks.filter((task) => task.date === today) : [];
-  }, []);
+    return Array.isArray(weeklyTasks) ? weeklyTasks.filter((task) => task.date === today) : [];
+  }, [weeklyTasks]);
 
   function handleNameSubmit(event) {
     if (event.key !== 'Enter') {
@@ -186,6 +186,31 @@ export default function HomePage({ onLaunchCalculator }) {
   function launchCalculator(id) {
     pushRecentCalculator(id);
     onLaunchCalculator(id);
+  }
+
+  function toggleTodayTaskDone(taskId) {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    try {
+      const current = readJson('benchmind_weekly_planner', []);
+      const next = Array.isArray(current)
+        ? current.map((task) =>
+            task.id === taskId
+              ? {
+                  ...task,
+                  done: !task.done,
+                }
+              : task
+          )
+        : [];
+
+      window.localStorage.setItem('benchmind_weekly_planner', JSON.stringify(next));
+      setWeeklyTasks(next);
+    } catch {
+      // Keep the home view responsive even if storage is unavailable.
+    }
   }
 
   const recentCards = recentIds
@@ -251,12 +276,30 @@ export default function HomePage({ onLaunchCalculator }) {
               {todayTasks.length > 0 ? (
                 <div className="home-today-list">
                   {todayTasks.map((task) => (
-                    <div key={task.id} className="home-today-row">
-                      <span
-                        className="today-dot"
-                        style={{ backgroundColor: categoryColors[task.category] || '#94a3b8' }}
+                    <div
+                      key={task.id}
+                      className="home-today-row"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '6px 0',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!!task.done}
+                        onChange={() => toggleTodayTaskDone(task.id)}
+                        aria-label={`Mark ${task.text || 'task'} as done`}
+                        style={{ cursor: 'pointer' }}
                       />
-                      <span className={task.done ? 'today-text today-done' : 'today-text'}>
+                      <span
+                        className={task.done ? 'today-text today-done' : 'today-text'}
+                        style={{
+                          opacity: task.done ? 0.5 : 1,
+                          textDecoration: task.done ? 'line-through' : 'none',
+                        }}
+                      >
                         {task.text}
                       </span>
                     </div>
