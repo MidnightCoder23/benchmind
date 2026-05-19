@@ -43,6 +43,146 @@
   --color-primary-light: #1e1b4b;
 }
 
+.dark-mode .planner-task-card,
+.dark-mode [class*="task-card"],
+.dark-mode [class*="planner-task"],
+.dark-mode .task-pill {
+  background: #2a2d3e !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode .planner-grid-cell,
+.dark-mode [class*="planner-cell"],
+.dark-mode [class*="week-cell"],
+.dark-mode .weekly-cell {
+  border-color: #2e3244 !important;
+  background: #13151f !important;
+}
+
+.dark-mode .calc-result,
+.dark-mode [class*="result-box"],
+.dark-mode [class*="results-panel"],
+.dark-mode .summary-box,
+.dark-mode .result-panel {
+  background: #1e2235 !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+.dark-mode [style*="background: #f0fdf4"],
+.dark-mode [style*="background: #dcfce7"],
+.dark-mode [style*="background: #eff6ff"],
+.dark-mode [style*="background: #fef3c7"],
+.dark-mode [style*="background: #fce7f3"] {
+  background: #1e2235 !important;
+}
+
+.dark-mode .calc-table th {
+  background: #1e2235 !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode .calc-table td {
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+.dark-mode .calc-table tr:hover td {
+  background: #1e2235 !important;
+}
+
+.dark-mode .culture-card,
+.dark-mode .virus-stock-card,
+.dark-mode [class*="culture-card"],
+.dark-mode [class*="stock-card"] {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode .culture-card-row .summary-label,
+.dark-mode [class*="card-row"] .summary-label {
+  color: var(--color-text-muted) !important;
+}
+
+.dark-mode .culture-card-row strong,
+.dark-mode [class*="card-row"] strong {
+  color: var(--color-text) !important;
+}
+
+.dark-mode .culture-history-table-wrap table th,
+.dark-mode .culture-history-table-wrap table td,
+.dark-mode [class*="history"] table th,
+.dark-mode [class*="history"] table td {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode [class*="category-badge"],
+.dark-mode [class*="calc-category"],
+.dark-mode [class*="section-badge"] {
+  background: #2a2d3e !important;
+  color: var(--color-text-muted) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode [class*="status-badge"],
+.dark-mode [class*="experiment-badge"],
+.dark-mode [class*="summary-badge"],
+.dark-mode .experiment-status-badge {
+  background: #2a2d3e !important;
+  color: var(--color-text) !important;
+}
+
+.dark-mode .calc-input,
+.dark-mode .calc-select,
+.dark-mode input,
+.dark-mode select,
+.dark-mode textarea {
+  background: #1a1d27 !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode input::placeholder,
+.dark-mode textarea::placeholder {
+  color: var(--color-text-muted) !important;
+}
+
+.dark-mode .panel,
+.dark-mode [class*="panel"] {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode .toolbar-button {
+  background: #2a2d3e !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dark-mode .toolbar-button:hover {
+  background: #353849 !important;
+}
+
+.dark-mode .timer-card {
+  background: #1e2235 !important;
+  border-color: #2e3244 !important;
+}
+
+.dark-mode .timer-display {
+  background: #13151f !important;
+  border-color: #2e3244 !important;
+  color: var(--color-text) !important;
+}
+
+.dark-mode .timer-card h3,
+.dark-mode .timer-chip {
+  color: var(--color-text-muted) !important;
+}
+
 * {
   box-sizing: border-box;
 }
