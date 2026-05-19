@@ -15,6 +15,12 @@ const categoryColors = {
   Writing: '#7c3aed',
 };
 
+const splitSoonDotColors = {
+  today: '#d97706',
+  soon: '#ca8a04',
+  later: '#059669',
+};
+
 function greetingForHour(hour) {
   if (hour < 12) {
     return 'Good morning';
@@ -167,6 +173,30 @@ export default function HomePage({ onLaunchCalculator }) {
     return Array.isArray(weeklyTasks) ? weeklyTasks.filter((task) => task.date === today) : [];
   }, [weeklyTasks]);
 
+  const upcomingSplits = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const sevenDaysLater = new Date(today);
+    sevenDaysLater.setDate(today.getDate() + 7);
+
+    return cultures
+      .filter((culture) => culture.status !== 'Frozen Down' && culture.status !== 'Retired')
+      .map((culture) => {
+        const lastSplit = new Date(`${culture.dateOfLastSplit}T00:00:00`);
+        const nextSplit = new Date(lastSplit);
+        nextSplit.setDate(lastSplit.getDate() + Number(culture.splitIntervalDays));
+        return { ...culture, nextSplitDate: nextSplit };
+      })
+      .filter((culture) => culture.nextSplitDate >= today && culture.nextSplitDate <= sevenDaysLater)
+      .sort((a, b) => a.nextSplitDate - b.nextSplitDate);
+  }, [cultures]);
+
+  const upcomingSplitBaseDate = useMemo(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }, []);
+
   function handleNameSubmit(event) {
     if (event.key !== 'Enter') {
       return;
@@ -308,6 +338,72 @@ export default function HomePage({ onLaunchCalculator }) {
               ) : (
                 <p className="home-today-empty">Nothing planned for today</p>
               )}
+              {upcomingSplits.length > 0 ? (
+                <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--color-border)' }}>
+                  <div
+                    style={{
+                      fontSize: '0.75rem',
+                      color: '#7c3aed',
+                      marginBottom: '6px',
+                      fontWeight: 700,
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    Upcoming Splits
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '38%', overflowY: 'auto' }}>
+                    {upcomingSplits.slice(0, 7).map((split) => {
+                      const diffDays = Math.floor((split.nextSplitDate.getTime() - upcomingSplitBaseDate.getTime()) / 86400000);
+                      const tone = diffDays <= 1 ? 'today' : diffDays <= 3 ? 'soon' : 'later';
+                      const dateLabel = split.nextSplitDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+                      return (
+                        <div
+                          key={split.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            fontSize: '0.82rem',
+                            padding: '3px 0',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '8px',
+                              height: '8px',
+                              borderRadius: '50%',
+                              flexShrink: 0,
+                              backgroundColor: splitSoonDotColors[tone],
+                            }}
+                          />
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              maxWidth: '180px',
+                            }}
+                          >
+                            {split.name}
+                          </span>
+                          <span>→</span>
+                          <span style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
+                            {dateLabel}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {upcomingSplits.length > 7 ? (
+                      <div style={{ fontSize: '0.76rem', padding: '3px 0', color: 'var(--color-text-muted)' }}>
+                        +{upcomingSplits.length - 7} more
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
             </div>
           </section>
 

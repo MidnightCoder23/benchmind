@@ -66,14 +66,14 @@ export default function NanodropCalculator() {
         r260_280 = a26 / a28;
         
         if (activeMode === 'dna') {
-          if (r260_280 >= 1.7 && r260_280 <= 2.0) {
+          if (r260_280 >= 1.8 && r260_280 <= 2.0) {
             r28Status = 'green';
-          } else if ((r260_280 >= 1.5 && r260_280 < 1.7) || (r260_280 > 2.0 && r260_280 <= 2.2)) {
+          } else if ((r260_280 >= 1.6 && r260_280 < 1.8) || (r260_280 > 2.0 && r260_280 <= 2.2)) {
             r28Status = 'yellow';
           } else {
             r28Status = 'red';
           }
-          if (r260_280 < 1.7) warnings.push('Low 260/280: possible protein contamination.');
+          if (r260_280 < 1.8) warnings.push('Low 260/280: possible protein contamination.');
         } else if (activeMode === 'rna') {
           if (r260_280 >= 1.9 && r260_280 <= 2.1) {
             r28Status = 'green';
