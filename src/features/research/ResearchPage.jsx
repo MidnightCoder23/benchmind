@@ -506,7 +506,7 @@ export default function ResearchPage() {
 Abstract:
 ${abstract}`;
       const response = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -568,7 +568,7 @@ ${abstract}`;
 
 Paper summary: ${paper.summary || paper.abstract}`;
       const response = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

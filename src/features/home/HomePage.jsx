@@ -327,7 +327,7 @@ export default function HomePage({ onLaunchCalculator }) {
   async function generateWeeklySummary() {
     setSummaryLoading(true);
     setSummaryError('');
-    const data = collectWeekData();
+    const weekData = collectWeekData();
 
     const promptText = `You are a lab assistant helping a neuroscience PhD student 
 recap their week. Based on this lab activity data, write a warm, concise weekly 
@@ -338,19 +338,19 @@ summary. Respond ONLY with a JSON object (no markdown, no backticks):
   "weekHighlight": "The single most notable thing they accomplished this week"
 }
 
-Lab activity this week (${data.weekStart} - ${data.weekEnd}):
-- Tasks completed: ${data.completedTasks.map((task) => task.text).join(', ') || 'none'}
-- Tasks incomplete: ${data.incompleteTasks.map((task) => task.text).join(', ') || 'none'}
-- New experiments: ${data.newExperiments.map((experiment) => experiment.title).join(', ') || 'none'}
-- Cultures split: ${data.splitsThisWeek.map((split) => `${split.name} (P${split.passage})`).join(', ') || 'none'}
-- Virus stocks used: ${data.stocksUsed.map((stock) => stock.name).join(', ') || 'none'}
-- Papers added to library: ${data.newPapers.map((paper) => paper.title).join(', ') || 'none'}
-- Upcoming splits next week: ${data.upcomingSplits.map((split) => split.name).join(', ') || 'none'}
-- Mycoplasma overdue: ${data.mycoOverdue.map((culture) => culture.name).join(', ') || 'none'}`;
+Lab activity this week (${weekData.weekStart} - ${weekData.weekEnd}):
+- Tasks completed: ${weekData.completedTasks.map((task) => task.text).join(', ') || 'none'}
+- Tasks incomplete: ${weekData.incompleteTasks.map((task) => task.text).join(', ') || 'none'}
+- New experiments: ${weekData.newExperiments.map((experiment) => experiment.title).join(', ') || 'none'}
+- Cultures split: ${weekData.splitsThisWeek.map((split) => `${split.name} (P${split.passage})`).join(', ') || 'none'}
+- Virus stocks used: ${weekData.stocksUsed.map((stock) => stock.name).join(', ') || 'none'}
+- Papers added to library: ${weekData.newPapers.map((paper) => paper.title).join(', ') || 'none'}
+- Upcoming splits next week: ${weekData.upcomingSplits.map((split) => split.name).join(', ') || 'none'}
+- Mycoplasma overdue: ${weekData.mycoOverdue.map((culture) => culture.name).join(', ') || 'none'}`;
 
     try {
       const response = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -360,20 +360,27 @@ Lab activity this week (${data.weekStart} - ${data.weekEnd}):
           })
         }
       );
+      if (response.status === 429) {
+        throw new Error('429');
+      }
       const data = await response.json();
       const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const clean = rawText.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(clean);
       const summary = {
         ...parsed,
-        ...data,
+        ...weekData,
         generatedAt: new Date().toISOString(),
-        weekLabel: `${data.weekStart} – ${data.weekEnd}`,
+        weekLabel: `${weekData.weekStart} – ${weekData.weekEnd}`,
       };
       window.localStorage.setItem('benchmind_weekly_summary', JSON.stringify(summary));
       setWeeklySummary(summary);
     } catch (error) {
-      setSummaryError('Could not generate summary. Try again in a moment.');
+      if (error.message === '429') {
+        setSummaryError('Rate limit reached — wait 30 seconds and try again.');
+      } else {
+        setSummaryError('Could not generate summary. Try again in a moment.');
+      }
     } finally {
       setSummaryLoading(false);
     }
