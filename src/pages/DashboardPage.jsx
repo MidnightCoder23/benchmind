@@ -4,6 +4,7 @@ import CalculatorWorkspace from '../features/calculators/CalculatorWorkspace';
 import CulturesTracker from '../features/cultures/CulturesTracker';
 import LabPage from '../features/lab/LabPage';
 import HomePage from '../features/home/HomePage';
+import ResearchPage from '../features/research/ResearchPage';
 import LabTimers from '../features/timers/LabTimers';
 import VirusStockRegistry from '../features/virusstocks/VirusStockRegistry';
 
@@ -68,6 +69,8 @@ export default function DashboardPage({
         />
       ) : activeSection === 'cultures' ? (
         <CulturesTracker />
+      ) : activeSection === 'research' ? (
+        <ResearchPage />
       ) : (
         <VirusStockRegistry />
       )}

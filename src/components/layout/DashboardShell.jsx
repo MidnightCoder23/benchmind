@@ -63,6 +63,22 @@ function loadSearchIndex() {
     );
   } catch {}
 
+  try {
+    const papers = JSON.parse(window.localStorage.getItem('benchmind_papers') || '[]');
+    papers.forEach((paper) =>
+      results.push({
+        type: 'Paper',
+        title: paper.title || 'Untitled paper',
+        subtitle: [paper.authors, paper.year, paper.journal, Array.isArray(paper.tags) ? paper.tags.join(', ') : '']
+          .filter(Boolean)
+          .join(' · '),
+        tab: 'research',
+        color: '#7c3aed',
+        emoji: '🧠',
+      })
+    );
+  } catch {}
+
   const calculators = [
     { title: 'Seeding Calculator', emoji: '🌱' },
     { title: 'Viability Calculator', emoji: '💊' },
@@ -335,6 +351,13 @@ export default function DashboardShell({ children, activeSection, onSectionChang
           onClick={() => onSectionChange('virus-stocks')}
         >
           🦠 Virus Stocks
+        </button>
+        <button
+          type="button"
+          className={activeSection === 'research' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('research')}
+        >
+          🧠 Research
         </button>
       </div>
 
