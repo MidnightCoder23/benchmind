@@ -329,7 +329,7 @@ export default function HomePage({ onLaunchCalculator }) {
     setSummaryError('');
     const data = collectWeekData();
 
-    const prompt = `You are a lab assistant helping a neuroscience PhD student 
+    const promptText = `You are a lab assistant helping a neuroscience PhD student 
 recap their week. Based on this lab activity data, write a warm, concise weekly 
 summary. Respond ONLY with a JSON object (no markdown, no backticks):
 {
@@ -350,19 +350,19 @@ Lab activity this week (${data.weekStart} - ${data.weekEnd}):
 
     try {
       const response = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.7, maxOutputTokens: 500 },
-          }),
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
+          })
         }
       );
-      const result = await response.json();
-      const raw = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const clean = raw.replace(/```json|```/g, '').trim();
+      const data = await response.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const clean = rawText.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(clean);
       const summary = {
         ...parsed,

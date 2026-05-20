@@ -130,28 +130,6 @@ function parseJsonResponse(text, expectArray) {
   throw new Error('Could not parse JSON response');
 }
 
-async function callGemini(promptText) {
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: promptText }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 1000 },
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    const message = await response.text().catch(() => '');
-    throw new Error(message || `Gemini request failed with status ${response.status}`);
-  }
-
-  const data = await response.json();
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return rawText;
-}
 
 function buildCitationMeta(paper) {
   return [paper.authors, paper.year, paper.journal].filter(Boolean).join(' · ');
@@ -173,7 +151,7 @@ function buildRelatedContext(paper) {
     .join('\n\n');
 }
 
-function normalizeAnthropicSummary(parsed) {
+function normalizeAiSummary(parsed) {
   if (!parsed || typeof parsed !== 'object') {
     return null;
   }
@@ -186,7 +164,7 @@ function normalizeAnthropicSummary(parsed) {
   };
 }
 
-function normalizeAnthropicSuggestions(parsed) {
+function normalizeAiSuggestions(parsed) {
   if (!Array.isArray(parsed)) {
     return [];
   }
@@ -527,10 +505,22 @@ export default function ResearchPage() {
 
 Abstract:
 ${abstract}`;
-      const responseText = await callGemini(promptText);
-      const clean = responseText.replace(/```json|```/g, '').trim();
+      const response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
+          })
+        }
+      );
+      const data = await response.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const clean = rawText.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(clean);
-      const summaryPayload = normalizeAnthropicSummary(parsed);
+      const summaryPayload = normalizeAiSummary(parsed);
 
       if (!summaryPayload) {
         throw new Error('Could not parse summary response');
@@ -577,10 +567,22 @@ ${abstract}`;
       const promptText = `You are a research assistant. Based on this paper, suggest 5 related papers the researcher should read. Respond ONLY with a JSON array (no markdown, no backticks) of objects with fields: title, authors, year, why.
 
 Paper summary: ${paper.summary || paper.abstract}`;
-      const responseText = await callGemini(promptText);
-      const clean = responseText.replace(/```json|```/g, '').trim();
+      const response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
+          })
+        }
+      );
+      const data = await response.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const clean = rawText.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(clean);
-      const suggestions = normalizeAnthropicSuggestions(parsed).slice(0, 5);
+      const suggestions = normalizeAiSuggestions(parsed).slice(0, 5);
       setRelatedSuggestions(suggestions);
 
       if (suggestions.length === 0) {
