@@ -130,42 +130,27 @@ function parseJsonResponse(text, expectArray) {
   throw new Error('Could not parse JSON response');
 }
 
-async function callAnthropic(systemPrompt, userText) {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1000,
-      system: systemPrompt,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: userText,
-            },
-          ],
-        },
-      ],
-    }),
-  });
+async function callGemini(promptText) {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 1000 },
+      }),
+    }
+  );
 
   if (!response.ok) {
     const message = await response.text().catch(() => '');
-    throw new Error(message || `Anthropic request failed with status ${response.status}`);
+    throw new Error(message || `Gemini request failed with status ${response.status}`);
   }
 
   const data = await response.json();
-  return Array.isArray(data?.content)
-    ? data.content
-        .map((entry) => (entry && typeof entry.text === 'string' ? entry.text : ''))
-        .join('\n')
-    : '';
+  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  return rawText;
 }
 
 function buildCitationMeta(paper) {
@@ -532,18 +517,19 @@ export default function ResearchPage() {
     setNotice('');
 
     try {
-      const systemPrompt = [
-        'You are a neuroscience research assistant helping a graduate student in molecular and cellular integrative physiology.',
-        'Analyze this paper and respond ONLY with a JSON object (no markdown, no backticks) with these exact fields:',
-        "{",
-        "  'summary': '2-3 sentence plain English summary of what this paper did and found',",
-        "  'keyFindings': '2-3 bullet points of the most important findings, each starting with •',",
-        "  'relevance': '1-2 sentences on how this might be relevant to CRISPRa gene activation, iPSC models, or pediatric neurological diseases like STXBP1/UBE3A/CDKL5',",
-        "  'relatedTopics': ['array', 'of', '4-6', 'search', 'terms', 'for', 'related', 'papers']",
-        "}",
-      ].join('\n');
-      const responseText = await callAnthropic(systemPrompt, abstract);
-      const parsed = parseJsonResponse(responseText, false);
+      const promptText = `You are a neuroscience research assistant helping a graduate student in molecular and cellular integrative physiology. Analyze this paper abstract and respond ONLY with a JSON object (no markdown, no backticks, no explanation) with these exact fields:
+{
+  "summary": "2-3 sentence plain English summary",
+  "keyFindings": "2-3 bullet points starting with •",
+  "relevance": "1-2 sentences on relevance to CRISPRa, iPSC models, or STXBP1/UBE3A/CDKL5",
+  "relatedTopics": ["4-6 search terms for related papers"]
+}
+
+Abstract:
+${abstract}`;
+      const responseText = await callGemini(promptText);
+      const clean = responseText.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
       const summaryPayload = normalizeAnthropicSummary(parsed);
 
       if (!summaryPayload) {
@@ -588,9 +574,12 @@ export default function ResearchPage() {
     setRelatedSuggestions([]);
 
     try {
-      const systemPrompt = 'You are a research assistant. Based on this paper, suggest 5 related papers the researcher should read. Respond ONLY with a JSON array of objects with fields: title, authors, year, why (1 sentence on relevance). No markdown, no backticks.';
-      const responseText = await callAnthropic(systemPrompt, buildRelatedContext(paper));
-      const parsed = parseJsonResponse(responseText, true);
+      const promptText = `You are a research assistant. Based on this paper, suggest 5 related papers the researcher should read. Respond ONLY with a JSON array (no markdown, no backticks) of objects with fields: title, authors, year, why.
+
+Paper summary: ${paper.summary || paper.abstract}`;
+      const responseText = await callGemini(promptText);
+      const clean = responseText.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
       const suggestions = normalizeAnthropicSuggestions(parsed).slice(0, 5);
       setRelatedSuggestions(suggestions);
 
