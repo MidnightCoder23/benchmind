@@ -93,6 +93,15 @@ export default function HomePage({ onLaunchCalculator }) {
   const [username, setUsername] = useState(() => (typeof window === 'undefined' ? '' : window.localStorage.getItem('benchmind_username') || ''));
   const [draftName, setDraftName] = useState('');
   const [weeklyTasks, setWeeklyTasks] = useState(() => readJson('benchmind_weekly_planner', []));
+  const [weeklySummary, setWeeklySummary] = useState(() => {
+    try {
+      return JSON.parse(window.localStorage.getItem('benchmind_weekly_summary') || 'null');
+    } catch {
+      return null;
+    }
+  });
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
 
   const timeGreeting = useMemo(() => greetingForHour(new Date().getHours()), []);
 
@@ -197,6 +206,103 @@ export default function HomePage({ onLaunchCalculator }) {
     return date;
   }, []);
 
+  function collectWeekData() {
+    const now = new Date();
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - now.getDay());
+    weekStart.setHours(0, 0, 0, 0);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 6);
+    weekEnd.setHours(23, 59, 59, 999);
+
+    function isThisWeek(dateStr) {
+      if (!dateStr) return false;
+      const d = new Date(`${dateStr}T00:00:00`);
+      return d >= weekStart && d <= weekEnd;
+    }
+
+    const allTasks = readJson('benchmind_weekly_planner', []);
+    const weekTasks = Array.isArray(allTasks) ? allTasks.filter((task) => isThisWeek(task.date)) : [];
+    const completedTasks = weekTasks.filter((task) => task.done);
+    const incompleteTasks = weekTasks.filter((task) => !task.done);
+
+    const experimentsList = readJson('benchmind_experiments', []);
+    const experimentsArray = Array.isArray(experimentsList) ? experimentsList : [];
+    const newExperiments = experimentsArray.filter((experiment) => isThisWeek(experiment.date));
+
+    const completedExperiments = experimentsArray.filter(
+      (experiment) => experiment.status === 'Complete' && isThisWeek(experiment.date)
+    );
+
+    const culturesList = readJson('benchmind_cultures', []);
+    const culturesArray = Array.isArray(culturesList) ? culturesList : [];
+    const splitsThisWeek = [];
+    culturesArray.forEach((culture) => {
+      if (Array.isArray(culture.history)) {
+        culture.history.forEach((historyEntry) => {
+          if (isThisWeek(historyEntry.date)) {
+            splitsThisWeek.push({ name: culture.name, passage: historyEntry.passageNumber });
+          }
+        });
+      }
+    });
+
+    const stocksList = readJson('benchmind_virus_stocks', []);
+    const stocksArray = Array.isArray(stocksList) ? stocksList : [];
+    const stocksUsed = [];
+    stocksArray.forEach((stock) => {
+      if (Array.isArray(stock.usageHistory)) {
+        stock.usageHistory.forEach((usageEntry) => {
+          if (isThisWeek(usageEntry.date)) {
+            stocksUsed.push({ name: stock.name, volume: usageEntry.volumeUsed });
+          }
+        });
+      }
+    });
+
+    const papersList = readJson('benchmind_papers', []);
+    const papersArray = Array.isArray(papersList) ? papersList : [];
+    const newPapers = papersArray.filter((paper) => isThisWeek(paper.dateAdded));
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const nextWeek = new Date(today);
+    nextWeek.setDate(today.getDate() + 7);
+    const upcomingSplits = culturesArray
+      .filter((culture) => culture.status !== 'Frozen Down' && culture.status !== 'Retired')
+      .map((culture) => {
+        const last = new Date(`${culture.dateOfLastSplit}T00:00:00`);
+        const next = new Date(last);
+        next.setDate(last.getDate() + Number(culture.splitIntervalDays));
+        return { name: culture.name, nextSplit: next };
+      })
+      .filter((culture) => culture.nextSplit > today && culture.nextSplit <= nextWeek)
+      .sort((a, b) => a.nextSplit - b.nextSplit);
+
+    const mycoOverdue = culturesArray.filter((culture) => {
+      if (culture.status === 'Frozen Down' || culture.status === 'Retired') return false;
+      if (culture.mycoplasmaResult === 'Never tested') return true;
+      if (!culture.lastMycoplasmaTestDate) return true;
+      const last = new Date(`${culture.lastMycoplasmaTestDate}T00:00:00`);
+      const daysSince = Math.floor((today - last) / (1000 * 60 * 60 * 24));
+      return daysSince > 90;
+    });
+
+    return {
+      weekStart: weekStart.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+      weekEnd: weekEnd.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
+      completedTasks,
+      incompleteTasks,
+      newExperiments,
+      completedExperiments,
+      splitsThisWeek,
+      stocksUsed,
+      newPapers,
+      upcomingSplits,
+      mycoOverdue,
+    };
+  }
+
   function handleNameSubmit(event) {
     if (event.key !== 'Enter') {
       return;
@@ -216,6 +322,61 @@ export default function HomePage({ onLaunchCalculator }) {
   function launchCalculator(id) {
     pushRecentCalculator(id);
     onLaunchCalculator(id);
+  }
+
+  async function generateWeeklySummary() {
+    setSummaryLoading(true);
+    setSummaryError('');
+    const data = collectWeekData();
+
+    const prompt = `You are a lab assistant helping a neuroscience PhD student 
+recap their week. Based on this lab activity data, write a warm, concise weekly 
+summary. Respond ONLY with a JSON object (no markdown, no backticks):
+{
+  "paragraph": "2-3 sentence natural language summary of the week, friendly and encouraging tone",
+  "labMeetingLine": "One punchy sentence they could say at lab meeting to summarize their week",
+  "weekHighlight": "The single most notable thing they accomplished this week"
+}
+
+Lab activity this week (${data.weekStart} - ${data.weekEnd}):
+- Tasks completed: ${data.completedTasks.map((task) => task.text).join(', ') || 'none'}
+- Tasks incomplete: ${data.incompleteTasks.map((task) => task.text).join(', ') || 'none'}
+- New experiments: ${data.newExperiments.map((experiment) => experiment.title).join(', ') || 'none'}
+- Cultures split: ${data.splitsThisWeek.map((split) => `${split.name} (P${split.passage})`).join(', ') || 'none'}
+- Virus stocks used: ${data.stocksUsed.map((stock) => stock.name).join(', ') || 'none'}
+- Papers added to library: ${data.newPapers.map((paper) => paper.title).join(', ') || 'none'}
+- Upcoming splits next week: ${data.upcomingSplits.map((split) => split.name).join(', ') || 'none'}
+- Mycoplasma overdue: ${data.mycoOverdue.map((culture) => culture.name).join(', ') || 'none'}`;
+
+    try {
+      const response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: 500 },
+          }),
+        }
+      );
+      const result = await response.json();
+      const raw = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+      const summary = {
+        ...parsed,
+        ...data,
+        generatedAt: new Date().toISOString(),
+        weekLabel: `${data.weekStart} – ${data.weekEnd}`,
+      };
+      window.localStorage.setItem('benchmind_weekly_summary', JSON.stringify(summary));
+      setWeeklySummary(summary);
+    } catch (error) {
+      setSummaryError('Could not generate summary. Try again in a moment.');
+    } finally {
+      setSummaryLoading(false);
+    }
   }
 
   function toggleTodayTaskDone(taskId) {
@@ -465,33 +626,151 @@ export default function HomePage({ onLaunchCalculator }) {
         </div>
       </section>
 
-      <section className="home-launch-section">
-        <div className="home-section-header">
-          <h3>Recently Used</h3>
-          <p>The last few calculators you opened for quick access.</p>
-        </div>
-        {recentCards.length > 0 ? (
-          <div className="home-launch-grid">
-            {recentCards.map((calculator) => (
-              <button
-                key={calculator.id}
-                type="button"
-                className="launcher-card home-launch-card"
-                onClick={() => launchCalculator(calculator.id)}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '24px',
+          marginTop: '24px',
+        }}
+      >
+        <div className="panel" style={{ padding: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <h3 style={{ color: 'var(--color-primary)', fontSize: '1rem', margin: 0 }}>
+              Weekly Summary
+            </h3>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={generateWeeklySummary}
+              disabled={summaryLoading}
+              style={{ fontSize: '0.78rem', padding: '4px 10px' }}
+            >
+              {summaryLoading ? '🧠 Generating...' : weeklySummary ? '↻ Regenerate' : '✨ Generate'}
+            </button>
+          </div>
+
+          {summaryError ? (
+            <p style={{ color: 'var(--color-red, #dc2626)', fontSize: '0.8rem' }}>
+              {summaryError}
+            </p>
+          ) : null}
+
+          {weeklySummary ? (
+            <div>
+              <p style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginBottom: '8px' }}>
+                {weeklySummary.weekLabel}
+              </p>
+
+              {weeklySummary.weekHighlight ? (
+                <div
+                  style={{
+                    background: 'var(--color-primary-light)',
+                    borderRadius: '8px',
+                    padding: '8px 12px',
+                    marginBottom: '10px',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    color: 'var(--color-primary)',
+                  }}
+                >
+                  ⭐ {weeklySummary.weekHighlight}
+                </div>
+              ) : null}
+
+              <p style={{ fontSize: '0.84rem', lineHeight: 1.6, marginBottom: '10px' }}>
+                {weeklySummary.paragraph}
+              </p>
+
+              <div
+                style={{
+                  borderTop: '1px solid var(--color-border)',
+                  paddingTop: '8px',
+                  marginTop: '8px',
+                }}
               >
-                <span className="launcher-icon" aria-hidden="true">
-                  {calculator.icon}
-                </span>
-                <span className="launcher-name">{calculator.name}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="panel">
-            <p className="panel-copy">No recently used calculators yet.</p>
-          </div>
-        )}
-      </section>
+                <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '4px' }}>
+                  💬 Lab meeting line:
+                </p>
+                <p style={{ fontSize: '0.82rem', fontStyle: 'italic', color: 'var(--color-text)' }}>
+                  "{weeklySummary.labMeetingLine}"
+                </p>
+              </div>
+
+              <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {weeklySummary.completedTasks?.length > 0 ? (
+                  <span style={{ fontSize: '0.72rem', background: '#dcfce7', color: '#059669', padding: '2px 8px', borderRadius: '999px' }}>
+                    ✅ {weeklySummary.completedTasks.length} tasks done
+                  </span>
+                ) : null}
+                {weeklySummary.splitsThisWeek?.length > 0 ? (
+                  <span style={{ fontSize: '0.72rem', background: '#dbeafe', color: '#2563eb', padding: '2px 8px', borderRadius: '999px' }}>
+                    🔬 {weeklySummary.splitsThisWeek.length} splits
+                  </span>
+                ) : null}
+                {weeklySummary.newExperiments?.length > 0 ? (
+                  <span style={{ fontSize: '0.72rem', background: '#ede9fe', color: '#7c3aed', padding: '2px 8px', borderRadius: '999px' }}>
+                    🧪 {weeklySummary.newExperiments.length} experiments
+                  </span>
+                ) : null}
+                {weeklySummary.newPapers?.length > 0 ? (
+                  <span style={{ fontSize: '0.72rem', background: '#fef3c7', color: '#d97706', padding: '2px 8px', borderRadius: '999px' }}>
+                    📚 {weeklySummary.newPapers.length} papers
+                  </span>
+                ) : null}
+              </div>
+
+              <p style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginTop: '8px' }}>
+                Generated {new Date(weeklySummary.generatedAt).toLocaleDateString()}
+              </p>
+            </div>
+          ) : (
+            <div
+              style={{
+                textAlign: 'center',
+                padding: '24px 0',
+                color: 'var(--color-text-muted)',
+                fontSize: '0.84rem',
+              }}
+            >
+              <p>✨ Generate your weekly lab summary</p>
+              <p style={{ fontSize: '0.78rem', marginTop: '4px' }}>
+                Recaps your experiments, splits, tasks, and more
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <section className="home-launch-section">
+            <div className="home-section-header">
+              <h3>Recently Used</h3>
+              <p>The last few calculators you opened for quick access.</p>
+            </div>
+            {recentCards.length > 0 ? (
+              <div className="home-launch-grid">
+                {recentCards.map((calculator) => (
+                  <button
+                    key={calculator.id}
+                    type="button"
+                    className="launcher-card home-launch-card"
+                    onClick={() => launchCalculator(calculator.id)}
+                  >
+                    <span className="launcher-icon" aria-hidden="true">
+                      {calculator.icon}
+                    </span>
+                    <span className="launcher-name">{calculator.name}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="panel">
+                <p className="panel-copy">No recently used calculators yet.</p>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
     </section>
   );
 }
