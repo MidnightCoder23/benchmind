@@ -402,6 +402,173 @@ function CultureModal({ title, initialValue, onClose, onSave }) {
   );
 }
 
+function SplitScheduleChart({ cultures }) {
+  const activeCultures = useMemo(() => {
+    return cultures.filter(c => c.status !== 'Frozen Down' && c.status !== 'Retired');
+  }, [cultures]);
+
+  const todayDate = useMemo(() => parseDate(todayIso()), []);
+
+
+  const chartData = useMemo(() => {
+    return activeCultures.map(culture => {
+      const lastSplit = parseDate(culture.dateOfLastSplit) || todayDate;
+      const splitInterval = toNumber(culture.splitIntervalDays, 4);
+      const daysSince = daysBetween(culture.dateOfLastSplit, todayIso());
+      const daysUntil = splitInterval - (daysSince || 0);
+
+      let status = 'healthy';
+      let colorFill = '#EAF3DE';
+      let colorText = '#3B6D11';
+
+      if (daysUntil < 0) {
+        status = 'overdue';
+        colorFill = '#F7C1C1';
+        colorText = '#A32D2D';
+      } else if (daysUntil <= 3) {
+        status = 'due-soon';
+        colorFill = '#FAEEDA';
+        colorText = '#854F0B';
+      }
+
+      // calculate bar width percentage: start at 0% and end at dot position
+      let barWidthPct;
+      if (daysUntil < 0) {
+        // overdue: minimal visible bar (4%)
+        barWidthPct = 4;
+      } else {
+        const visualDays = Math.max(0, Math.min(14, daysUntil));
+        barWidthPct = (visualDays / 14) * 100;
+      }
+
+      const nextSplitDate = new Date(todayDate.getTime() + daysUntil * 86400000);
+      const formattedDate = nextSplitDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+      return {
+        ...culture,
+        daysUntil,
+        status,
+        colorFill,
+        colorText,
+        barWidthPct,
+        formattedDate,
+      };
+    }).sort((a, b) => a.daysUntil - b.daysUntil);
+  }, [activeCultures, todayDate]);
+
+  // Calculate today line height based on number of rows (chartData length)
+  const todayLineHeight = chartData.length * 36 + Math.max(0, (chartData.length - 1) * 16);
+
+  if (cultures.length === 0) {
+    return (
+      <div className="panel" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
+        <h3 style={{ margin: '0 0 0.5rem 0' }}>Split Schedule</h3>
+        <p style={{ margin: 0, color: 'var(--text-muted)' }}>Add cultures to see your split schedule.</p>
+      </div>
+    );
+  }
+
+  const overdueCount = chartData.filter(c => c.status === 'overdue').length;
+  const dueSoonCount = chartData.filter(c => c.status === 'due-soon').length;
+  const healthyCount = chartData.filter(c => c.status === 'healthy').length;
+
+  const passages = chartData.map(c => toNumber(c.passageNumber)).filter(p => !isNaN(p));
+  const minP = passages.length > 0 ? Math.min(...passages) : 0;
+  const maxP = passages.length > 0 ? Math.max(...passages) : 0;
+
+  const dayLabels = [0, 3, 7, 10, 14].map(days => {
+    const d = new Date(todayDate.getTime() + days * 86400000);
+    return {
+      days,
+      label: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    };
+  });
+
+  return (
+    <div className="panel" style={{ marginBottom: '1.5rem', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>Split Schedule</h3>
+      
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <span style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, backgroundColor: '#EAF3DE', color: '#3B6D11' }}>
+          Healthy: {healthyCount}
+        </span>
+        <span style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, backgroundColor: '#FAEEDA', color: '#854F0B' }}>
+          Due Soon: {dueSoonCount}
+        </span>
+        <span style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, backgroundColor: '#F7C1C1', color: '#A32D2D' }}>
+          Overdue: {overdueCount}
+        </span>
+        <span style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
+          Passage Range: P{minP}–P{maxP}
+        </span>
+      </div>
+
+      <div style={{ marginTop: '0.5rem' }}>
+        <div style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>
+          Next 14 days — split schedule
+        </div>
+        
+        <div style={{ position: 'relative', border: '1px solid var(--border-color)', borderRadius: '6px', overflow: 'hidden', backgroundColor: 'var(--bg-primary)' }}>
+          <div style={{ display: 'flex', marginLeft: '80px', position: 'relative', height: '32px', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
+            {dayLabels.map(dl => (
+              <div key={dl.days} style={{ position: 'absolute', left: `${dl.days / 14 * 100}%`, top: '8px', fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)', transform: dl.days === 0 ? 'none' : dl.days === 14 ? 'translateX(-100%)' : 'translateX(-50%)' }}>
+                {dl.days === 0 ? 'Today' : dl.label}
+              </div>
+            ))}
+          </div>
+          <div style={{ position: 'relative', padding: '16px 0' }}>
+            <div style={{ position: 'absolute', left: '80px', top: '16px', height: `${chartData.length * 36 + (chartData.length - 1) * 16}px`, width: '1px', borderLeft: '1px dashed red', zIndex: 10 }}></div>
+
+            
+            {chartData.length === 0 ? (
+              <div style={{ padding: '1rem', marginLeft: '80px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>No active cultures.</div>
+            ) : null}
+
+            {chartData.map(c => {
+              const textStr = c.status === 'overdue' ? `P${c.passageNumber} — overdue` : `P${c.passageNumber} — ${c.formattedDate}`;
+              
+              return (
+                <div key={c.id} style={{ display: 'flex', alignItems: 'center', height: '36px', marginBottom: '16px', position: 'relative' }}>
+                  <div style={{ width: '80px', paddingRight: '12px', textAlign: 'right', fontSize: '0.85rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-primary)' }} title={c.name || 'Untitled'}>
+                    {c.name || 'Untitled'}
+                  </div>
+                  <div style={{ flex: 1, position: 'relative', height: '100%', display: 'flex', alignItems: 'center', marginRight: '12px' }}>
+                    <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', height: '24px', backgroundColor: 'var(--bg-secondary)', borderRadius: '4px' }}></div>
+                    
+                    <div style={{ 
+                      position: 'absolute', 
+                      left: 0, 
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      minWidth: 'fit-content',
+                      width: `${c.barWidthPct}%`, 
+                      maxWidth: '100%',
+                      height: '24px', 
+                      backgroundColor: c.colorFill, 
+                      borderRadius: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '0 8px',
+                      color: c.colorText,
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      zIndex: 2,
+                      whiteSpace: 'nowrap'
+                    }}>
+                      <span style={{ marginRight: '16px' }}>{textStr}</span>
+                      <div style={{ position: 'absolute', right: '4px', top: '50%', transform: 'translateY(-50%)', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: c.colorText }}></div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function CulturesTracker() {
   const [activeSection, setActiveSection] = useState('cell-lines');
   const [cultures, setCultures] = useState(() => loadCultures());
@@ -587,6 +754,8 @@ export default function CulturesTracker() {
 
       {activeSection === 'cell-lines' ? (
         <>
+          <SplitScheduleChart cultures={cultures} />
+          
           <div className="cultures-toolbar">
             <div className="cultures-toolbar-actions">
               <button type="button" className="toolbar-button" onClick={openAddModal}>
