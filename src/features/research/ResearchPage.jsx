@@ -557,6 +557,7 @@ ${abstract}`;
   }
 
   async function handleFindRelated(paper) {
+    console.log('Find Related called with paper:', paper);
     setRelatedSourcePaper(paper);
     setRelatedOpen(true);
     setRelatedLoading(true);
@@ -566,7 +567,7 @@ ${abstract}`;
     try {
       const promptText = `You are a research assistant. Based on this paper, suggest 5 related papers the researcher should read. Respond ONLY with a JSON array (no markdown, no backticks) of objects with fields: title, authors, year, why.
 
-Paper summary: ${paper.summary || paper.abstract}`;
+Paper summary: ${paper.summary || paper.abstract || `Title: ${paper.title || 'Untitled paper'}`}`;
       const response = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyDvoYt0nAME2ocWbxPYJhxNtKKHJq96EV4',
         {
@@ -589,6 +590,7 @@ Paper summary: ${paper.summary || paper.abstract}`;
         setRelatedError('No related papers were returned.');
       }
     } catch (error) {
+      console.log('Find Related error:', error);
       setRelatedError('Could not fetch related papers right now.');
     } finally {
       setRelatedLoading(false);

@@ -19,7 +19,7 @@ function loadHistory(storageKey) {
 
   try {
     const parsed = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
-    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+    return Array.isArray(parsed) ? normalizeRuns(parsed.filter(Boolean)) : [];
   } catch {
     return [];
   }
@@ -125,6 +125,13 @@ function getDefaultLabel(calculatorName) {
   return `${fallbackName} — ${todayLabel}`;
 }
 
+function normalizeRuns(nextRuns) {
+  const named = nextRuns.filter((run) => run?.isNamed);
+  const autos = nextRuns.filter((run) => !run?.isNamed).slice(0, 3);
+  console.log('autos after slice:', autos);
+  return [...named, ...autos];
+}
+
 function ClockIcon({ open }) {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
@@ -171,6 +178,7 @@ const CalculatorHistory = forwardRef(function CalculatorHistory(
   const panelRef = useRef(null);
   const latestInputsRef = useRef(cloneInputs(currentInputs));
   const runsRef = useRef(runs);
+  const isSavingNamedRef = useRef(false);
 
   useEffect(() => {
     latestInputsRef.current = cloneInputs(currentInputs);
@@ -197,6 +205,7 @@ const CalculatorHistory = forwardRef(function CalculatorHistory(
 
   useEffect(() => {
     if (!saveModalOpen) {
+      isSavingNamedRef.current = false;
       setSaveLabel(getDefaultLabel(calculatorName));
     }
   }, [calculatorName, saveModalOpen]);
@@ -250,14 +259,20 @@ const CalculatorHistory = forwardRef(function CalculatorHistory(
   }, [runs]);
 
   function persist(nextRuns) {
-    runsRef.current = nextRuns;
-    setRuns(nextRuns);
+    const normalizedRuns = normalizeRuns(nextRuns);
+    runsRef.current = normalizedRuns;
+    setRuns(normalizedRuns);
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(storageKey, JSON.stringify(nextRuns));
+      window.localStorage.setItem(storageKey, JSON.stringify(normalizedRuns));
     }
   }
 
   function handleSaveNamedRun() {
+    if (isSavingNamedRef.current) {
+      return;
+    }
+
+    isSavingNamedRef.current = true;
     const label = saveLabel.trim() || getDefaultLabel(calculatorName, currentInputs);
     const nextRun = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -425,12 +440,20 @@ const CalculatorHistory = forwardRef(function CalculatorHistory(
                     >
                       {run.isNamed ? 'saved' : 'auto'}
                     </span>
-                    <button
-                      type="button"
+                    <span
+                      role="button"
+                      tabIndex={0}
                       aria-label="Delete saved run"
                       onClick={(event) => {
                         event.stopPropagation();
                         handleDeleteRun(run.id);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          handleDeleteRun(run.id);
+                        }
                       }}
                       style={{
                         display: 'inline-flex',
@@ -446,7 +469,7 @@ const CalculatorHistory = forwardRef(function CalculatorHistory(
                       }}
                     >
                       <TrashIcon />
-                    </button>
+                    </span>
                   </div>
                 </button>
               );
