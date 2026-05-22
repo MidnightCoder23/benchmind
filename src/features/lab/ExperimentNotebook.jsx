@@ -398,6 +398,7 @@ function loadExperiments() {
           ...experiment,
           id: experiment.id || makeId(),
           title: experiment.title || '',
+          project: experiment.project || '',
           date: experiment.date || todayIso(),
           status: experiment.status || 'In Progress',
           cellLine: experiment.cellLine || cellLineFallback,
@@ -440,6 +441,7 @@ function exportCsv(rows) {
   const headers = [
     'id',
     'title',
+    'project',
     'date',
     'status',
     'cell line',
@@ -465,6 +467,7 @@ function exportCsv(rows) {
       [
         escapeCell(experiment.id),
         escapeCell(experiment.title),
+        escapeCell(experiment.project),
         escapeCell(experiment.date),
         escapeCell(experiment.status),
         escapeCell(experiment.cellLine),
@@ -484,6 +487,7 @@ function exportCsv(rows) {
 function exportTsv(rows) {
   const headers = [
     'title',
+    'project',
     'date',
     'status',
     'cell line',
@@ -500,6 +504,7 @@ function exportTsv(rows) {
     lines.push(
       [
         experiment.title,
+        experiment.project,
         experiment.date,
         experiment.status,
         experiment.cellLine,
@@ -1574,6 +1579,17 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
           </label>
 
           <label className="calc-field">
+            <span className="calc-field-label">Project</span>
+            <input
+              className="calc-input"
+              type="text"
+              value={form.project || ''}
+              onChange={(event) => update('project', event.target.value)}
+              placeholder="e.g. STXBP1 CRISPRa, AAV titration"
+            />
+          </label>
+
+          <label className="calc-field">
             <span className="calc-field-label">Status</span>
             <select className="calc-select" value={form.status} onChange={(event) => update('status', event.target.value)}>
               {experimentStatuses.map((status) => (
@@ -1674,6 +1690,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
 export default function ExperimentNotebook() {
   const [experiments, setExperiments] = useState(() => loadExperiments());
   const [search, setSearch] = useState('');
+  const [projectFilter, setProjectFilter] = useState('all');
   const [modalState, setModalState] = useState(null);
   const cultureOptions = useMemo(() => loadCultureOptions(), [experiments.length]);
   const culturePassages = useMemo(() => loadCulturePassages(), [experiments.length]);
@@ -1693,24 +1710,38 @@ export default function ExperimentNotebook() {
     });
   }, [experiments]);
 
+  const projectOptions = useMemo(() => {
+    return [...new Set(experiments.map((experiment) => String(experiment.project || '').trim()).filter(Boolean))].sort(
+      (left, right) => left.localeCompare(right),
+    );
+  }, [experiments]);
+
   const filteredExperiments = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) {
-      return sortedExperiments;
-    }
+    return sortedExperiments.filter((experiment) => {
+      const matchesProject =
+        projectFilter === 'all' || String(experiment.project || '').trim() === projectFilter;
 
-    return sortedExperiments.filter((experiment) =>
-      [experiment.title, experiment.cellLine, experiment.status].some((field) =>
+      if (!matchesProject) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
+      return [experiment.title, experiment.cellLine, experiment.status].some((field) =>
         String(field).toLowerCase().includes(query),
-      ),
-    );
-  }, [search, sortedExperiments]);
+      );
+    });
+  }, [projectFilter, search, sortedExperiments]);
 
   function handleSave(form) {
     const plateLayout = normalizePlateLayout(form.plateLayout, form.experimentDesign);
     const next = {
       id: form.id || makeId(),
       title: form.title.trim(),
+      project: String(form.project || '').trim(),
       date: form.date || todayIso(),
       status: form.status,
       cellLine: form.cellLine,
@@ -1781,6 +1812,17 @@ export default function ExperimentNotebook() {
             placeholder="Search by title, cell line, or status"
           />
         </label>
+        <label className="calc-field" style={{ minWidth: '220px' }}>
+          <span className="sr-only">Filter by project</span>
+          <select className="calc-select" value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}>
+            <option value="all">All projects</option>
+            {projectOptions.map((project) => (
+              <option key={project} value={project}>
+                {project}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {filteredExperiments.length === 0 ? (
@@ -1798,6 +1840,18 @@ export default function ExperimentNotebook() {
                     <div className="experiment-meta">
                       <span className="experiment-meta-chip">{formatDate(experiment.date)}</span>
                       <span className={statusLabelClass(experiment.status)}>{experiment.status}</span>
+                      {experiment.project ? (
+                        <span
+                          className="experiment-meta-chip"
+                          style={{
+                            background: 'var(--color-primary-light)',
+                            color: 'var(--color-primary)',
+                            borderColor: 'rgba(124, 58, 237, 0.18)',
+                          }}
+                        >
+                          {experiment.project}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                   <div className="experiment-meta-right">
@@ -1857,6 +1911,7 @@ export default function ExperimentNotebook() {
               ? modalState.experiment
               : {
                   title: '',
+                  project: '',
                   date: todayIso(),
                   status: 'In Progress',
                   cellLine: cellLineFallback,
