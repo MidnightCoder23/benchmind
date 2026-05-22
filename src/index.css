@@ -1,6 +1,7 @@
 :root {
   --color-bg: #f8f7ff;
   --color-surface: #ffffff;
+  --color-background-secondary: #f5f4fb;
   --color-primary: #7c3aed;
   --color-primary-light: #ede9fe;
   --color-accent: #0d9488;
@@ -36,6 +37,7 @@
 .dark-mode {
   --color-bg: #0f1117;
   --color-surface: #1a1d27;
+  --color-background-secondary: #171923;
   --color-border: #2e3244;
   --color-text: #e8eaf0;
   --color-text-muted: #8b90a0;

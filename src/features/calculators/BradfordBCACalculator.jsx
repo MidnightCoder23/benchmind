@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CalculatorHistory from '../../components/shared/CalculatorHistory';
 import {
   CartesianGrid,
   ComposedChart,
@@ -286,7 +287,9 @@ export default function BradfordBCACalculator() {
   const [targetMass, setTargetMass] = useState('500');
   const [infoOpen, setInfoOpen] = useState(false);
   const [copyLabel, setCopyLabel] = useState('Copy results');
+  const [historyRunToken, setHistoryRunToken] = useState(0);
   const copyTimerRef = useRef(null);
+  const historyRef = useRef(null);
 
   useEffect(
     () => () => {
@@ -320,6 +323,7 @@ export default function BradfordBCACalculator() {
     copyTimerRef.current = window.setTimeout(() => {
       setCopyLabel('Copy results');
     }, 2000);
+    setHistoryRunToken((value) => value + 1);
   }
 
   const assay = mode === 'Bradford' ? 'OD595' : 'OD562';
@@ -552,7 +556,32 @@ export default function BradfordBCACalculator() {
             Calculate protein concentration from a Bradford or BCA standard curve.
           </p>
         </div>
-        <span className="status-badge">Active</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => historyRef.current?.toggleHistory?.()}
+            aria-label="Recent runs"
+            title="Recent runs"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '32px',
+              height: '32px',
+              borderRadius: '999px',
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-surface)',
+              color: 'var(--color-text-muted)',
+              cursor: 'pointer',
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 7.5v4.8l3 1.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="status-badge">Active</span>
+        </div>
       </div>
 
       <div className="mode-toggle" role="tablist" aria-label="Protein assay mode">
@@ -834,9 +863,43 @@ export default function BradfordBCACalculator() {
         <p className="result-detail">{analysis.message}</p>
       </div>
 
-      <button type="button" className="toolbar-button" onClick={handleCopyResults} style={{ marginBottom: '24px' }}>
-        {copyLabel}
-      </button>
+      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap' }}>
+        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+          {copyLabel}
+        </button>
+        <button type="button" className="toolbar-button" onClick={() => historyRef.current?.openSaveModal?.()}>
+          Save run
+        </button>
+      </div>
+
+      <CalculatorHistory
+        ref={historyRef}
+        calculatorId="bca"
+        calculatorName="Bradford / BCA"
+        currentInputs={{
+          mode,
+          standards,
+          samples,
+          dilutionFactor,
+          targetMass,
+        }}
+        inputLabels={{
+          mode: 'Mode',
+          standards: 'Standards',
+          samples: 'Samples',
+          dilutionFactor: 'Dilution factor',
+          targetMass: 'Target mass',
+        }}
+        onReload={(inputs) => {
+          if (!inputs) return;
+          setMode(inputs.mode || 'BCA');
+          setStandards(Array.isArray(inputs.standards) ? inputs.standards.map((row) => ({ ...row, replicates: Array.isArray(row.replicates) ? [...row.replicates] : ['', '', ''] })) : defaultStandards);
+          setSamples(Array.isArray(inputs.samples) ? inputs.samples.map((row) => ({ ...row, replicates: Array.isArray(row.replicates) ? [...row.replicates] : ['', '', ''] })) : [createSample(1)]);
+          setDilutionFactor(inputs.dilutionFactor ?? '10');
+          setTargetMass(inputs.targetMass ?? '500');
+        }}
+        runToken={historyRunToken}
+      />
 
       <details className="info-panel" open={infoOpen} onToggle={(event) => setInfoOpen(event.currentTarget.open)}>
         <summary>How this works</summary>

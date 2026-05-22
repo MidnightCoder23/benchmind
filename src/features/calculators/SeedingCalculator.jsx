@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CalculatorHistory from '../../components/shared/CalculatorHistory';
 
 const platePresets = {
   6: { cellsPerWell: 500000, volumePerWell: 2000 },
@@ -44,6 +45,8 @@ export default function SeedingCalculator() {
   const [concentrationEdited, setConcentrationEdited] = useState(false);
   const [copyLabel, setCopyLabel] = useState('Copy results');
   const copyTimerRef = useRef(null);
+  const [historyRunToken, setHistoryRunToken] = useState(0);
+  const historyRef = useRef(null);
 
   useEffect(
     () => () => {
@@ -218,6 +221,7 @@ export default function SeedingCalculator() {
     copyTimerRef.current = window.setTimeout(() => {
       setCopyLabel('Copy results');
     }, 2000);
+    setHistoryRunToken((value) => value + 1);
   }
 
   function handlePlateSelect(wells) {
@@ -235,7 +239,32 @@ export default function SeedingCalculator() {
             Go from hemocytometer count to a plate-ready seeding mix.
           </p>
         </div>
-        <span className="status-badge">Active</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => historyRef.current?.toggleHistory?.()}
+            aria-label="Recent runs"
+            title="Recent runs"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '32px',
+              height: '32px',
+              borderRadius: '999px',
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-surface)',
+              color: 'var(--color-text-muted)',
+              cursor: 'pointer',
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 7.5v4.8l3 1.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="status-badge">Active</span>
+        </div>
       </div>
 
       <section className="subsection">
@@ -374,10 +403,61 @@ export default function SeedingCalculator() {
           )}
         </div>
 
-        <button type="button" className="toolbar-button" onClick={handleCopyResults}>
-          {copyLabel}
-        </button>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <button type="button" className="toolbar-button" onClick={handleCopyResults}>
+            {copyLabel}
+          </button>
+          <button type="button" className="toolbar-button" onClick={() => historyRef.current?.openSaveModal?.()}>
+            Save run
+          </button>
+        </div>
       </section>
+
+      <CalculatorHistory
+        ref={historyRef}
+        calculatorId="seeding"
+        calculatorName="Seeding"
+        currentInputs={{
+          rightCount,
+          leftCount,
+          squaresCounted,
+          dilutionFactor,
+          selectedPlate,
+          cellsPerWell,
+          volumePerWell,
+          plateCount,
+          bufferWells,
+          concentrationInput,
+          concentrationEdited,
+        }}
+        inputLabels={{
+          rightCount: 'Right chamber count',
+          leftCount: 'Left chamber count',
+          squaresCounted: 'Squares counted',
+          dilutionFactor: 'Dilution factor',
+          selectedPlate: 'Plate format',
+          cellsPerWell: 'Cells per well',
+          volumePerWell: 'Volume per well',
+          plateCount: 'Number of plates',
+          bufferWells: 'Buffer wells',
+          concentrationInput: 'Cell concentration',
+        }}
+        onReload={(inputs) => {
+          if (!inputs) return;
+          setRightCount(inputs.rightCount ?? '');
+          setLeftCount(inputs.leftCount ?? '');
+          setSquaresCounted(inputs.squaresCounted ?? '4');
+          setDilutionFactor(inputs.dilutionFactor ?? '');
+          setSelectedPlate(Number(inputs.selectedPlate ?? 24));
+          setCellsPerWell(inputs.cellsPerWell ?? String(platePresets[24].cellsPerWell));
+          setVolumePerWell(inputs.volumePerWell ?? String(platePresets[24].volumePerWell));
+          setPlateCount(inputs.plateCount ?? '1');
+          setBufferWells(inputs.bufferWells ?? '0');
+          setConcentrationInput(inputs.concentrationInput ?? '');
+          setConcentrationEdited(Boolean(inputs.concentrationEdited));
+        }}
+        runToken={historyRunToken}
+      />
     </article>
   );
 }

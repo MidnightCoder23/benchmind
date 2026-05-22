@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import CalculatorHistory from '../../components/shared/CalculatorHistory';
 
 function toNumber(value, fallback = 0) {
   const parsed = Number(value);
@@ -33,6 +34,8 @@ export default function NanodropCalculator() {
 
   const [copyLabel, setCopyLabel] = useState('Copy Results');
   const copyTimerRef = useRef(null);
+  const [historyRunToken, setHistoryRunToken] = useState(0);
+  const historyRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -159,6 +162,7 @@ export default function NanodropCalculator() {
     if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
     setCopyLabel('Copied!');
     copyTimerRef.current = window.setTimeout(() => setCopyLabel('Copy Results'), 2000);
+    setHistoryRunToken((value) => value + 1);
   }
 
   return (
@@ -185,6 +189,41 @@ export default function NanodropCalculator() {
         >
           Protein
         </button>
+      </div>
+
+      <div className="panel-heading">
+        <div>
+          <h2>Nanodrop Calculator</h2>
+          <p className="panel-copy">
+            Calculate nucleic acid or protein concentration and plan quick dilutions.
+          </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => historyRef.current?.toggleHistory?.()}
+            aria-label="Recent runs"
+            title="Recent runs"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '32px',
+              height: '32px',
+              borderRadius: '999px',
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-surface)',
+              color: 'var(--color-text-muted)',
+              cursor: 'pointer',
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 7.5v4.8l3 1.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="status-badge">Active</span>
+        </div>
       </div>
 
       <section className="subsection">
@@ -328,10 +367,62 @@ export default function NanodropCalculator() {
       </section>
 
       <div style={{ marginTop: '32px' }}>
-        <button type="button" className="toolbar-button" onClick={handleCopy}>
-          {copyLabel}
-        </button>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <button type="button" className="toolbar-button" onClick={handleCopy}>
+            {copyLabel}
+          </button>
+          <button type="button" className="toolbar-button" onClick={() => historyRef.current?.openSaveModal?.()}>
+            Save run
+          </button>
+        </div>
       </div>
+
+      <CalculatorHistory
+        ref={historyRef}
+        calculatorId="nanodrop"
+        calculatorName="Nanodrop"
+        currentInputs={{
+          activeMode,
+          sampleName,
+          a260,
+          a280,
+          a230,
+          dilutionFactor,
+          isDsDna,
+          extCoeff,
+          mw,
+          targetConc,
+          totalVol,
+        }}
+        inputLabels={{
+          activeMode: 'Mode',
+          sampleName: 'Sample name',
+          a260: 'A260',
+          a280: 'A280',
+          a230: 'A230',
+          dilutionFactor: 'Dilution factor',
+          isDsDna: 'dsDNA',
+          extCoeff: 'Extinction coeff',
+          mw: 'Molecular weight',
+          targetConc: 'Target concentration',
+          totalVol: 'Total volume',
+        }}
+        onReload={(inputs) => {
+          if (!inputs) return;
+          setActiveMode(inputs.activeMode || 'dna');
+          setSampleName(inputs.sampleName ?? '');
+          setA260(inputs.a260 ?? '');
+          setA280(inputs.a280 ?? '');
+          setA230(inputs.a230 ?? '');
+          setDilutionFactor(inputs.dilutionFactor ?? '1');
+          setIsDsDna(Boolean(inputs.isDsDna));
+          setExtCoeff(inputs.extCoeff ?? '');
+          setMw(inputs.mw ?? '');
+          setTargetConc(inputs.targetConc ?? '');
+          setTotalVol(inputs.totalVol ?? '');
+        }}
+        runToken={historyRunToken}
+      />
     </article>
   );
 }
