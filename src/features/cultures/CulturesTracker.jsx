@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import MediaReagents from './MediaReagents';
+import { supabase } from '../../lib/supabase';
 
 const STORAGE_KEY = 'benchmind_cultures';
 
@@ -146,6 +147,69 @@ function loadCultures() {
 
 function saveCultures(cultures) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cultures));
+}
+
+function cultureRecord(culture) {
+  return {
+    id: culture.id,
+    name: culture.name,
+    type: culture.type,
+    passageNumber: culture.passageNumber,
+    dateOfLastSplit: culture.dateOfLastSplit,
+    splitIntervalDays: culture.splitIntervalDays,
+    flaskFormat: culture.flaskFormat,
+    notes: culture.notes,
+    status: culture.status,
+    lastMycoplasmaTestDate: culture.lastMycoplasmaTestDate,
+    mycoplasmaResult: culture.mycoplasmaResult,
+  };
+}
+
+async function fetchCulturesFromSupabase() {
+  const { data, error } = await supabase
+    .from('cultures')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+
+  const rows = Array.isArray(data) ? data : [];
+  const histories = await Promise.all(
+    rows.map(async (culture) => {
+      const { data: historyData, error: historyError } = await supabase
+        .from('passage_history')
+        .select('*')
+        .eq('culture_id', culture.id);
+
+      if (historyError) {
+        throw historyError;
+      }
+
+      return [
+        culture.id,
+        normalizeHistory(
+          Array.isArray(historyData)
+            ? historyData.map((entry) => ({
+                date: entry.date,
+                passageNumber: entry.passageNumber ?? entry.passage_number,
+              }))
+            : [],
+          culture.dateOfLastSplit,
+          culture.passageNumber,
+        ),
+      ];
+    }),
+  );
+
+  const historyMap = new Map(histories);
+  return rows.map((culture) =>
+    createCulture({
+      ...culture,
+      history: historyMap.get(culture.id) || [],
+    }),
+  );
 }
 
 function cardTone(culture, daysSinceSplit) {
@@ -571,15 +635,50 @@ function SplitScheduleChart({ cultures }) {
 
 export default function CulturesTracker() {
   const [activeSection, setActiveSection] = useState('cell-lines');
-  const [cultures, setCultures] = useState(() => loadCultures());
+  const [cultures, setCultures] = useState([]);
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
   const [editingCultureId, setEditingCultureId] = useState(null);
   const [openHistoryIds, setOpenHistoryIds] = useState([]);
+  const [loadingCultures, setLoadingCultures] = useState(true);
+  const [usingLocalFallback, setUsingLocalFallback] = useState(false);
 
   useEffect(() => {
-    saveCultures(cultures);
-  }, [cultures]);
+    let active = true;
+
+    async function loadInitialCultures() {
+      setLoadingCultures(true);
+
+      try {
+        const loadedCultures = await fetchCulturesFromSupabase();
+        if (!active) {
+          return;
+        }
+
+        setCultures(loadedCultures);
+        saveCultures(loadedCultures);
+        setUsingLocalFallback(false);
+      } catch (error) {
+        if (!active) {
+          return;
+        }
+
+        console.warn('Falling back to localStorage for cultures:', error);
+        setCultures(loadCultures());
+        setUsingLocalFallback(true);
+      } finally {
+        if (active) {
+          setLoadingCultures(false);
+        }
+      }
+    }
+
+    void loadInitialCultures();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredCultures = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -645,36 +744,177 @@ export default function CulturesTracker() {
     setEditingCultureId(null);
   }
 
-  function upsertCulture(form) {
-    const next = createCulture(form);
-    const mode = activeModal?.mode;
+  function commitCultures(updater) {
     setCultures((current) => {
-      if (mode === 'add') {
-        return [{ ...next, history: normalizeHistory([], next.dateOfLastSplit, next.passageNumber) }, ...current];
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      saveCultures(next);
+      return next;
+    });
+  }
+
+  async function upsertCulture(form) {
+    const newCulture = createCulture(form);
+    const mode = activeModal?.mode;
+
+    if (mode === 'add') {
+      const nextEntry = {
+        date: newCulture.dateOfLastSplit,
+        passageNumber: newCulture.passageNumber,
+      };
+
+      try {
+        console.log('Attempting Supabase insert:', newCulture);
+        const { data, error } = await supabase.from('cultures').insert([cultureRecord(newCulture)]);
+        console.log('Supabase insert result:', data, error);
+        if (error) {
+          throw error;
+        }
+
+        const { error: historyError } = await supabase.from('passage_history').insert([
+          {
+            culture_id: newCulture.id,
+            date: nextEntry.date,
+            passageNumber: nextEntry.passageNumber,
+          },
+        ]);
+
+        if (historyError) {
+          throw historyError;
+        }
+
+        commitCultures((current) => [
+          { ...newCulture, history: normalizeHistory([], newCulture.dateOfLastSplit, newCulture.passageNumber) },
+          ...current,
+        ]);
+        closeModal();
+        return;
+      } catch (error) {
+        console.warn('Falling back to localStorage for cultures:', error);
+        setUsingLocalFallback(true);
       }
 
-      return current.map((culture) =>
+      commitCultures((current) => [
+        { ...newCulture, history: normalizeHistory([], newCulture.dateOfLastSplit, newCulture.passageNumber) },
+        ...current,
+      ]);
+      closeModal();
+      return;
+    }
+
+    if (!usingLocalFallback) {
+      try {
+        const { error: updateError } = await supabase
+          .from('cultures')
+          .update(cultureRecord({ ...newCulture, id: editingCultureId }))
+          .eq('id', editingCultureId);
+
+        if (updateError) {
+          throw updateError;
+        }
+
+        commitCultures((current) =>
+          current.map((culture) =>
+            culture.id === editingCultureId
+              ? {
+                  ...culture,
+                  ...newCulture,
+                  id: culture.id,
+                  history: culture.history,
+                }
+              : culture,
+          ),
+        );
+        closeModal();
+        return;
+      } catch (error) {
+        console.warn('Falling back to localStorage for cultures:', error);
+        setUsingLocalFallback(true);
+      }
+    }
+
+    commitCultures((current) =>
+      current.map((culture) =>
         culture.id === editingCultureId
           ? {
               ...culture,
-              ...next,
+              ...newCulture,
               id: culture.id,
               history: culture.history,
             }
           : culture,
-      );
-    });
-
+      ),
+    );
     closeModal();
   }
 
-  function saveSplit(form) {
+  async function saveSplit(form) {
     const newEntry = {
       date: form.dateOfLastSplit || todayIso(),
       passageNumber: toNumber(form.passageNumber, 1),
     };
 
-    setCultures((current) =>
+    if (!usingLocalFallback) {
+      try {
+        const { error: updateError } = await supabase
+          .from('cultures')
+          .update({
+            passageNumber: newEntry.passageNumber,
+            dateOfLastSplit: newEntry.date,
+            splitIntervalDays: toNumber(form.splitIntervalDays, 4),
+            flaskFormat: form.flaskFormat,
+            notes: form.notes,
+            status: form.status,
+            lastMycoplasmaTestDate: form.lastMycoplasmaTestDate,
+            mycoplasmaResult: form.mycoplasmaResult,
+          })
+          .eq('id', editingCultureId);
+
+        if (updateError) {
+          throw updateError;
+        }
+
+        const { error: historyError } = await supabase.from('passage_history').insert([
+          {
+            culture_id: editingCultureId,
+            date: newEntry.date,
+            passageNumber: newEntry.passageNumber,
+          },
+        ]);
+
+        if (historyError) {
+          throw historyError;
+        }
+
+        commitCultures((current) =>
+          current.map((culture) => {
+            if (culture.id !== editingCultureId) {
+              return culture;
+            }
+
+            const updated = createCulture({
+              ...culture,
+              ...form,
+              dateOfLastSplit: newEntry.date,
+              passageNumber: newEntry.passageNumber,
+            });
+
+            return {
+              ...culture,
+              ...updated,
+              id: culture.id,
+              history: [newEntry, ...(culture.history || []).filter((entry) => entry.date !== newEntry.date || entry.passageNumber !== newEntry.passageNumber)],
+            };
+          }),
+        );
+        closeModal();
+        return;
+      } catch (error) {
+        console.warn('Falling back to localStorage for cultures:', error);
+        setUsingLocalFallback(true);
+      }
+    }
+
+    commitCultures((current) =>
       current.map((culture) => {
         if (culture.id !== editingCultureId) {
           return culture;
@@ -699,17 +939,32 @@ export default function CulturesTracker() {
     closeModal();
   }
 
-  function handleModalSave(form) {
+  async function handleModalSave(form) {
     if (activeModal?.mode === 'log') {
-      saveSplit(form);
+      await saveSplit(form);
       return;
     }
 
-    upsertCulture(form);
+    await upsertCulture(form);
   }
 
-  function deleteCulture(id) {
-    setCultures((current) => current.filter((culture) => culture.id !== id));
+  async function deleteCulture(id) {
+    if (!usingLocalFallback) {
+      try {
+        const { error } = await supabase.from('cultures').delete().eq('id', id);
+        if (error) {
+          throw error;
+        }
+
+        commitCultures((current) => current.filter((culture) => culture.id !== id));
+        return;
+      } catch (error) {
+        console.warn('Falling back to localStorage for cultures:', error);
+        setUsingLocalFallback(true);
+      }
+    }
+
+    commitCultures((current) => current.filter((culture) => culture.id !== id));
   }
 
   function handleExportCsv() {
@@ -735,6 +990,8 @@ export default function CulturesTracker() {
         <p>Track cell lines, passage history, split timing, mycoplasma status, and media recipes in one place.</p>
       </div>
 
+      {loadingCultures ? <p>Loading cultures...</p> : null}
+
       <div className="lab-subnav" role="tablist" aria-label="Cultures sections">
         <button
           type="button"
@@ -752,7 +1009,7 @@ export default function CulturesTracker() {
         </button>
       </div>
 
-      {activeSection === 'cell-lines' ? (
+      {!loadingCultures && activeSection === 'cell-lines' ? (
         <>
           <SplitScheduleChart cultures={cultures} />
           
@@ -926,9 +1183,9 @@ export default function CulturesTracker() {
           />
         ) : null}
         </>
-      ) : (
+      ) : !loadingCultures ? (
         <MediaReagents />
-      )}
+      ) : null}
     </section>
   );
 }
