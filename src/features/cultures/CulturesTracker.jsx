@@ -153,15 +153,14 @@ function cultureRecord(culture) {
   return {
     id: culture.id,
     name: culture.name,
-    type: culture.type,
-    passageNumber: culture.passageNumber,
-    dateOfLastSplit: culture.dateOfLastSplit,
-    splitIntervalDays: culture.splitIntervalDays,
-    flaskFormat: culture.flaskFormat,
+    cell_type: culture.type,
+    passage: culture.passageNumber,
+    last_split: culture.dateOfLastSplit || null,
+    split_interval: culture.splitIntervalDays,
+    flask_format: culture.flaskFormat,
     notes: culture.notes,
     status: culture.status,
-    lastMycoplasmaTestDate: culture.lastMycoplasmaTestDate,
-    mycoplasmaResult: culture.mycoplasmaResult,
+    myco_last_tested: culture.lastMycoplasmaTestDate || null,
   };
 }
 
@@ -773,8 +772,8 @@ export default function CulturesTracker() {
         const { error: historyError } = await supabase.from('passage_history').insert([
           {
             culture_id: newCulture.id,
-            date: nextEntry.date,
-            passageNumber: nextEntry.passageNumber,
+            split_date: nextEntry.date,
+            passage_number: nextEntry.passageNumber,
           },
         ]);
 
@@ -858,14 +857,14 @@ export default function CulturesTracker() {
         const { error: updateError } = await supabase
           .from('cultures')
           .update({
-            passageNumber: newEntry.passageNumber,
-            dateOfLastSplit: newEntry.date,
-            splitIntervalDays: toNumber(form.splitIntervalDays, 4),
-            flaskFormat: form.flaskFormat,
+            passage: newEntry.passageNumber,
+            last_split: newEntry.date,
+            split_interval: toNumber(form.splitIntervalDays, 4),
+            flask_format: form.flaskFormat,
             notes: form.notes,
             status: form.status,
-            lastMycoplasmaTestDate: form.lastMycoplasmaTestDate,
-            mycoplasmaResult: form.mycoplasmaResult,
+            myco_last_tested: form.lastMycoplasmaTestDate,
+
           })
           .eq('id', editingCultureId);
 
@@ -876,8 +875,8 @@ export default function CulturesTracker() {
         const { error: historyError } = await supabase.from('passage_history').insert([
           {
             culture_id: editingCultureId,
-            date: newEntry.date,
-            passageNumber: newEntry.passageNumber,
+            split_date: newEntry.date,
+            passage_number: newEntry.passageNumber,
           },
         ]);
 
