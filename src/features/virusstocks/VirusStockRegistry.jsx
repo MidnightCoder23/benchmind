@@ -593,7 +593,7 @@ export default function VirusStockRegistry() {
 
     const { error: updateError } = await supabase
       .from('virus_stocks')
-      .update({ volume_remaining: remainingAfter })
+      .update({ volume_ul: remainingAfter })
       .eq('id', editingStockId);
 
     if (!usageError && !updateError) {
