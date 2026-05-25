@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-
-const STORAGE_KEY = 'benchmind_virus_stocks';
+import { supabase } from '../../lib/supabase';
 
 const virusTypes = ['AAV', 'Lentivirus', 'Retrovirus', 'Adenovirus', 'Other'];
 const titerUnits = ['gc/mL', 'TU/mL', 'IU/mL', 'PFU/mL', 'vg/mL'];
@@ -124,30 +123,22 @@ function emptyUseForm() {
   };
 }
 
-function loadStocks() {
-  if (typeof window === 'undefined') {
-    return [];
-  }
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.map((stock) => createStock(stock));
-  } catch {
-    return [];
-  }
-}
-
-function saveStocks(stocks) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stocks));
+function stockRecord(stock) {
+  return {
+    id: stock.id,
+    name: stock.name,
+    virus_type: stock.virusType,
+    serotype: stock.serotype,
+    titer_value: stock.titerValue,
+    titer_unit: stock.titerUnit,
+    volume_remaining: stock.volumeRemaining,
+    date_produced: stock.dateProduced || null,
+    produced_by: stock.producedBy,
+    storage_location: stock.storageLocation,
+    lot_number: stock.lotNumber,
+    notes: stock.notes,
+    status: stock.status,
+  };
 }
 
 function stockTone(stock) {
@@ -476,14 +467,47 @@ function UseModal({ stock, onClose, onSave }) {
 }
 
 export default function VirusStockRegistry() {
-  const [stocks, setStocks] = useState(() => loadStocks());
+  const [stocks, setStocks] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
   const [editingStockId, setEditingStockId] = useState(null);
 
   useEffect(() => {
-    saveStocks(stocks);
-  }, [stocks]);
+    async function fetchStocks() {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('virus_stocks')
+        .select('*, virus_stock_usage(*)')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        setStocks(data.map((row) => createStock({
+          id: row.id,
+          name: row.name,
+          virusType: row.virus_type,
+          serotype: row.serotype,
+          titerValue: row.titer_value,
+          titerUnit: row.titer_unit,
+          volumeRemaining: row.volume_remaining,
+          dateProduced: row.date_produced,
+          producedBy: row.produced_by,
+          storageLocation: row.storage_location,
+          lotNumber: row.lot_number,
+          notes: row.notes,
+          status: row.status,
+          usageHistory: Array.isArray(row.virus_stock_usage)
+            ? row.virus_stock_usage.map((u) => ({
+                dateUsed: u.date_used,
+                usedUl: u.used_ul,
+                remainingAfter: u.remaining_after,
+              }))
+            : [],
+        })));
+      }
+      setLoading(false);
+    }
+    fetchStocks();
+  }, []);
 
   const filteredStocks = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -534,58 +558,74 @@ export default function VirusStockRegistry() {
     setEditingStockId(null);
   }
 
-  function handleSaveStock(form) {
+  async function handleSaveStock(form) {
     const next = createStock(form);
-    setStocks((current) => {
-      if (activeModal?.mode === 'add') {
-        return [{ ...next, usageHistory: [] }, ...current];
+    if (activeModal?.mode === 'add') {
+      const { data, error } = await supabase
+        .from('virus_stocks')
+        .insert([stockRecord(next)])
+        .select()
+        .single();
+      if (!error && data) {
+        setStocks((current) => [{ ...next, id: data.id, usageHistory: [] }, ...current]);
       }
-
-      return current.map((stock) =>
-        stock.id === editingStockId
-          ? {
-              ...stock,
-              ...next,
-              id: stock.id,
-              usageHistory: stock.usageHistory,
-            }
-          : stock,
-      );
-    });
-
+    } else {
+      const { error } = await supabase
+        .from('virus_stocks')
+        .update(stockRecord(next))
+        .eq('id', editingStockId);
+      if (!error) {
+        setStocks((current) => current.map((stock) =>
+          stock.id === editingStockId
+            ? { ...stock, ...next, id: stock.id, usageHistory: stock.usageHistory }
+            : stock
+        ));
+      }
+    }
     closeModal();
   }
 
-  function handleLogUse(form) {
-    setStocks((current) =>
-      current.map((stock) => {
-        if (stock.id !== editingStockId) {
-          return stock;
-        }
+  async function handleLogUse(form) {
+    const stock = stocks.find((s) => s.id === editingStockId);
+    if (!stock) return;
+    const used = parseNumber(form.usedUl, 0);
+    const remainingAfter = stock.volumeRemaining - used;
 
-        const used = parseNumber(form.usedUl, 0);
-        const remainingAfter = stock.volumeRemaining - used;
+    const { error: usageError } = await supabase
+      .from('virus_stock_usage')
+      .insert([{
+        stock_id: editingStockId,
+        date_used: form.dateUsed || todayIso(),
+        used_ul: used,
+        remaining_after: remainingAfter,
+      }]);
 
+    const { error: updateError } = await supabase
+      .from('virus_stocks')
+      .update({ volume_remaining: remainingAfter })
+      .eq('id', editingStockId);
+
+    if (!usageError && !updateError) {
+      setStocks((current) => current.map((s) => {
+        if (s.id !== editingStockId) return s;
         return {
-          ...stock,
+          ...s,
           volumeRemaining: remainingAfter,
           usageHistory: [
-            {
-              dateUsed: form.dateUsed || todayIso(),
-              usedUl: used,
-              remainingAfter,
-            },
-            ...stock.usageHistory,
+            { dateUsed: form.dateUsed || todayIso(), usedUl: used, remainingAfter },
+            ...s.usageHistory,
           ],
         };
-      }),
-    );
-
+      }));
+    }
     closeModal();
   }
 
-  function deleteStock(id) {
-    setStocks((current) => current.filter((stock) => stock.id !== id));
+  async function deleteStock(id) {
+    const { error } = await supabase.from('virus_stocks').delete().eq('id', id);
+    if (!error) {
+      setStocks((current) => current.filter((stock) => stock.id !== id));
+    }
   }
 
   function handleExportCsv() {
@@ -603,6 +643,8 @@ export default function VirusStockRegistry() {
     const text = exportTsv(stocks);
     await window.navigator.clipboard?.writeText(text);
   }
+
+  if (loading) return <div className="panel"><p className="panel-copy">Loading virus stocks...</p></div>;
 
   return (
     <section className="stock-page" aria-label="Virus stock registry">
