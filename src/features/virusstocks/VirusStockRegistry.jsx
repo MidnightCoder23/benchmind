@@ -128,16 +128,11 @@ function stockRecord(stock) {
     id: stock.id,
     name: stock.name,
     virus_type: stock.virusType,
-    serotype: stock.serotype,
-    titer_value: stock.titerValue,
-    titer_unit: stock.titerUnit,
-    volume_remaining: stock.volumeRemaining,
-    date_produced: stock.dateProduced || null,
-    produced_by: stock.producedBy,
+    titer: stock.titerValue,
+    volume_ul: stock.volumeRemaining,
     storage_location: stock.storageLocation,
-    lot_number: stock.lotNumber,
+    date_made: stock.dateProduced || null,
     notes: stock.notes,
-    status: stock.status,
   };
 }
 
@@ -485,23 +480,14 @@ export default function VirusStockRegistry() {
           id: row.id,
           name: row.name,
           virusType: row.virus_type,
-          serotype: row.serotype,
-          titerValue: row.titer_value,
-          titerUnit: row.titer_unit,
-          volumeRemaining: row.volume_remaining,
-          dateProduced: row.date_produced,
-          producedBy: row.produced_by,
+          titerValue: row.titer,
+          titerUnit: 'gc/mL',
+          volumeRemaining: row.volume_ul,
+          dateProduced: row.date_made,
           storageLocation: row.storage_location,
-          lotNumber: row.lot_number,
           notes: row.notes,
-          status: row.status,
-          usageHistory: Array.isArray(row.virus_stock_usage)
-            ? row.virus_stock_usage.map((u) => ({
-                dateUsed: u.date_used,
-                usedUl: u.used_ul,
-                remainingAfter: u.remaining_after,
-              }))
-            : [],
+          status: 'Active',
+          usageHistory: [],
         })));
       }
       setLoading(false);
