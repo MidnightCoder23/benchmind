@@ -858,12 +858,12 @@ export default function CulturesTracker() {
           .from('cultures')
           .update({
             passage: newEntry.passageNumber,
-            last_split: newEntry.date,
+            last_split: newEntry.date || null,
             split_interval: toNumber(form.splitIntervalDays, 4),
             flask_format: form.flaskFormat,
             notes: form.notes,
             status: form.status,
-            myco_last_tested: form.lastMycoplasmaTestDate,
+            myco_last_tested: form.lastMycoplasmaTestDate || null,
 
           })
           .eq('id', editingCultureId);
