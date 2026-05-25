@@ -487,7 +487,13 @@ export default function VirusStockRegistry() {
           storageLocation: row.storage_location,
           notes: row.notes,
           status: 'Active',
-          usageHistory: [],
+          usageHistory: Array.isArray(row.virus_stock_usage)
+            ? row.virus_stock_usage.map((u) => ({
+                dateUsed: u.used_at ? u.used_at.slice(0, 10) : todayIso(),
+                usedUl: u.volume_used_ul,
+                remainingAfter: 0,
+              }))
+            : [],
         })));
       }
       setLoading(false);
@@ -581,9 +587,8 @@ export default function VirusStockRegistry() {
       .from('virus_stock_usage')
       .insert([{
         stock_id: editingStockId,
-        date_used: form.dateUsed || todayIso(),
-        used_ul: used,
-        remaining_after: remainingAfter,
+        volume_used_ul: used,
+        notes: '',
       }]);
 
     const { error: updateError } = await supabase
