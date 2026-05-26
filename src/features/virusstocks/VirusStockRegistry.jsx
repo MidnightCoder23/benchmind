@@ -128,11 +128,16 @@ function stockRecord(stock) {
     id: stock.id,
     name: stock.name,
     virus_type: stock.virusType,
+    serotype: stock.serotype,
     titer: stock.titerValue,
+    titer_unit: stock.titerUnit,
     volume_ul: stock.volumeRemaining,
     storage_location: stock.storageLocation,
     date_made: stock.dateProduced || null,
+    produced_by: stock.producedBy,
+    lot_number: stock.lotNumber,
     notes: stock.notes,
+    status: stock.status,
   };
 }
 
@@ -480,13 +485,16 @@ export default function VirusStockRegistry() {
           id: row.id,
           name: row.name,
           virusType: row.virus_type,
+          serotype: row.serotype || '',
           titerValue: row.titer,
-          titerUnit: 'gc/mL',
+          titerUnit: row.titer_unit || 'gc/mL',
           volumeRemaining: row.volume_ul,
           dateProduced: row.date_made,
-          storageLocation: row.storage_location,
-          notes: row.notes,
-          status: 'Active',
+          producedBy: row.produced_by || '',
+          storageLocation: row.storage_location || '',
+          lotNumber: row.lot_number || '',
+          notes: row.notes || '',
+          status: row.status || 'Active',
           usageHistory: Array.isArray(row.virus_stock_usage)
             ? row.virus_stock_usage.map((u) => ({
                 dateUsed: u.used_at ? u.used_at.slice(0, 10) : todayIso(),
