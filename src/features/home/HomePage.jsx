@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getCalculatorById } from '../calculators/calculatorCatalog';
+import { supabase } from '../../lib/supabase';
 
 
 const categoryColors = {
@@ -92,7 +93,7 @@ function pushRecentCalculator(id) {
 export default function HomePage({ onLaunchCalculator }) {
   const [username, setUsername] = useState(() => (typeof window === 'undefined' ? '' : window.localStorage.getItem('benchmind_username') || ''));
   const [draftName, setDraftName] = useState('');
-  const [weeklyTasks, setWeeklyTasks] = useState(() => readJson('benchmind_weekly_planner', []));
+  const [weeklyTasks, setWeeklyTasks] = useState([]);
   const [weeklySummary, setWeeklySummary] = useState(() => {
     try {
       return JSON.parse(window.localStorage.getItem('benchmind_weekly_summary') || 'null');
@@ -102,6 +103,24 @@ export default function HomePage({ onLaunchCalculator }) {
   });
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState('');
+
+  useEffect(() => {
+    async function fetchPlannerTasks() {
+      const { data, error } = await supabase
+        .from('planner_tasks')
+        .select('*');
+      if (!error && data) {
+        setWeeklyTasks(data.map(row => ({
+          id: row.id,
+          date: row.task_date,
+          text: row.text,
+          category: row.category,
+          done: row.completed,
+        })));
+      }
+    }
+    fetchPlannerTasks();
+  }, []);
 
   const timeGreeting = useMemo(() => greetingForHour(new Date().getHours()), []);
 
@@ -221,7 +240,7 @@ export default function HomePage({ onLaunchCalculator }) {
       return d >= weekStart && d <= weekEnd;
     }
 
-    const allTasks = readJson('benchmind_weekly_planner', []);
+    const allTasks = weeklyTasks;
     const weekTasks = Array.isArray(allTasks) ? allTasks.filter((task) => isThisWeek(task.date)) : [];
     const completedTasks = weekTasks.filter((task) => task.done);
     const incompleteTasks = weekTasks.filter((task) => !task.done);
@@ -386,28 +405,22 @@ Lab activity this week (${weekData.weekStart} - ${weekData.weekEnd}):
     }
   }
 
-  function toggleTodayTaskDone(taskId) {
-    if (typeof window === 'undefined') {
-      return;
-    }
+  async function toggleTodayTaskDone(taskId) {
+    const task = weeklyTasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const nextDone = !task.done;
+
+    setWeeklyTasks((current) =>
+      current.map((t) => (t.id === taskId ? { ...t, done: nextDone } : t))
+    );
 
     try {
-      const current = readJson('benchmind_weekly_planner', []);
-      const next = Array.isArray(current)
-        ? current.map((task) =>
-            task.id === taskId
-              ? {
-                  ...task,
-                  done: !task.done,
-                }
-              : task
-          )
-        : [];
-
-      window.localStorage.setItem('benchmind_weekly_planner', JSON.stringify(next));
-      setWeeklyTasks(next);
-    } catch {
-      // Keep the home view responsive even if storage is unavailable.
+      await supabase
+        .from('planner_tasks')
+        .update({ completed: nextDone })
+        .eq('id', taskId);
+    } catch (err) {
+      console.error(err);
     }
   }
 
