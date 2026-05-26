@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-
-const STORAGE_KEY = 'benchmind_sticky_notes';
+import { supabase } from '../../lib/supabase';
 const colors = ['yellow', 'pink', 'blue', 'green', 'purple'];
 
 function makeId() {
@@ -11,49 +10,35 @@ function makeId() {
   return `note_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }
 
-function loadNotes() {
-  if (typeof window === 'undefined') {
-    return [];
-  }
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.map((note, index) => ({
-      id: note.id || makeId(),
-      text: note.text || '',
-      color: note.color || 'yellow',
-      done: Boolean(note.done),
-      createdAt: note.createdAt || index,
-    }));
-  } catch {
-    return [];
-  }
-}
-
-function saveNotes(notes) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-}
-
 function colorLabel(color) {
   return `sticky-note-${color}`;
 }
 
 export default function StickyNotes() {
-  const [notes, setNotes] = useState(() => loadNotes());
+  const [notes, setNotes] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
-    saveNotes(notes);
-  }, [notes]);
+    async function fetchNotes() {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('sticky_notes')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        setNotes(data.map((row) => ({
+          id: row.id,
+          text: row.content,
+          color: row.color,
+          done: false,
+          createdAt: new Date(row.created_at).getTime(),
+        })));
+      }
+      setLoading(false);
+    }
+    fetchNotes();
+  }, []);
 
   const sortedNotes = useMemo(() => {
     return [...notes].sort((a, b) => {
@@ -65,33 +50,48 @@ export default function StickyNotes() {
     });
   }, [notes]);
 
-  function addNote() {
-    setNotes((current) => [
-      {
-        id: makeId(),
-        text: '',
-        color: 'yellow',
-        done: false,
-        createdAt: Date.now(),
-      },
-      ...current,
-    ]);
-  }
-
-  function updateNote(id, field, value) {
-    setNotes((current) => current.map((note) => (note.id === id ? { ...note, [field]: value } : note)));
-  }
-
-  function deleteNote(id) {
-    setNotes((current) => current.filter((note) => note.id !== id));
-    if (editingId === id) {
-      setEditingId(null);
+  async function addNote() {
+    const newNote = {
+      id: makeId(),
+      text: '',
+      color: 'yellow',
+      done: false,
+      createdAt: Date.now(),
+    };
+    const { data, error } = await supabase
+      .from('sticky_notes')
+      .insert([{ id: newNote.id, content: '', color: 'yellow' }])
+      .select()
+      .single();
+    if (!error && data) {
+      setNotes((current) => [newNote, ...current]);
     }
   }
 
-  function toggleDone(id) {
-    setNotes((current) => current.map((note) => (note.id === id ? { ...note, done: !note.done } : note)));
+  async function updateNote(id, field, value) {
+    const dbField = field === 'text' ? 'content' : field;
+    await supabase
+      .from('sticky_notes')
+      .update({ [dbField]: value })
+      .eq('id', id);
+    setNotes((current) => current.map((note) =>
+      note.id === id ? { ...note, [field]: value } : note
+    ));
   }
+
+  async function deleteNote(id) {
+    await supabase.from('sticky_notes').delete().eq('id', id);
+    setNotes((current) => current.filter((note) => note.id !== id));
+    if (editingId === id) setEditingId(null);
+  }
+
+  async function toggleDone(id) {
+    setNotes((current) => current.map((note) =>
+      note.id === id ? { ...note, done: !note.done } : note
+    ));
+  }
+
+  if (loading) return <div className="panel"><p className="panel-copy">Loading notes...</p></div>;
 
   return (
     <section className="lab-section-panel" aria-label="Sticky notes">
