@@ -499,7 +499,7 @@ export default function VirusStockRegistry() {
             ? row.virus_stock_usage.map((u) => ({
                 dateUsed: u.used_at ? u.used_at.slice(0, 10) : todayIso(),
                 usedUl: u.volume_used_ul,
-                remainingAfter: 0,
+                remainingAfter: u.remaining_after ?? 0,
               }))
             : [],
         })));
@@ -596,6 +596,7 @@ export default function VirusStockRegistry() {
       .insert([{
         stock_id: editingStockId,
         volume_used_ul: used,
+        remaining_after: remainingAfter,
         notes: '',
       }]);
 
