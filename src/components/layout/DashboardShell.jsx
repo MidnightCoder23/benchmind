@@ -282,7 +282,7 @@ export default function DashboardShell({ children, activeSection, onSectionChang
           </div>
           <div>
             <h1>BenchMind</h1>
-            <p className="eyebrow">Bench-side Calculator Suite</p>
+            <p className="eyebrow">YOUR LAB OS</p>
           </div>
         </div>
 
