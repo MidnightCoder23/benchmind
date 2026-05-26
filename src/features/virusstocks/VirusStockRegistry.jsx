@@ -712,6 +712,18 @@ export default function VirusStockRegistry() {
                     <span className="summary-label">Volume remaining</span>
                     <strong>{formatNumber(stock.volumeRemaining)} µL</strong>
                   </div>
+                  {stock.usageHistory.length >= 2 && (() => {
+                    const avgUse = stock.usageHistory.reduce((sum, e) => sum + e.usedUl, 0) / stock.usageHistory.length;
+                    const usesLeft = avgUse > 0 ? Math.floor(stock.volumeRemaining / avgUse) : null;
+                    return usesLeft !== null ? (
+                      <div className="stock-card-row">
+                        <span className="summary-label">Estimated uses left</span>
+                        <strong style={{ color: usesLeft <= 2 ? '#ef4444' : usesLeft <= 5 ? '#f59e0b' : 'inherit' }}>
+                          ~{usesLeft} use{usesLeft !== 1 ? 's' : ''} at current rate
+                        </strong>
+                      </div>
+                    ) : null;
+                  })()}
                   <div className="stock-card-row">
                     <span className="summary-label">Storage location</span>
                     <strong className="stock-location">{stock.storageLocation || '--'}</strong>
