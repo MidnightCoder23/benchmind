@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-
-const STORAGE_KEY = 'benchmind_papers';
+import { supabase } from '../../lib/supabase';
 
 const suggestedTags = [
   'CRISPRa',
@@ -32,37 +31,8 @@ function createDraft() {
     doi: '',
     abstract: '',
     notes: '',
+    driveUrl: '',
   };
-}
-
-function loadPapers() {
-  if (typeof window === 'undefined') {
-    return [];
-  }
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.map((paper) => normalizePaper(paper));
-  } catch {
-    return [];
-  }
-}
-
-function savePapers(papers) {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(papers));
 }
 
 function normalizeText(value) {
@@ -103,6 +73,7 @@ function normalizePaper(paper) {
     keyFindings: normalizeText(base.keyFindings),
     relevance: normalizeText(base.relevance),
     relatedTopics: normalizeTagList(base.relatedTopics),
+    driveUrl: normalizeText(base.driveUrl),
     dateAdded: normalizeText(base.dateAdded) || new Date().toISOString(),
   };
 }
@@ -129,7 +100,6 @@ function parseJsonResponse(text, expectArray) {
 
   throw new Error('Could not parse JSON response');
 }
-
 
 function buildCitationMeta(paper) {
   return [paper.authors, paper.year, paper.journal].filter(Boolean).join(' · ');
@@ -325,7 +295,8 @@ function RelatedPapersModal({ open, loading, error, sourcePaper, suggestions, on
 
 export default function ResearchPage() {
   const [activeSection, setActiveSection] = useState('my-papers');
-  const [papers, setPapers] = useState(() => loadPapers());
+  const [papers, setPapers] = useState([]);
+  const [papersLoading, setPapersLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const [sortBy, setSortBy] = useState('date');
@@ -344,8 +315,35 @@ export default function ResearchPage() {
   const [relatedSourcePaper, setRelatedSourcePaper] = useState(null);
 
   useEffect(() => {
-    savePapers(papers);
-  }, [papers]);
+    async function fetchPapers() {
+      setPapersLoading(true);
+      const { data, error } = await supabase
+        .from('papers')
+        .select('*')
+        .order('added_at', { ascending: false });
+      if (!error && data) {
+        setPapers(data.map(row => normalizePaper({
+          id: row.id,
+          title: row.title,
+          authors: row.authors,
+          year: row.year ? String(row.year) : '',
+          journal: row.journal || '',
+          doi: row.doi || '',
+          abstract: row.abstract || '',
+          tags: row.tags || [],
+          notes: row.notes || '',
+          summary: row.ai_summary?.summary || '',
+          keyFindings: row.ai_summary?.keyFindings || '',
+          relevance: row.ai_summary?.relevance || '',
+          relatedTopics: row.ai_summary?.relatedTopics || [],
+          driveUrl: row.drive_url || '',
+          dateAdded: row.added_at || new Date().toISOString(),
+        })));
+      }
+      setPapersLoading(false);
+    }
+    fetchPapers();
+  }, []);
 
   const uniqueTags = useMemo(() => {
     const tags = new Set();
@@ -441,6 +439,7 @@ export default function ResearchPage() {
       doi: '',
       abstract: '',
       notes: suggestion.why ? `Suggested by AI: ${suggestion.why}` : '',
+      driveUrl: '',
     });
     setDraftTags([]);
     setTagInput('');
@@ -451,7 +450,7 @@ export default function ResearchPage() {
     setRelatedOpen(false);
   }
 
-  function savePaperRecord(summaryPayload = null, feedbackMessage = '', tone = 'success') {
+  async function savePaperRecord(summaryPayload = null, feedbackMessage = '', tone = 'success') {
     const tags = Array.from(new Set(draftTags.map((tag) => normalizeText(tag)).filter(Boolean)));
     const paper = normalizePaper({
       id: makeId(),
@@ -467,10 +466,37 @@ export default function ResearchPage() {
       keyFindings: summaryPayload?.keyFindings || '',
       relevance: summaryPayload?.relevance || '',
       relatedTopics: summaryPayload?.relatedTopics || [],
+      driveUrl: draft.driveUrl?.trim() || '',
       dateAdded: new Date().toISOString(),
     });
 
-    setPapers((current) => [paper, ...current]);
+    const { data, error } = await supabase
+      .from('papers')
+      .insert([{
+        id: paper.id,
+        title: paper.title,
+        authors: paper.authors,
+        year: paper.year ? parseInt(paper.year) : null,
+        journal: paper.journal,
+        doi: paper.doi,
+        abstract: paper.abstract,
+        tags: paper.tags,
+        notes: paper.notes,
+        ai_summary: summaryPayload ? {
+          summary: summaryPayload.summary,
+          keyFindings: summaryPayload.keyFindings,
+          relevance: summaryPayload.relevance,
+          relatedTopics: summaryPayload.relatedTopics,
+        } : null,
+        drive_url: paper.driveUrl || null,
+      }])
+      .select()
+      .single();
+
+    if (!error && data) {
+      setPapers((current) => [paper, ...current]);
+    }
+
     resetDraft();
     setSelectedTag('');
     setSearchQuery('');
@@ -541,13 +567,15 @@ ${abstract}`;
     }));
   }
 
-  function updateNotes(paperId, notes) {
+  async function updateNotes(paperId, notes) {
+    await supabase.from('papers').update({ notes }).eq('id', paperId);
     setPapers((current) =>
       current.map((paper) => (paper.id === paperId ? { ...paper, notes } : paper))
     );
   }
 
-  function deletePaper(paperId) {
+  async function deletePaper(paperId) {
+    await supabase.from('papers').delete().eq('id', paperId);
     setPapers((current) => current.filter((paper) => paper.id !== paperId));
     setExpandedSummaries((current) => {
       const next = { ...current };
@@ -606,6 +634,7 @@ Paper summary: ${paper.summary || paper.abstract || `Title: ${paper.title || 'Un
   }
 
   function renderMyPapers() {
+    if (papersLoading) return <div className="panel"><p className="panel-copy">Loading papers...</p></div>;
     return (
       <section className="panel research-section-panel" aria-label="My papers">
         <div className="research-toolbar">
@@ -681,10 +710,16 @@ Paper summary: ${paper.summary || paper.abstract || `Title: ${paper.title || 'Un
                   </div>
 
                   {doiLink ? (
-                    <a href={doiLink} className="research-paper-doi" target="_blank" rel="noreferrer">
+                    <a href={doiLink} className="research-paper-doi" target="_blank" rel="noreferrer" style={{ marginRight: '8px' }}>
                       DOI: {paper.doi}
                     </a>
                   ) : null}
+
+                  {paper.driveUrl && (
+                    <a href={paper.driveUrl} target="_blank" rel="noopener noreferrer" className="toolbar-button" style={{ display: 'inline-block', marginBottom: '8px', textDecoration: 'none' }}>
+                      Open in Drive →
+                    </a>
+                  )}
 
                   <div className="research-chip-row">
                     {paper.tags.map((tag) => (
@@ -857,6 +892,16 @@ Paper summary: ${paper.summary || paper.abstract || `Title: ${paper.title || 'Un
                 value={draft.doi}
                 onChange={(event) => updateDraft('doi', event.target.value)}
                 placeholder="Optional DOI or link"
+              />
+            </label>
+            <label className="calc-field calc-field-full">
+              <span className="calc-field-label">Google Drive Link (optional)</span>
+              <input
+                className="calc-input"
+                type="url"
+                value={draft.driveUrl}
+                onChange={(event) => updateDraft('driveUrl', event.target.value)}
+                placeholder="https://drive.google.com/file/d/..."
               />
             </label>
           </div>
