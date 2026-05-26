@@ -2,16 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
 const categories = [
-  { value: 'Experiment', label: 'Experiment', tone: 'blue' },
-  { value: 'Lab Meeting', label: 'Lab Meeting', tone: 'purple' },
-  { value: 'Presentation', label: 'Presentation', tone: 'orange' },
-  { value: 'OOO', label: 'OOO', tone: 'red' },
-  { value: 'Cell Culture', label: 'Cell Culture', tone: 'green' },
-  { value: 'Restocking/Misc', label: 'Restocking/Misc', tone: 'grey' },
-  { value: 'Training', label: 'Training', tone: 'steel' },
-  { value: 'Virus Work', label: 'Virus Work', tone: 'deepred' },
-  { value: 'Data/Analysis', label: 'Data/Analysis', tone: 'teal' },
-  { value: 'Writing', label: 'Writing', tone: 'writing' },
+  { value: 'Experiment', label: 'Experiment', tone: 'lavender' },
+  { value: 'Lab Meeting', label: 'Lab Meeting', tone: 'periwinkle' },
+  { value: 'Hood Work', label: 'Hood Work', tone: 'mint' },
+  { value: 'Presentation', label: 'Presentation', tone: 'butter' },
+  { value: 'OOO', label: 'OOO', tone: 'blush' },
+  { value: 'Admin', label: 'Admin', tone: 'silver' },
+  { value: 'Training', label: 'Training', tone: 'peach' },
+  { value: 'Data/Analysis', label: 'Data/Analysis', tone: 'sage' },
+  { value: 'Writing', label: 'Writing', tone: 'rose' },
 ];
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
