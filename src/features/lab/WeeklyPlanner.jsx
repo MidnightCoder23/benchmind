@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-
-const STORAGE_KEY = 'benchmind_weekly_planner';
+import { supabase } from '../../lib/supabase';
 
 const categories = [
   { value: 'Experiment', label: 'Experiment', tone: 'blue' },
@@ -55,38 +54,6 @@ function formatWeekLabel(startDate) {
   }
 
   return `${startMonth} ${startDay}-${endMonth} ${endDay}`;
-}
-
-function loadTasks() {
-  if (typeof window === 'undefined') {
-    return [];
-  }
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.map((task) => ({
-      id: task.id || makeId(),
-      date: task.date || todayIso(),
-      text: task.text || '',
-      category: task.category || 'Experiment',
-      done: !!task.done,
-    }));
-  } catch {
-    return [];
-  }
-}
-
-function saveTasks(tasks) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
 }
 
 function startOfCurrentWeek(date = new Date()) {
@@ -198,7 +165,8 @@ function TaskModal({ task, date, onClose, onSave, onDelete }) {
 }
 
 export default function WeeklyPlanner() {
-  const [tasks, setTasks] = useState(() => loadTasks());
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [modalData, setModalData] = useState(null); // { task }
   const [activeCategory, setActiveCategory] = useState(() => {
     if (typeof window === 'undefined') return 'Experiment';
@@ -209,8 +177,25 @@ export default function WeeklyPlanner() {
   const [weekOffset, setWeekOffset] = useState(0);
 
   useEffect(() => {
-    saveTasks(tasks);
-  }, [tasks]);
+    async function fetchTasks() {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('planner_tasks')
+        .select('*')
+        .order('task_date', { ascending: true });
+      if (!error && data) {
+        setTasks(data.map((row) => ({
+          id: row.id,
+          date: row.task_date,
+          text: row.text,
+          category: row.category,
+          done: row.completed,
+        })));
+      }
+      setLoading(false);
+    }
+    fetchTasks();
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -228,40 +213,67 @@ export default function WeeklyPlanner() {
     [weekStarts],
   );
 
-  function saveTask(task) {
-    setTasks((current) => {
-      const exists = current.find((t) => t.id === task.id);
-      if (exists) {
-        return current.map((t) => (t.id === task.id ? task : t));
+  async function saveTask(task) {
+    const record = {
+      id: task.id,
+      task_date: task.date,
+      text: task.text,
+      category: task.category,
+      completed: task.done,
+    };
+
+    const exists = tasks.find((t) => t.id === task.id);
+    if (exists) {
+      const { error } = await supabase
+        .from('planner_tasks')
+        .update(record)
+        .eq('id', task.id);
+      if (!error) {
+        setTasks((current) => current.map((t) => t.id === task.id ? task : t));
       }
-      return [task, ...current];
-    });
+    } else {
+      const { data, error } = await supabase
+        .from('planner_tasks')
+        .insert([record])
+        .select()
+        .single();
+      if (!error && data) {
+        setTasks((current) => [task, ...current]);
+      }
+    }
     setModalData(null);
     setInlineAddingDate(null);
   }
 
-  function deleteTask(id) {
-    setTasks((current) => current.filter((task) => task.id !== id));
+  async function deleteTask(id) {
+    const { error } = await supabase
+      .from('planner_tasks')
+      .delete()
+      .eq('id', id);
+    if (!error) {
+      setTasks((current) => current.filter((task) => task.id !== id));
+    }
     setModalData(null);
   }
 
-  function moveTask(id, date) {
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === id
-          ? {
-              ...task,
-              date,
-            }
-          : task,
-      ),
-    );
+  async function moveTask(id, date) {
+    const { error } = await supabase
+      .from('planner_tasks')
+      .update({ task_date: date })
+      .eq('id', id);
+    if (!error) {
+      setTasks((current) => current.map((task) =>
+        task.id === id ? { ...task, date } : task
+      ));
+    }
   }
 
   async function handleExportWeek() {
     const text = exportWeekTsv(weekDates[0], tasks);
     await window.navigator.clipboard?.writeText(text);
   }
+
+  if (loading) return <div className="panel"><p className="panel-copy">Loading planner...</p></div>;
 
   return (
     <section className="lab-section-panel" aria-label="Weekly planner">
