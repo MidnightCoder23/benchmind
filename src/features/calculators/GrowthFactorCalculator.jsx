@@ -145,7 +145,7 @@ export default function GrowthFactorCalculator() {
 
   function handleCopyResults() {
     const lines = [];
-    
+
     analysis.forEach((row, index) => {
       const calc = row.calculations;
       if (calc && calc.stockConcentrationUgMl !== null) {
@@ -422,7 +422,7 @@ export default function GrowthFactorCalculator() {
         </div>
       </div>
 
-      <div className="planner-toolbar" style={{ marginTop: '16px' }}>
+      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '16px', marginBottom: '24px', flexWrap: 'wrap' }}>
         <button type="button" className="toolbar-button" onClick={handleCopyResults}>
           {copyLabel}
         </button>
