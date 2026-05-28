@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CalculatorHistory from '../../components/shared/CalculatorHistory';
 
 const titerUnits = ['PFU/mL', 'TCID50/mL', 'TU/mL','gc/ml', 'IU/mL', 'vg/mL'];
 
@@ -21,6 +22,8 @@ export default function MOICalculator() {
   const [titerUnit, setTiterUnit] = useState('PFU/mL');
   const [copyLabel, setCopyLabel] = useState('Copy results');
   const copyTimerRef = useRef(null);
+  const [historyRunToken, setHistoryRunToken] = useState(0);
+  const historyRef = useRef(null);
 
   useEffect(
     () => () => {
@@ -101,6 +104,7 @@ export default function MOICalculator() {
     copyTimerRef.current = window.setTimeout(() => {
       setCopyLabel('Copy results');
     }, 2000);
+    setHistoryRunToken((value) => value + 1);
   }
 
   function handlePrint() {
@@ -150,7 +154,26 @@ export default function MOICalculator() {
             Estimate how much virus stock to add for a target multiplicity of infection.
           </p>
         </div>
-        <span className="status-badge">Active</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => historyRef.current?.toggleHistory?.()}
+            aria-label="Recent runs"
+            title="Recent runs"
+            style={{
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              width: '32px', height: '32px', borderRadius: '999px',
+              border: '1px solid var(--color-border)', background: 'var(--color-surface)',
+              color: 'var(--color-text-muted)', cursor: 'pointer',
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 7.5v4.8l3 1.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="status-badge">Active</span>
+        </div>
       </div>
 
       <div className="calculator-grid">
@@ -234,6 +257,24 @@ export default function MOICalculator() {
       <button type="button" className="toolbar-button" onClick={handlePrint}>
         Print results
       </button>
+      <button type="button" className="toolbar-button" onClick={() => historyRef.current?.openSaveModal?.()}>
+        Save run
+      </button>
+      <CalculatorHistory
+        ref={historyRef}
+        calculatorId="moi"
+        calculatorName="MOI Calculator"
+        currentInputs={{ cells, moi, titer, titerUnit }}
+        inputLabels={{ cells: 'Target cells', moi: 'MOI', titer: 'Titer', titerUnit: 'Titer unit' }}
+        onReload={(inputs) => {
+          if (!inputs) return;
+          setCells(inputs.cells ?? '');
+          setMoi(inputs.moi ?? '');
+          setTiter(inputs.titer ?? '');
+          setTiterUnit(inputs.titerUnit ?? 'PFU/mL');
+        }}
+        runToken={historyRunToken}
+      />
     </article>
   );
 }
