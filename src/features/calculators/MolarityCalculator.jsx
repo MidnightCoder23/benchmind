@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CalculatorHistory from '../../components/shared/CalculatorHistory';
 
 const massUnits = {
   g: 1,
@@ -96,6 +97,8 @@ export default function MolarityCalculator() {
   const [volumeUnit, setVolumeUnit] = useState('mL');
   const [copyLabel, setCopyLabel] = useState('Copy results');
   const copyTimerRef = useRef(null);
+  const [historyRunToken, setHistoryRunToken] = useState(0);
+  const historyRef = useRef(null);
 
   useEffect(
     () => () => {
@@ -221,6 +224,22 @@ export default function MolarityCalculator() {
     volumeValue,
   ]);
 
+  const solveFor = result?.status === 'success' ? result.label.toLowerCase() : '';
+  const mass = massValue;
+  const moles = molesValue;
+  const concentration = concentrationValue;
+  const volume = volumeValue;
+  const concUnit = concentrationUnit;
+  const volUnit = volumeUnit;
+
+  const setMass = setMassValue;
+  const setMoles = setMolesValue;
+  const setConcentration = setConcentrationValue;
+  const setVolume = setVolumeValue;
+  const setConcUnit = setConcentrationUnit;
+  const setVolUnit = setVolumeUnit;
+  const setSolveFor = () => {};
+
   function handleCopyResults() {
     const lines = ['Leave one field blank to solve automatically.'];
 
@@ -241,6 +260,7 @@ export default function MolarityCalculator() {
     copyTimerRef.current = window.setTimeout(() => {
       setCopyLabel('Copy results');
     }, 2000);
+    setHistoryRunToken((value) => value + 1);
 }
 function handlePrint() {
   const printWindow = window.open('', '_blank');
@@ -288,7 +308,26 @@ function handlePrint() {
             Convert between mass, moles, concentration, and volume for any compound.
           </p>
         </div>
-        <span className="status-badge">Active</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => historyRef.current?.toggleHistory?.()}
+            aria-label="Recent runs"
+            title="Recent runs"
+            style={{
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              width: '32px', height: '32px', borderRadius: '999px',
+              border: '1px solid var(--color-border)', background: 'var(--color-surface)',
+              color: 'var(--color-text-muted)', cursor: 'pointer',
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 7.5v4.8l3 1.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="status-badge">Active</span>
+        </div>
       </div>
 
       <div className="calculator-grid">
@@ -409,9 +448,31 @@ function handlePrint() {
       <button type="button" className="toolbar-button" onClick={handleCopyResults}>
         {copyLabel}
       </button>
+      <button type="button" className="toolbar-button" onClick={() => historyRef.current?.openSaveModal?.()}>
+        Save run
+      </button>
       <button type="button" className="toolbar-button" onClick={handlePrint}>
         Print results
       </button>
+      <CalculatorHistory
+        ref={historyRef}
+        calculatorId="molarity"
+        calculatorName="Molarity Calculator"
+        currentInputs={{ solveFor, molecularWeight, mass, moles, concentration, volume, concUnit, volUnit }}
+        inputLabels={{ solveFor: 'Solve for', molecularWeight: 'Molecular weight', mass: 'Mass', moles: 'Moles', concentration: 'Concentration', volume: 'Volume' }}
+        onReload={(inputs) => {
+          if (!inputs) return;
+          setSolveFor(inputs.solveFor ?? 'concentration');
+          setMolecularWeight(inputs.molecularWeight ?? '');
+          setMass(inputs.mass ?? '');
+          setMoles(inputs.moles ?? '');
+          setConcentration(inputs.concentration ?? '');
+          setVolume(inputs.volume ?? '');
+          setConcUnit(inputs.concUnit ?? 'mM');
+          setVolUnit(inputs.volUnit ?? 'mL');
+        }}
+        runToken={historyRunToken}
+      />
     </article>
   );
 }
