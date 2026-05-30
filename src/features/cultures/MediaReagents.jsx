@@ -1,16 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-
-const STORAGE_KEY = 'benchmind_media_reagents';
+import { supabase } from '../../lib/supabase';
 
 const categories = ['Cell Culture Media', 'Supplement', 'Reagent', 'Freezing Media', 'Other'];
 const units = ['mL', 'µL', 'mg', 'µg', '%', 'x'];
-
-function makeId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `recipe_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-}
 
 function todayIso() {
   const now = new Date();
@@ -47,27 +39,26 @@ function isExpired(datePrepared, reminderDays) {
   return today > expiryDate;
 }
 
-function loadRecipes() {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveRecipes(recipes) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+async function fetchRecipes() {
+  const { data, error } = await supabase
+    .from('media_reagents')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) { console.error(error); return []; }
+  return data.map(row => ({
+    id: row.id,
+    name: row.name,
+    notes: row.notes || '',
+    expiry_date: row.expiry_date,
+    ...row.recipe,
+  }));
 }
 
 function emptyRecipeForm() {
   return {
     name: '',
     category: 'Cell Culture Media',
-    components: [{ id: makeId(), name: '', amount: '', unit: 'mL' }],
+    components: [{ id: crypto.randomUUID(), name: '', amount: '', unit: 'mL' }],
     notes: '',
     storage: '',
     reminderDays: '',
@@ -85,7 +76,7 @@ function RecipeModal({ title, initialValue, onClose, onSave }) {
   function addComponent() {
     setForm((current) => ({
       ...current,
-      components: [...current.components, { id: makeId(), name: '', amount: '', unit: 'mL' }],
+      components: [...current.components, { id: crypto.randomUUID(), name: '', amount: '', unit: 'mL' }],
     }));
   }
 
@@ -105,7 +96,7 @@ function RecipeModal({ title, initialValue, onClose, onSave }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    onSave({ ...form, id: form.id || makeId() });
+    onSave({ ...form });
   }
 
   return (
@@ -229,14 +220,18 @@ function RecipeModal({ title, initialValue, onClose, onSave }) {
 }
 
 export default function MediaReagents() {
-  const [recipes, setRecipes] = useState(() => loadRecipes());
+  const [recipes, setRecipes] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
   const [editingRecipeId, setEditingRecipeId] = useState(null);
 
   useEffect(() => {
-    saveRecipes(recipes);
-  }, [recipes]);
+    fetchRecipes().then(data => {
+      setRecipes(data);
+      setLoading(false);
+    });
+  }, []);
 
   const filteredRecipes = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -270,19 +265,45 @@ export default function MediaReagents() {
     setEditingRecipeId(null);
   }
 
-  function handleSave(recipe) {
+  async function handleSave(recipe) {
+    const { name, notes, reminderDays, datePrepared, category, components, storage } = recipe;
+    const expiryDate = reminderDays && datePrepared
+      ? (() => {
+          const d = new Date(`${datePrepared}T00:00:00`);
+          d.setDate(d.getDate() + Number(reminderDays));
+          return d.toISOString().slice(0, 10);
+        })()
+      : null;
+
+    const payload = {
+      name,
+      notes: notes || '',
+      expiry_date: expiryDate,
+      recipe: { category, components, storage, reminderDays, datePrepared },
+    };
+
     if (activeModal?.mode === 'add') {
-      setRecipes((current) => [recipe, ...current]);
+      const { data, error } = await supabase
+        .from('media_reagents')
+        .insert([payload])
+        .select()
+        .single();
+      if (!error) setRecipes(current => [{ ...payload, ...data.recipe, id: data.id, name: data.name, notes: data.notes, expiry_date: data.expiry_date }, ...current]);
     } else {
-      setRecipes((current) =>
-        current.map((r) => (r.id === editingRecipeId ? recipe : r))
+      const { error } = await supabase
+        .from('media_reagents')
+        .update(payload)
+        .eq('id', editingRecipeId);
+      if (!error) setRecipes(current =>
+        current.map(r => r.id === editingRecipeId ? { ...r, ...payload, ...payload.recipe } : r)
       );
     }
     closeModal();
   }
 
-  function deleteRecipe(id) {
-    setRecipes((current) => current.filter((r) => r.id !== id));
+  async function deleteRecipe(id) {
+    const { error } = await supabase.from('media_reagents').delete().eq('id', id);
+    if (!error) setRecipes(current => current.filter(r => r.id !== id));
   }
 
   return (
@@ -306,14 +327,16 @@ export default function MediaReagents() {
         </label>
       </div>
 
-      {filteredRecipes.length === 0 ? (
+      {loading ? (
+        <div className="panel"><p className="panel-copy">Loading...</p></div>
+      ) : filteredRecipes.length === 0 ? (
         <div className="panel">
           <p className="panel-copy">No media or reagents yet — add your first recipe to get started</p>
         </div>
       ) : (
         <div className="culture-grid">
           {filteredRecipes.map((recipe) => {
-            const expired = isExpired(recipe.datePrepared, recipe.reminderDays);
+            const expired = recipe.expiry_date && new Date(recipe.expiry_date) < new Date();
 
             return (
               <article key={recipe.id} className="culture-card culture-card-neutral">
@@ -365,6 +388,14 @@ export default function MediaReagents() {
                 </div>
 
                 <div className="culture-card-flags">
+                  {recipe.expiry_date && (() => {
+                    const exp = new Date(recipe.expiry_date);
+                    const today = new Date();
+                    const daysLeft = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+                    return daysLeft > 0 && daysLeft <= 5
+                      ? <span className="culture-flag culture-flag-yellow">Expiring Soon ({daysLeft}d)</span>
+                      : null;
+                  })()}
                   {expired ? (
                     <span className="culture-flag culture-flag-red">Expired / Remake Needed</span>
                   ) : null}

@@ -1,22 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-
-function loadProtocols() {
-  if (typeof window === 'undefined') {
-    return [];
-  }
-
-  try {
-    const raw = window.localStorage.getItem('benchmind_protocols');
-    if (!raw) {
-      return [];
-    }
-
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+import { supabase } from '../../lib/supabase';
 
 function hasRunningTimer(timers, customTimer) {
   return timers.some((timer) => timer.running) || Boolean(customTimer?.running);
@@ -38,10 +21,14 @@ export default function PipPanel({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('protocol');
-  const [protocols, setProtocols] = useState(() => loadProtocols());
+  const [protocols, setProtocols] = useState([]);
+  const [panelWidth, setPanelWidth] = useState(400);
+  const [panelHeight, setPanelHeight] = useState(500);
   const [selectedProtocolId, setSelectedProtocolId] = useState('');
   const [panelPosition, setPanelPosition] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
+  const isResizing = useRef(false);
+  const resizeStart = useRef({ x: 0, y: 0, w: 400, h: 500 });
   const panelRef = useRef(null);
   const dragRef = useRef({ offsetX: 0, offsetY: 0 });
 
@@ -52,7 +39,6 @@ export default function PipPanel({
     () => protocols.find((protocol) => protocol.id === selectedProtocolId) || protocols[0] || null,
     [protocols, selectedProtocolId],
   );
-  const showingPdf = activeTab === 'protocol' && activeProtocol?.fileBase64 && activeProtocol?.fileType === 'application/pdf';
 
   useEffect(() => {
     if (!isOpen) {
@@ -65,23 +51,24 @@ export default function PipPanel({
   }, [anyRunning, isOpen]);
 
   useEffect(() => {
-    function handleStorage(event) {
-      if (event.key === 'benchmind_protocols') {
-        setProtocols(loadProtocols());
+    async function fetchProtocols() {
+      const { data, error } = await supabase
+        .from('protocols')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        setProtocols(data.map((row) => ({
+          id: row.id,
+          title: row.title,
+          category: row.category || '',
+          notes: row.notes || '',
+          driveUrl: row.pdf_url || '',
+          comments: Array.isArray(row.comments) ? row.comments : [],
+        })));
       }
     }
-
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    fetchProtocols();
   }, []);
-
-  useEffect(() => {
-    if (!isOpen || activeTab !== 'protocol') {
-      return;
-    }
-
-    setProtocols(loadProtocols());
-  }, [activeTab, isOpen]);
 
   useEffect(() => {
     if (protocols.length === 0) {
@@ -100,13 +87,9 @@ export default function PipPanel({
     }
 
     function handleMouseMove(event) {
-      const rect = panelRef.current?.getBoundingClientRect();
-      if (!rect) {
-        return;
-      }
-
-      const nextLeft = Math.max(16, Math.min(window.innerWidth - rect.width - 16, event.clientX - dragRef.current.offsetX));
-      const nextTop = Math.max(16, Math.min(window.innerHeight - rect.height - 16, event.clientY - dragRef.current.offsetY));
+      if (!panelRef.current) return;
+      const nextLeft = Math.max(16, Math.min(window.innerWidth - panelWidth - 16, event.clientX - dragRef.current.offsetX));
+      const nextTop = Math.max(16, Math.min(window.innerHeight - panelHeight - 16, event.clientY - dragRef.current.offsetY));
       setPanelPosition({ left: nextLeft, top: nextTop });
     }
 
@@ -120,7 +103,26 @@ export default function PipPanel({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging]);
+  }, [isDragging, panelHeight, panelWidth]);
+
+  useEffect(() => {
+    function handleResizeMove(event) {
+      if (!isResizing.current) return;
+      const dx = event.clientX - resizeStart.current.x;
+      const dy = event.clientY - resizeStart.current.y;
+      setPanelWidth(Math.max(300, Math.min(700, resizeStart.current.w + dx)));
+      setPanelHeight(Math.max(300, Math.min(window.innerHeight - 100, resizeStart.current.h + dy)));
+    }
+    function handleResizeUp() {
+      isResizing.current = false;
+    }
+    window.addEventListener('mousemove', handleResizeMove);
+    window.addEventListener('mouseup', handleResizeUp);
+    return () => {
+      window.removeEventListener('mousemove', handleResizeMove);
+      window.removeEventListener('mouseup', handleResizeUp);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen || !panelRef.current) {
@@ -200,9 +202,9 @@ export default function PipPanel({
           className="pip-panel"
           style={{
             ...panelStyle,
-            height: showingPdf ? '80vh' : undefined,
-            maxHeight: showingPdf ? '80vh' : undefined,
-            width: showingPdf ? '480px' : '400px',
+            width: `${panelWidth}px`,
+            height: `${panelHeight}px`,
+            overflow: 'hidden',
           }}
           aria-label="Lab Assistant"
         >
@@ -319,26 +321,28 @@ export default function PipPanel({
                       </p>
                     ) : null}
 
-                    {activeProtocol.fileBase64 && activeProtocol.fileType === 'application/pdf' ? (
-                      <iframe
-                        src={`${activeProtocol.fileBase64}#toolbar=0&zoom=150`}
+                    {activeProtocol.driveUrl ? (
+                      <a
+                        href={activeProtocol.driveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         style={{
-                          width: '100%',
-                          height: 'calc(80vh - 160px)',
-                          minHeight: '400px',
-                          border: 'none',
-                          borderRadius: '8px',
-                          background: '#f8fafc',
+                          display: 'inline-block',
+                          marginTop: '8px',
+                          padding: '6px 12px',
+                          background: '#f3f0ff',
+                          color: '#7c3aed',
+                          borderRadius: '4px',
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                          textDecoration: 'none',
                         }}
-                        title={activeProtocol.fileName || activeProtocol.title}
-                      />
-                    ) : activeProtocol.fileName ? (
-                      <p style={{ fontSize: '0.8rem', color: '#888' }}>
-                        📄 {activeProtocol.fileName} — Word docs can't be previewed inline. View it in the Lab → Protocols tab.
-                      </p>
+                      >
+                        Open in Google Drive →
+                      </a>
                     ) : (
                       <p style={{ fontSize: '0.8rem', color: '#888' }}>
-                        No document attached to this protocol.
+                        No document linked to this protocol.
                       </p>
                     )}
 
@@ -357,6 +361,35 @@ export default function PipPanel({
                 ) : null}
               </div>
             )}
+          </div>
+          <div
+            onMouseDown={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              isResizing.current = true;
+              resizeStart.current = {
+                x: event.clientX,
+                y: event.clientY,
+                w: panelWidth,
+                h: panelHeight,
+              };
+            }}
+            style={{
+              position: 'absolute',
+              bottom: 0,
+              right: 0,
+              width: '16px',
+              height: '16px',
+              cursor: 'nwse-resize',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: 0.4,
+            }}
+          >
+            <svg width="8" height="8" viewBox="0 0 8 8">
+              <path d="M7 1L1 7M7 4L4 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
           </div>
         </section>
       ) : null}
