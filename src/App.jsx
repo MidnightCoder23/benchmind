@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import DashboardPage from './pages/DashboardPage';
-import PipPanel from './components/layout/PipPanel';
 
 const presetTimers = [
   { id: 'trypsin', name: 'Trypsin', minutes: 3 },
@@ -211,16 +210,6 @@ export default function App() {
         onToggle={toggleTimer}
         onReset={resetTimer}
         onUpdateCustom={updateCustomTimer}
-      />
-      <PipPanel
-        timers={timers}
-        customTimer={customTimer}
-        customName={customName}
-        customMinutes={customMinutes}
-        onToggle={toggleTimer}
-        onReset={resetTimer}
-        onUpdateCustom={updateCustomTimer}
-        formatTime={formatTime}
       />
     </>
   );
