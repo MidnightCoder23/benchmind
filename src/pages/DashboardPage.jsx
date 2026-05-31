@@ -122,19 +122,19 @@ export default function DashboardPage({
   if (!isSplitOpen) return mainContent;
 
   return (
-    <div style={{ display: 'flex', width: '100%', height: '100dvh', overflow: 'hidden' }}>
-      <div style={{ flex: `0 0 ${100 - splitWidth}%`, minWidth: 0, overflow: 'auto' }}>
+    <div style={{ display: 'flex', width: '100%', height: '100vh', overflow: 'hidden'}}>
+      <div style={{ flex: `0 0 ${100 - splitWidth}%`, minWidth: 0, overflow: 'auto', height: '100%' }}>
         {mainContent}
       </div>
 
       <div
-        onMouseDown={startResize}
-        style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0 }}
-        onMouseEnter={e => e.currentTarget.style.background = 'var(--color-primary)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'var(--color-border)'}
-      />
+  onMouseDown={startResize}
+  style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0, position: 'sticky', top: 0, height: '100vh' }}
+  onMouseEnter={e => e.currentTarget.style.background = 'var(--color-primary)'}
+  onMouseLeave={e => e.currentTarget.style.background = 'var(--color-border)'}
+/>
 
-      <div style={{ flex: `0 0 ${splitWidth}%`, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ flex: `0 0 ${splitWidth}%`, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: '100vh' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', flexShrink: 0 }}>
           <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>SPLIT VIEW</span>
           <div style={{ display: 'flex', gap: '8px' }}>

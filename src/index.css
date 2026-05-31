@@ -1,5 +1,6 @@
 html {
   zoom: 0.9;
+  height: 100vh;
 }
 
 :root {
@@ -214,7 +215,7 @@ select {
 .app-shell {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 40px 24px 64px;
+  padding: 40px 24px 0;
 }
 
 .app-header {
