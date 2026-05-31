@@ -114,7 +114,7 @@ function loadSearchIndex() {
   return results;
 }
 
-export default function DashboardShell({ children, activeSection, onSectionChange }) {
+export default function DashboardShell({ children, activeSection, onSectionChange, onSplitOpen, isSplitOpen }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsName, setSettingsName] = useState('');
   const [settingsTheme, setSettingsTheme] = useState('light');
@@ -287,6 +287,15 @@ export default function DashboardShell({ children, activeSection, onSectionChang
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className="settings-button"
+            aria-label="Toggle split screen"
+            onClick={onSplitOpen}
+            style={{ fontSize: '0.8rem', fontWeight: 600, color: isSplitOpen ? 'var(--color-primary)' : 'var(--color-text-muted)', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--color-border)', background: isSplitOpen ? 'var(--color-primary-light)' : 'none' }}
+>
+  ⊞ Split
+</button>
           <div className="header-search-wrap">
             <button
               type="button"
