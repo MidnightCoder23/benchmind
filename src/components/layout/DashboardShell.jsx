@@ -370,7 +370,7 @@ export default function DashboardShell({ children, activeSection, onSectionChang
         </button>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>{children}</div>
+      {children}
 
       {settingsOpen ? (
         <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
