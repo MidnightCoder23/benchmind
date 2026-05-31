@@ -122,7 +122,7 @@ export default function DashboardPage({
   if (!isSplitOpen) return mainContent;
 
   return (
-    <div style={{ display: 'flex', width: '100%', height: '100vh', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', width: '100%', height: '100dvh', overflow: 'hidden' }}>
       <div style={{ flex: `0 0 ${100 - splitWidth}%`, minWidth: 0, overflow: 'auto' }}>
         {mainContent}
       </div>
