@@ -21,8 +21,8 @@ export default function SplitPanel({ panelId, onClose, timers, customTimer, cust
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'hidden', borderLeft: '1px solid var(--color-border)', background: 'var(--color-surface)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid var(--color-border)', flexShrink: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden', borderLeft: '1px solid var(--color-border)', background: 'var(--color-surface)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderBottom: '1px solid var(--color-border)', flexShrink: 0, minHeight: 0 }}>
         <select value={section} onChange={e => setSection(e.target.value)} style={{ flex: 1, fontSize: '0.85rem', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-text)', cursor: 'pointer' }}>
           <option value="home">🏠 Home</option>
           <option value="calculators">🧮 Calculators</option>
@@ -34,7 +34,7 @@ export default function SplitPanel({ panelId, onClose, timers, customTimer, cust
         </select>
         <button type="button" onClick={onClose} aria-label="Close panel" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', color: 'var(--color-text-muted)', padding: '4px 8px', borderRadius: '4px' }}>✕</button>
       </div>
-      <div style={{ flex: 1, overflow: 'auto', padding: '16px' }}>
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '16px' }}>
         {renderSection()}
       </div>
     </div>
