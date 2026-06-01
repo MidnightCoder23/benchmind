@@ -471,7 +471,7 @@ Lab activity this week (${weekData.weekStart} - ${weekData.weekEnd}):
             </h2>
           )}
           <p className="home-copy">
-            Your bench-side research companion for calculators, timers, culture tracking, and virus stock management.
+            A smarter way to run your lab. Track cultures, manage virus stocks, log experiments, and calculate anything, all in one place.
           </p>
         </div>
       </div>
