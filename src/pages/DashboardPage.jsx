@@ -129,7 +129,7 @@ export default function DashboardPage({
 
       <div
   onMouseDown={startResize}
-  style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0, position: 'sticky', top: 0, height: '100vh' }}
+  style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0, position: 'sticky', top: 0, alignSelf: 'stretch', height: '100vh' }}
   onMouseEnter={e => e.currentTarget.style.background = 'var(--color-primary)'}
   onMouseLeave={e => e.currentTarget.style.background = 'var(--color-border)'}
 />
