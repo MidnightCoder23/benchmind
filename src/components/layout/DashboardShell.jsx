@@ -342,6 +342,13 @@ export default function DashboardShell({ children, activeSection, onSectionChang
         </button>
         <button
           type="button"
+          className={activeSection === 'planner' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('planner')}
+        >
+          📅 Planner
+        </button>
+        <button
+          type="button"
           className={activeSection === 'timers' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
           onClick={() => onSectionChange('timers')}
         >

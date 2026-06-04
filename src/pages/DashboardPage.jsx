@@ -4,6 +4,7 @@ import SplitPanel from '../components/layout/SplitPanel';
 import CalculatorWorkspace from '../features/calculators/CalculatorWorkspace';
 import CulturesTracker from '../features/cultures/CulturesTracker';
 import LabPage from '../features/lab/LabPage';
+import WeeklyPlanner from '../features/lab/WeeklyPlanner';
 import HomePage from '../features/home/HomePage';
 import ResearchPage from '../features/research/ResearchPage';
 import LabTimers from '../features/timers/LabTimers';
@@ -99,6 +100,8 @@ export default function DashboardPage({
         />
       ) : activeSection === 'lab' ? (
         <LabPage />
+      ) : activeSection === 'planner' ? (
+        <WeeklyPlanner />
       ) : activeSection === 'timers' ? (
         <LabTimers
           timers={timers}
@@ -122,14 +125,14 @@ export default function DashboardPage({
   if (!isSplitOpen) return mainContent;
 
   return (
-    <div style={{ display: 'flex', width: '100%', height: '100vh', overflow: 'hidden'}}>
+    <div style={{ display: 'flex', width: '100%', height: '100vh', overflow: 'hidden', alignItems: 'stretch' }}>
       <div style={{ flex: `0 0 ${100 - splitWidth}%`, minWidth: 0, overflow: 'auto', height: '100%' }}>
         {mainContent}
       </div>
 
       <div
   onMouseDown={startResize}
-  style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0, position: 'sticky', top: 0, alignSelf: 'stretch', height: '100vh' }}
+  style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0, alignSelf: 'stretch' }}
   onMouseEnter={e => e.currentTarget.style.background = 'var(--color-primary)'}
   onMouseLeave={e => e.currentTarget.style.background = 'var(--color-border)'}
 />
