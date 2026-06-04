@@ -202,7 +202,7 @@ export default function AAVqPCRCalculator() {
       const copiesPer2uL = Math.pow(10, (avg - intercept) / slope);
       const originalCopiesPer2uL = copiesPer2uL * toNumber(samp.dilutionFactor, 1);
       const correctedCopies = originalCopiesPer2uL * ssMult;
-      const vgPerUl = correctedCopies / 2; // Assuming 2uL sample volume
+      const vgPerUl = correctedCopies / toNumber(setup.sampleVol, 2);
       const vgPerMl = vgPerUl * 1000;
 
       return {
@@ -339,6 +339,114 @@ export default function AAVqPCRCalculator() {
     printWindow.print();
   }
 
+  function handlePrintAll() {
+    const printWindow = window.open('', '_blank');
+    const date = new Date().toLocaleString();
+
+    const stdRows = protocol === 'shtrahman' ? `
+      <tr><td>S1</td><td>1×10¹⁰</td><td>10 µL DNA + 89.35 µL H₂O</td></tr>
+      <tr><td>S2</td><td>1×10⁹</td><td>10 µL S1 + 90 µL H₂O</td></tr>
+      <tr><td>S3</td><td>1×10⁸</td><td>10 µL S2 + 90 µL H₂O</td></tr>
+      <tr><td>S4</td><td>1×10⁷</td><td>10 µL S3 + 90 µL H₂O</td></tr>
+    ` : `
+      <tr><td>Std 1</td><td>2×10⁸</td><td>10 µL stock + 90 µL H₂O</td></tr>
+      <tr><td>Std 2</td><td>2×10⁷</td><td>10 µL Std1 + 90 µL H₂O</td></tr>
+      <tr><td>Std 3</td><td>2×10⁶</td><td>10 µL Std2 + 90 µL H₂O</td></tr>
+      <tr><td>Std 4</td><td>2×10⁵</td><td>10 µL Std3 + 90 µL H₂O</td></tr>
+      <tr><td>Std 5</td><td>2×10⁴</td><td>10 µL Std4 + 90 µL H₂O</td></tr>
+      <tr><td>Std 6</td><td>2×10³</td><td>10 µL Std5 + 90 µL H₂O</td></tr>
+    `;
+
+    const dnaseRows = protocol === 'shtrahman' ? `
+      <tr><td>AAV sample</td><td>2 µL</td></tr>
+      <tr><td>10× DNase buffer</td><td>1 µL</td></tr>
+      <tr><td>DNase I (1 U/µL)</td><td>1 µL</td></tr>
+      <tr><td>Nuclease-free H₂O</td><td>6 µL</td></tr>
+      <tr><td><strong>Total</strong></td><td><strong>10 µL</strong></td></tr>
+    ` : `
+      <tr><td>AAV sample</td><td>5 µL</td></tr>
+      <tr><td>Nuclease-free H₂O</td><td>39 µL</td></tr>
+      <tr><td>10× DNase buffer</td><td>5 µL</td></tr>
+      <tr><td>DNase</td><td>1 µL</td></tr>
+      <tr><td><strong>Total</strong></td><td><strong>50 µL</strong></td></tr>
+    `;
+
+    const statsHtml = regressionStats ? `
+      <div class="meta">
+        <div><label>Slope</label><strong>${regressionStats.slope.toFixed(3)}</strong></div>
+        <div><label>Intercept</label><strong>${regressionStats.intercept.toFixed(3)}</strong></div>
+        <div><label>R²</label><strong>${regressionStats.rSquared.toFixed(4)}</strong></div>
+        <div><label>PCR Efficiency</label><strong>${regressionStats.efficiency.toFixed(1)}%</strong></div>
+      </div>
+      <p><strong>QC:</strong> R² ${regressionStats.rSquared >= 0.99 ? '✅' : '⚠️'} | Efficiency ${regressionStats.efficiency >= 90 && regressionStats.efficiency <= 110 ? '✅' : '⚠️'} | Slope ~3.3 ${Math.abs(Math.abs(regressionStats.slope) - 3.322) <= 0.3 ? '✅' : '⚠️'}</p>
+    ` : '<p>No regression data.</p>';
+
+    const resultsHtml = sampleResults.map(res => `
+      <tr>
+        <td>${res.rows[0].name}</td>
+        <td>${res.count} of ${res.rows.length}</td>
+        <td><strong>${res.avgVgPerMl !== null ? res.avgVgPerMl.toExponential(2) : '--'}</strong></td>
+      </tr>
+    `).join('');
+
+    const html = `<!DOCTYPE html><html><head><title>AAV Titration by qPCR — ${date}</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 32px; color: #111; font-size: 13px; }
+      h1 { font-size: 20px; margin-bottom: 4px; }
+      h2 { font-size: 15px; margin: 24px 0 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+      p { margin: 4px 0; color: #444; }
+      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      th { background: #f3f4f6; text-align: left; padding: 6px 8px; font-size: 12px; border: 1px solid #e5e7eb; }
+      td { padding: 6px 8px; border: 1px solid #e5e7eb; font-size: 12px; }
+      .meta { display: flex; gap: 24px; margin: 12px 0; flex-wrap: wrap; }
+      .meta div { background: #f9fafb; padding: 8px 12px; border-radius: 4px; border: 1px solid #e5e7eb; }
+      .meta label { font-size: 11px; color: #6b7280; display: block; }
+      .meta strong { font-size: 14px; }
+      .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+      @media print { body { padding: 16px; } }
+    </style></head><body>
+      <h1>BenchMind — AAV Titration by qPCR</h1>
+      <p>${date} · Protocol: <strong>${protocol === 'shtrahman' ? 'Shtrahman Lab' : 'Addgene'}</strong></p>
+
+      <h2>1. Standard Preparation</h2>
+      <table>
+        <thead><tr><th>Standard</th><th>Copies (in 2µL)</th><th>Preparation</th></tr></thead>
+        <tbody>${stdRows}</tbody>
+      </table>
+
+      <h2>2. DNase Treatment</h2>
+      <table>
+        <thead><tr><th>Reagent</th><th>Volume</th></tr></thead>
+        <tbody>${dnaseRows}</tbody>
+      </table>
+      ${protocol === 'shtrahman' ? '<p>37°C 30min → +1µL 50mM EDTA → 65°C 10min · Then alkaline digestion: 98°C 8min → neutralize → 200µL total (100× dilution)</p>' : '<p>Gently mix · 37°C 30min · Transfer to ice</p>'}
+
+      <h2>3. Setup</h2>
+      <div class="meta">
+        <div><label>Reaction Vol</label><strong>${setup.reactionVol} µL</strong></div>
+        <div><label>Sample Vol</label><strong>${setup.sampleVol} µL</strong></div>
+        <div><label>Master Mix</label><strong>${setup.masterMixVol} µL</strong></div>
+        <div><label>Total Reactions</label><strong>${setupMath.totalReactions}</strong></div>
+      </div>
+
+      <h2>4. Standard Curve & QC</h2>
+      ${statsHtml}
+
+      <h2>5. Sample Results</h2>
+      <table>
+        <thead><tr><th>Sample</th><th>Dilutions used</th><th>Average vg/mL</th></tr></thead>
+        <tbody>${resultsHtml}</tbody>
+      </table>
+
+      <p style="margin-top:32px;font-size:11px;color:#9ca3af;">Generated by BenchMind — benchmind-seven.vercel.app</p>
+    </body></html>`;
+
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  }
+
   function copyResults() {
     const lines = ['Sample\tDilution\tAvg Ct\tvg/mL\tExcluded?'];
     sampleResults.forEach(group => {
@@ -408,6 +516,9 @@ export default function AAVqPCRCalculator() {
         </button>
         <button type="button" className="toolbar-button" onClick={() => { historyRef.current?.openSaveModal?.(); setHistoryRunToken((v) => v + 1); }}>
           Save run
+        </button>
+        <button type="button" className="toolbar-button" onClick={handlePrintAll}>
+          Print All
         </button>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', padding: '10px 16px', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
@@ -1001,6 +1112,33 @@ export default function AAVqPCRCalculator() {
                       </div>
                     </div>
 
+                    <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '2px' }}>QC CHECKS</div>
+                      {[
+                        {
+                          label: 'R² ≥ 0.99',
+                          pass: regressionStats.rSquared >= 0.99,
+                          value: regressionStats.rSquared.toFixed(4),
+                        },
+                        {
+                          label: 'PCR efficiency 90–110%',
+                          pass: regressionStats.efficiency >= 90 && regressionStats.efficiency <= 110,
+                          value: `${regressionStats.efficiency.toFixed(1)}%`,
+                        },
+                        {
+                          label: '~3.3 Ct per 10-fold dilution',
+                          pass: Math.abs(Math.abs(regressionStats.slope) - 3.322) <= 0.3,
+                          value: `slope ${regressionStats.slope.toFixed(3)}`,
+                        },
+                      ].map(qc => (
+                        <div key={qc.label} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}>
+                          <span style={{ fontSize: '0.9rem' }}>{qc.pass ? '✅' : '⚠️'}</span>
+                          <span style={{ color: qc.pass ? '#059669' : '#d97706', fontWeight: 600 }}>{qc.label}</span>
+                          <span style={{ color: 'var(--color-text-muted)' }}>({qc.value})</span>
+                        </div>
+                      ))}
+                    </div>
+
                     <div style={{ width: '100%', height: '200px' }}>
                       <ResponsiveContainer>
                         <ComposedChart data={chartData} margin={{ top: 10, right: 10, bottom: 20, left: 0 }}>
@@ -1074,7 +1212,7 @@ export default function AAVqPCRCalculator() {
                       const copiesPer2uL = Math.pow(10, (avg - regressionStats.intercept) / regressionStats.slope);
                       const original = copiesPer2uL * toNumber(samp.dilutionFactor, 1);
                       const corrected = original * (ssDnaCorrection ? 2 : 1);
-                      const vgPerMl = (corrected / 2) * 1000;
+                      const vgPerMl = (corrected / toNumber(setup.sampleVol, 2)) * 1000;
                       vgPerMlDisplay = vgPerMl.toExponential(2);
                     }
 
