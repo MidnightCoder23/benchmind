@@ -90,6 +90,132 @@ function pushRecentCalculator(id) {
   }
 }
 
+const HEATMAP_WEIGHTS = {
+  Experiment: 3, 'Hood Work': 3,
+  'Lab Meeting': 2, Presentation: 2, Training: 2,
+  Admin: 1, Writing: 1, 'Data/Analysis': 1,
+  OOO: 0,
+};
+
+function ActivityHeatmap({ tasks }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const startDate = new Date(today);
+  startDate.setDate(today.getDate() - 364);
+  const dayOfWeek = startDate.getDay();
+  startDate.setDate(startDate.getDate() - dayOfWeek);
+
+  const completedByDate = {};
+  tasks.filter(t => t.done).forEach(t => {
+    if (!t.date) return;
+    const cat = t.category || '';
+    if (!completedByDate[t.date]) completedByDate[t.date] = { weight: 0, hasOOO: false, hasNonOOO: false };
+    if (cat === 'OOO') {
+      completedByDate[t.date].hasOOO = true;
+    } else {
+      completedByDate[t.date].weight += HEATMAP_WEIGHTS[cat] ?? 1;
+      completedByDate[t.date].hasNonOOO = true;
+    }
+  });
+
+  function getCellColor(dateStr) {
+    const d = completedByDate[dateStr];
+    if (!d) return '#f3f4f6';
+    if (d.hasOOO && !d.hasNonOOO) return '#e5e7eb';
+    if (d.weight >= 6) return '#a855f7';
+    if (d.weight >= 3) return '#c084fc';
+    if (d.weight >= 1) return '#e9d5ff';
+    return '#f3f4f6';
+  }
+
+  const weeks = [];
+  const cursor = new Date(startDate);
+  while (cursor <= today) {
+    const week = [];
+    for (let d = 0; d < 7; d++) {
+      const dateStr = cursor.toISOString().slice(0, 10);
+      const isFuture = cursor > today;
+      week.push({ dateStr, isFuture });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+
+  const monthLabels = [];
+  weeks.forEach((week, i) => {
+    const firstDay = new Date(week[0].dateStr);
+    if (firstDay.getDate() <= 7) {
+      monthLabels.push({ index: i, label: firstDay.toLocaleDateString(undefined, { month: 'short' }) });
+    }
+  });
+
+  const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  return (
+    <div style={{ padding: '20px', background: 'var(--color-surface)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        <div>
+          <h3 style={{ color: 'var(--color-primary)', fontSize: '1rem', margin: 0 }}>Lab Activity</h3>
+          <p style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', margin: '2px 0 0 0' }}>
+            {tasks.filter(t => t.done).length} completed tasks in the past year
+          </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+          <span>Less</span>
+          {['#f3f4f6','#e9d5ff','#c084fc','#a855f7'].map(c => (
+            <span key={c} style={{ width: '12px', height: '12px', borderRadius: '2px', background: c, display: 'inline-block' }} />
+          ))}
+          <span>More</span>
+        </div>
+      </div>
+      <div style={{ overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: '2px', marginBottom: '2px', paddingLeft: '28px' }}>
+          {weeks.map((week, i) => {
+            const label = monthLabels.find(m => m.index === i);
+            return (
+              <div key={i} style={{ width: '12px', flexShrink: 0, fontSize: '0.6rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
+                {label ? label.label : ''}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: 'flex', gap: '2px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginRight: '4px' }}>
+            {dayLabels.map((d, i) => (
+              <div key={d} style={{ height: '14px', fontSize: '0.6rem', color: 'var(--color-text-muted)', lineHeight: '14px', width: '24px', textAlign: 'right' }}>
+                {i % 2 === 1 ? d : ''}
+              </div>
+            ))}
+          </div>
+          {weeks.map((week, wi) => (
+            <div key={wi} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              {week.map(({ dateStr, isFuture }) => {
+                const d = completedByDate[dateStr];
+                const tooltip = d
+                  ? `${dateStr}: ${d.weight} pts${d.hasOOO ? ' · OOO' : ''}`
+                  : dateStr;
+                return (
+                  <div
+                    key={dateStr}
+                    title={tooltip}
+                    style={{
+                      width: '14px', height: '14px', borderRadius: '2px',
+                      background: isFuture ? 'transparent' : getCellColor(dateStr),
+                      opacity: isFuture ? 0 : 1,
+                      flexShrink: 0,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage({ onLaunchCalculator }) {
   const [username, setUsername] = useState(() => (typeof window === 'undefined' ? '' : window.localStorage.getItem('benchmind_username') || ''));
   const [draftName, setDraftName] = useState('');
@@ -645,6 +771,10 @@ Lab activity this week (${weekData.weekStart} - ${weekData.weekEnd}):
           </section>
         </div>
       </section>
+
+      <div style={{ marginTop: '24px' }}>
+        <ActivityHeatmap tasks={weeklyTasks} />
+      </div>
 
       <div
         style={{
