@@ -1585,8 +1585,9 @@ select {
   color: #6b7280;
 }
 
-.dark-mode .home-stat-card strong {
-  color: #f1f5f9;
+.dark-mode .home-stat-card {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
 }
 
 .dark-mode .home-stat-card strong {
@@ -1594,11 +1595,24 @@ select {
 }
 
 .dark-mode .home-stat-card-purple strong,
-.dark-mode .home-stat-card-zero strong,
 .dark-mode .home-stat-card-red strong,
 .dark-mode .home-stat-card-green strong,
 .dark-mode .home-stat-card-yellow strong {
   color: #f1f5f9 !important;
+}
+
+.dark-mode .home-stat-card-zero {
+  background: var(--color-background-secondary) !important;
+  border-left-color: var(--color-border) !important;
+  color: var(--color-text-muted) !important;
+}
+
+.dark-mode .home-stat-card-zero strong {
+  color: var(--color-text-muted) !important;
+}
+
+.dark-mode .home-stat-card-zero .summary-label {
+  color: var(--color-text-muted) !important;
 }
 
 .home-stat-card-green {
@@ -1614,8 +1628,8 @@ select {
 }
 
 .dark-mode .home-stat-card-purple {
-  background: rgba(124, 58, 237, 0.15);
-  border-left-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.15) !important;
+  border-left-color: #7c3aed !important;
 }
 
 .home-today-list-container {
