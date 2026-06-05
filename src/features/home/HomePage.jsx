@@ -4,16 +4,15 @@ import { supabase } from '../../lib/supabase';
 
 
 const categoryColors = {
-  Experiment: '#3b82f6',
-  'Lab Meeting': '#7c3aed',
-  Presentation: '#f97316',
-  OOO: '#dc2626',
-  'Cell Culture': '#059669',
-  'Restocking/Misc': '#6b7280',
-  Training: '#2563eb',
-  'Virus Work': '#c0392b',
-  'Data/Analysis': '#0e7490',
-  Writing: '#7c3aed',
+  Experiment: '#c4b5fd',
+  'Lab Meeting': '#93c5fd',
+  'Hood Work': '#6ee7b7',
+  Presentation: '#fcd34d',
+  OOO: '#fca5a5',
+  Admin: '#cbd5e1',
+  Training: '#fb923c',
+  'Data/Analysis': '#67e8f9',
+  Writing: '#818cf8',
 };
 
 const splitSoonDotColors = {
