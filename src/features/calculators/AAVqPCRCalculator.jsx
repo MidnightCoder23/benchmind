@@ -81,7 +81,7 @@ export default function AAVqPCRCalculator() {
     const ntcs = toNumber(setup.ntcReps);
     const totalReactions = stds + samps + ntcs;
     const sf = toNumber(setup.safetyFactor, 1);
-    
+
     const scale = totalReactions * sf;
 
     return {
@@ -463,7 +463,7 @@ export default function AAVqPCRCalculator() {
   // CHART DATA
   const chartData = useMemo(() => {
     if (!regressionStats) return [];
-    
+
     // Get all standard points mapped properly
     const data = standards
       .map(s => {
@@ -1047,21 +1047,21 @@ export default function AAVqPCRCalculator() {
 
       {activeTab === 'analysis' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-          
+
           <section className="subsection">
             <div className="subsection-header">
               <h3>Section 1: Standard Curve</h3>
             </div>
             <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
               <div style={{ flex: '1 1 400px', overflowX: 'auto' }}>
-                <table className="calc-table" style={{ minWidth: '400px' }}>
+                <table className="calc-table" style={{ minWidth: '600px' }}>
                   <thead>
                     <tr>
-                      <th>Copies</th>
-                      <th>Ct 1</th>
-                      <th>Ct 2</th>
-                      <th>Ct 3</th>
-                      <th>Avg Ct</th>
+                      <th style={{ width: '130px' }}>Copies</th>
+                      <th style={{ width: '80px' }}>Ct 1</th>
+                      <th style={{ width: '80px' }}>Ct 2</th>
+                      <th style={{ width: '80px' }}>Ct 3</th>
+                      <th style={{ width: '80px' }}>Avg Ct</th>
                       <th>Exclude</th>
                       <th></th>
                     </tr>
@@ -1071,10 +1071,10 @@ export default function AAVqPCRCalculator() {
                       const avg = averageCt(std.ct1, std.ct2, std.ct3);
                       return (
                         <tr key={std.id} style={{ opacity: std.excluded ? 0.5 : 1 }}>
-                          <td><input className="calc-input" type="number" step="any" value={std.copies} onChange={(e) => updateStandard(std.id, 'copies', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem' }} /></td>
-                          <td><input className="calc-input" type="number" step="any" value={std.ct1} onChange={(e) => updateStandard(std.id, 'ct1', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem' }} /></td>
-                          <td><input className="calc-input" type="number" step="any" value={std.ct2} onChange={(e) => updateStandard(std.id, 'ct2', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem' }} /></td>
-                          <td><input className="calc-input" type="number" step="any" value={std.ct3} onChange={(e) => updateStandard(std.id, 'ct3', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem' }} /></td>
+                          <td><input className="calc-input" type="number" step="any" value={Number(std.copies) > 0 ? Number(std.copies).toExponential(0) : std.copies} onChange={(e) => updateStandard(std.id, 'copies', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem', width: '120px' }} /></td>
+                          <td><input className="calc-input" type="number" step="any" value={std.ct1} onChange={(e) => updateStandard(std.id, 'ct1', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem', width: '80px' }} /></td>
+                          <td><input className="calc-input" type="number" step="any" value={std.ct2} onChange={(e) => updateStandard(std.id, 'ct2', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem', width: '80px' }} /></td>
+                          <td><input className="calc-input" type="number" step="any" value={std.ct3} onChange={(e) => updateStandard(std.id, 'ct3', e.target.value)} style={{ padding: '4px', fontSize: '0.8rem', width: '80px' }} /></td>
                           <td>{avg !== null ? avg.toFixed(2) : '--'}</td>
                           <td style={{ textAlign: 'center' }}><input type="checkbox" checked={std.excluded} onChange={() => toggleExcludeStandard(std.id)} /></td>
                           <td><button type="button" onClick={() => removeStandard(std.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>✕</button></td>
@@ -1143,22 +1143,22 @@ export default function AAVqPCRCalculator() {
                       <ResponsiveContainer>
                         <ComposedChart data={chartData} margin={{ top: 10, right: 10, bottom: 20, left: 0 }}>
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis 
-                            dataKey="logCopies" 
-                            type="number" 
-                            domain={['dataMin - 0.5', 'dataMax + 0.5']} 
+                          <XAxis
+                            dataKey="logCopies"
+                            type="number"
+                            domain={['dataMin - 0.5', 'dataMax + 0.5']}
                             label={{ value: 'log10(Copies)', position: 'insideBottom', offset: -10, style: { fontSize: 12 } }}
                             tick={{ fontSize: 12 }}
                           />
-                          <YAxis 
-                            dataKey="avgCt" 
-                            type="number" 
+                          <YAxis
+                            dataKey="avgCt"
+                            type="number"
                             domain={['auto', 'auto']}
                             label={{ value: 'Ct', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }}
                             tick={{ fontSize: 12 }}
                           />
-                          <Tooltip 
-                            formatter={(value, name) => [value.toFixed(2), name === 'avgCt' ? 'Ct' : name]} 
+                          <Tooltip
+                            formatter={(value, name) => [value.toFixed(2), name === 'avgCt' ? 'Ct' : name]}
                             labelFormatter={(label) => `log10: ${label.toFixed(2)}`}
                           />
                           <Scatter name="Excluded" data={chartData.filter(d => d.excluded)} fill="#ef4444" dataKey="avgCt" />
@@ -1206,7 +1206,7 @@ export default function AAVqPCRCalculator() {
                 <tbody>
                   {samples.map((samp) => {
                     const avg = averageCt(samp.ct1, samp.ct2, samp.ct3);
-                    
+
                     let vgPerMlDisplay = '--';
                     if (regressionStats && avg !== null) {
                       const copiesPer2uL = Math.pow(10, (avg - regressionStats.intercept) / regressionStats.slope);
