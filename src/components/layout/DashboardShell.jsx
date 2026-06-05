@@ -347,13 +347,7 @@ export default function DashboardShell({ children, activeSection, onSectionChang
         >
           📅 Planner
         </button>
-        <button
-          type="button"
-          className={activeSection === 'timers' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
-          onClick={() => onSectionChange('timers')}
-        >
-          ⏱️ Lab Timers
-        </button>
+        
         <button
           type="button"
           className={activeSection === 'cultures' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
@@ -374,6 +368,13 @@ export default function DashboardShell({ children, activeSection, onSectionChang
           onClick={() => onSectionChange('research')}
         >
           🧠 Research
+        </button>
+        <button
+          type="button"
+          className={activeSection === 'timers' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('timers')}
+        >
+          ⏱️ Lab Timers
         </button>
       </div>
 
