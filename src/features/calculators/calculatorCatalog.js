@@ -16,7 +16,7 @@ import SeedingCalculator from './SeedingCalculator';
 import TmCalculator from './TmCalculator';
 import ViabilityCalculator from './ViabilityCalculator';
 import WBLoadingCalculator from './WBLoadingCalculator';
-
+import GenExpressionCalculator from './GenExpressionCalculator';
 export const calculatorCatalog = [
   {
     id: 'antibody',
@@ -162,6 +162,14 @@ export const calculatorCatalog = [
     category: 'viral-dosing',
     component: AAVqPCRCalculator,
   },
+{
+  id: 'gene-expression',
+  icon: '📈',
+  name: 'Gene Expression (ΔΔCt)',
+  description: 'Relative quantification using the ΔΔCt method. Calculate fold change vs control with primer efficiency correction.',
+  category: 'molecular',
+  component: GenExpressionCalculator,
+},
 ];
 
 export const calculatorById = Object.fromEntries(calculatorCatalog.map((calculator) => [calculator.id, calculator]));

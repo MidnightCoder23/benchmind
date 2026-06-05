@@ -8,7 +8,7 @@ const categorySections = [
   },
   {
     title: 'Molecular',
-    ids: ['dilution', 'molarity', 'fold-dilution', 'master-mix', 'tm', 'percent-solution', 'nanodrop'],
+    ids: ['dilution', 'molarity', 'fold-dilution', 'master-mix', 'tm', 'percent-solution', 'nanodrop', 'gene-expression'],
   },
   {
     title: 'Protein',
