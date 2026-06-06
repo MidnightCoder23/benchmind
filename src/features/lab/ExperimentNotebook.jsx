@@ -392,28 +392,28 @@ function loadExperiments() {
   const experiments = loadJson(STORAGE_KEY, []);
   return Array.isArray(experiments)
     ? experiments.map((experiment) => {
-        const plateLayout = normalizePlateLayout(experiment.plateLayout, experiment.experimentDesign || '');
+      const plateLayout = normalizePlateLayout(experiment.plateLayout, experiment.experimentDesign || '');
 
-        return {
-          ...experiment,
-          id: experiment.id || makeId(),
-          title: experiment.title || '',
-          project: experiment.project || '',
-          date: experiment.date || todayIso(),
-          status: experiment.status || 'In Progress',
-          cellLine: experiment.cellLine || cellLineFallback,
-          passageNumber:
-            experiment.passageNumber === null || experiment.passageNumber === undefined
-              ? ''
-              : String(experiment.passageNumber),
-          virusStockUsed: experiment.virusStockUsed || virusStockFallback,
-          plateLayout,
-          experimentDesign: plateLayout.format === 'None' ? plateLayout.customText : '',
-          mathNotes: experiment.mathNotes || '',
-          observations: experiment.observations || '',
-          summary: experiment.summary || '',
-        };
-      })
+      return {
+        ...experiment,
+        id: experiment.id || makeId(),
+        title: experiment.title || '',
+        project: experiment.project || '',
+        date: experiment.date || todayIso(),
+        status: experiment.status || 'In Progress',
+        cellLines: Array.isArray(experiment.cellLines) ? experiment.cellLines : experiment.cellLine && experiment.cellLine !== cellLineFallback ? [experiment.cellLine] : [],
+        passageNumber:
+          experiment.passageNumber === null || experiment.passageNumber === undefined
+            ? ''
+            : String(experiment.passageNumber),
+        virusStockUsed: experiment.virusStockUsed || virusStockFallback,
+        plateLayout,
+        experimentDesign: plateLayout.format === 'None' ? plateLayout.customText : '',
+        mathNotes: experiment.mathNotes || '',
+        observations: experiment.observations || '',
+        summary: experiment.summary || '',
+      };
+    })
     : [];
 }
 
@@ -555,18 +555,10 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     setIsPlateDesignerOpen(false);
     setLayoutEditor(null);
     setPaintCondition(null);
-  }, [initialValue]);
+  }, [initialValue.id]);
 
   function update(field, value) {
     setForm((current) => {
-      if (field === 'cellLine') {
-        const autoPassage = culturePassages[value] ?? '';
-        return {
-          ...current,
-          cellLine: value,
-          passageNumber: value === cellLineFallback ? '' : String(autoPassage ?? ''),
-        };
-      }
 
       if (field === 'plateLayout') {
         return { ...current, plateLayout: normalizePlateLayout(value, current.experimentDesign) };
@@ -593,17 +585,17 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       const nextLayout =
         format === 'None'
           ? {
-              ...currentLayout,
-              format,
-              cells: {},
-              customText: currentLayout.customText || current.experimentDesign || '',
-            }
+            ...currentLayout,
+            format,
+            cells: {},
+            customText: currentLayout.customText || current.experimentDesign || '',
+          }
           : {
-              ...currentLayout,
-              format,
-              cells: {},
-              customText: '',
-            };
+            ...currentLayout,
+            format,
+            cells: {},
+            customText: '',
+          };
 
       return {
         ...current,
@@ -685,7 +677,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
 
       const alreadyExists = existingEntries.findIndex(
         (e) => String(e.condition).trim().toLowerCase() ===
-               String(nextEntry.condition).trim().toLowerCase()
+          String(nextEntry.condition).trim().toLowerCase()
       );
 
       const nextEntries = alreadyExists >= 0
@@ -767,10 +759,10 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     setLayoutEditor((current) =>
       current
         ? {
-            ...current,
-            condition: '',
-            applyToAll: false,
-          }
+          ...current,
+          condition: '',
+          applyToAll: false,
+        }
         : current,
     );
   }
@@ -1019,7 +1011,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       let colLabelsHtml = plateSpec.colLabels.map(label => `
         <div style="min-width: ${designerCellWidth}px; min-height: 28px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; font-weight: bold; border-bottom: 1px solid #eee;">${label}</div>
       `).join('');
-      
+
       let rowsHtml = Array.from({ length: plateSpec.rows }).map((_, rowIndex) => {
         let rowLabel = plateSpec.rowLabels[rowIndex] ?? rowIndex + 1;
         let cellsHtml = Array.from({ length: plateSpec.cols }).map((__, colIndex) => {
@@ -1030,7 +1022,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
           const colorChoice = plateColorChoices.find((option) => option.value === primaryEntry?.color) || plateColorChoices[0];
           const displayLabel = getPlateCellLabel(plateLayout.format, rowIndex, colIndex);
           const summary = entries.length > 0 ? `${entries[0].condition}${entries.length > 1 ? ` +${entries.length - 1}` : ''}` : '';
-          
+
           return `
             <div style="width: ${designerCellWidth}px; height: ${designerCellHeight}px; font-size: ${designerCellWidth <= 60 ? '0.62rem' : '0.72rem'}; background: ${summary ? colorChoice.swatch : 'white'}; border: 1px solid rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; box-sizing: border-box;">
               <span style="font-size: ${designerCellWidth <= 60 ? '0.52rem' : '0.6rem'}; color: #666;">${displayLabel}</span>
@@ -1038,7 +1030,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
             </div>
           `;
         }).join('');
-        
+
         return `
           <div style="display: flex; align-items: stretch; gap: ${gap}px;">
             <div style="width: ${rowLabelWidth}px; min-width: ${rowLabelWidth}px; min-height: ${designerCellHeight}px; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; font-weight: bold; border-right: 1px solid #eee;">${rowLabel}</div>
@@ -1202,7 +1194,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
                     background: plateLayout.format === format ? 'var(--color-primary-light)' : 'var(--color-surface)',
                     color: 'var(--color-text)',
                   }}
-                  >
+                >
                   {format}
                 </button>
               ))}
@@ -1434,9 +1426,9 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
                             >
                               <WellPieSlices entries={entries} size={designerCellWidth} />
                               <span className="lab-plate-cell-label" style={{ fontSize: designerCellWidth <= 60 ? '0.52rem' : '0.6rem', position: 'relative', zIndex: 1 }}>
-                              {displayLabel}
+                                {displayLabel}
                               </span>
-                            <span className="lab-plate-cell-condition" style={{ position: 'relative', zIndex: 1 }}>{summary || ''}</span>
+                              <span className="lab-plate-cell-condition" style={{ position: 'relative', zIndex: 1 }}>{summary || ''}</span>
                             </button>
                           );
                         })}
@@ -1600,17 +1592,45 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
             </select>
           </label>
 
-          <label className="calc-field">
-            <span className="calc-field-label">Cell line</span>
-            <select className="calc-select" value={form.cellLine} onChange={(event) => update('cellLine', event.target.value)}>
-              <option value={cellLineFallback}>{cellLineFallback}</option>
-              {cultureOptions.map((culture) => (
-                <option key={culture} value={culture}>
-                  {culture}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="calc-field">
+            <span className="calc-field-label">Cell lines</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px', border: '1px solid var(--color-border)', borderRadius: '6px', background: 'var(--color-surface)', maxHeight: '160px', overflowY: 'auto' }}>
+              {cultureOptions.length === 0 ? (
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>No cultures in tracker yet</span>
+              ) : (
+                cultureOptions.map(name => (
+                  <div key={name} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={form.cellLines?.includes(name) ?? false}
+                      onChange={e => {
+                        const current = form.cellLines ?? [];
+                        const next = e.target.checked
+                          ? [...current, name]
+                          : current.filter(n => n !== name);
+                        update('cellLines', next);
+                      }}
+                    />
+                    {name}
+                  </div>
+                ))
+              )}
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={form.cellLines?.includes(cellLineFallback) ?? false}
+                  onChange={e => {
+                    const current = form.cellLines ?? [];
+                    const next = e.target.checked
+                      ? [...current, cellLineFallback]
+                      : current.filter(n => n !== cellLineFallback);
+                    update('cellLines', next);
+                  }}
+                />
+                {cellLineFallback}
+              </label>
+            </div>
+          </div>
 
           <label className="calc-field">
             <span className="calc-field-label">Passage number</span>
@@ -1744,7 +1764,8 @@ export default function ExperimentNotebook() {
       project: String(form.project || '').trim(),
       date: form.date || todayIso(),
       status: form.status,
-      cellLine: form.cellLine,
+      cellLines: form.cellLines ?? [],
+      cellLine: form.cellLines?.length > 0 ? form.cellLines.join(', ') : cellLineFallback,
       passageNumber: form.passageNumber === '' ? '' : Number(form.passageNumber),
       virusStockUsed: form.virusStockUsed,
       plateLayout,
@@ -1855,7 +1876,10 @@ export default function ExperimentNotebook() {
                     </div>
                   </div>
                   <div className="experiment-meta-right">
-                    <span className="experiment-meta-chip">{experiment.cellLine}</span>
+                    {Array.isArray(experiment.cellLines) && experiment.cellLines.length > 0
+                      ? experiment.cellLines.map(cl => <span key={cl} className="experiment-meta-chip">{cl}</span>)
+                      : <span className="experiment-meta-chip">{experiment.cellLine || cellLineFallback}</span>
+                    }
                     <span className="experiment-meta-chip">{experiment.summary || 'No summary yet'}</span>
                   </div>
                 </div>
@@ -1910,19 +1934,19 @@ export default function ExperimentNotebook() {
             modalState?.mode === 'edit' && modalState.experiment
               ? modalState.experiment
               : {
-                  title: '',
-                  project: '',
-                  date: todayIso(),
-                  status: 'In Progress',
-                  cellLine: cellLineFallback,
-                  passageNumber: '',
-                  virusStockUsed: virusStockFallback,
-                  experimentDesign: '',
-                  plateLayout: createDefaultPlateLayout(),
-                  mathNotes: '',
-                  observations: '',
-                  summary: '',
-                }
+                title: '',
+                project: '',
+                date: todayIso(),
+                status: 'In Progress',
+                cellLines: [],
+                passageNumber: '',
+                virusStockUsed: virusStockFallback,
+                experimentDesign: '',
+                plateLayout: createDefaultPlateLayout(),
+                mathNotes: '',
+                observations: '',
+                summary: '',
+              }
           }
           onClose={() => setModalState(null)}
           onSave={handleSave}
