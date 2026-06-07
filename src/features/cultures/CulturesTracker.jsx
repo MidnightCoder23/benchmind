@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import MediaReagents from './MediaReagents';
 import { supabase } from '../../lib/supabase';
 
@@ -465,7 +465,7 @@ function CultureModal({ title, initialValue, onClose, onSave }) {
   );
 }
 
-function SplitScheduleChart({ cultures }) {
+function SplitScheduleChart({ cultures, onBarClick }) {
   const activeCultures = useMemo(() => {
     return cultures.filter(c => c.status !== 'Frozen Down' && c.status !== 'Retired');
   }, [cultures]);
@@ -591,7 +591,11 @@ function SplitScheduleChart({ cultures }) {
               const textStr = c.status === 'overdue' ? `P${c.passageNumber} — overdue` : `P${c.passageNumber} — ${c.formattedDate}`;
               
               return (
-                <div key={c.id} style={{ display: 'flex', alignItems: 'center', height: '36px', marginBottom: '16px', position: 'relative' }}>
+                <div 
+                  key={c.id} 
+                  onClick={() => onBarClick?.(c.id)} 
+                  style={{ display: 'flex', alignItems: 'center', height: '36px', marginBottom: '16px', position: 'relative', cursor: 'pointer' }}
+                >
                   <div style={{ width: '80px', paddingRight: '12px', textAlign: 'right', fontSize: '0.85rem', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-primary)' }} title={c.name || 'Untitled'}>
                     {c.name || 'Untitled'}
                   </div>
@@ -641,6 +645,8 @@ export default function CulturesTracker() {
   const [openHistoryIds, setOpenHistoryIds] = useState([]);
   const [loadingCultures, setLoadingCultures] = useState(true);
   const [usingLocalFallback, setUsingLocalFallback] = useState(false);
+  const [highlightedCultureId, setHighlightedCultureId] = useState(null);
+  const cultureCardRefs = useRef({});
 
   useEffect(() => {
     let active = true;
@@ -741,6 +747,15 @@ export default function CulturesTracker() {
   function closeModal() {
     setActiveModal(null);
     setEditingCultureId(null);
+  }
+
+  function scrollToCulture(id) {
+    setHighlightedCultureId(id);
+    const el = cultureCardRefs.current[id];
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setTimeout(() => setHighlightedCultureId(null), 2000);
   }
 
   function commitCultures(updater) {
@@ -1010,7 +1025,7 @@ export default function CulturesTracker() {
 
       {!loadingCultures && activeSection === 'cell-lines' ? (
         <>
-          <SplitScheduleChart cultures={cultures} />
+          <SplitScheduleChart cultures={cultures} onBarClick={scrollToCulture} />
           
           <div className="cultures-toolbar">
             <div className="cultures-toolbar-actions">
@@ -1055,7 +1070,12 @@ export default function CulturesTracker() {
             const isHistoryOpen = openHistoryIds.includes(culture.id);
 
             return (
-              <article key={culture.id} className={`culture-card culture-card-${tone}`}>
+              <article
+                key={culture.id}
+                ref={el => { cultureCardRefs.current[culture.id] = el; }}
+                className={`culture-card culture-card-${tone}`}
+                style={highlightedCultureId === culture.id ? { outline: '2px solid var(--color-primary)', transition: 'outline 0.3s' } : {}}
+              >
                 <div className="culture-card-header">
                   <div>
                     <h3>{culture.name || 'Untitled culture'}</h3>
