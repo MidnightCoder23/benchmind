@@ -494,12 +494,13 @@ function exportTsv(rows) {
   return lines.join('\n');
 }
 
-function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockOptions, culturePassages }) {
+function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockOptions, culturePassages, experiments }) {
   const [form, setForm] = useState(() => ({
     ...initialValue,
     customCellLine: initialValue.customCellLine || '',
     plateLayout: normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign),
   }));
+  const [copySource, setCopySource] = useState('');
   const [isPlateDesignerOpen, setIsPlateDesignerOpen] = useState(false);
   const [layoutEditor, setLayoutEditor] = useState(null);
   const [draggingCellKey, setDraggingCellKey] = useState(null);
@@ -1488,6 +1489,49 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         </div>
 
         <form className="lab-form" onSubmit={handleSubmit}>
+          {!form.id && experiments && experiments.length > 0 && (
+            <div style={{ marginBottom: '20px', padding: '12px 16px', background: 'var(--color-primary-light)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-primary)', marginBottom: '8px', display: 'block' }}>
+                📋 Copy from existing experiment
+              </span>
+              <select
+                className="calc-select"
+                value={copySource}
+                onChange={e => {
+                  const id = e.target.value;
+                  setCopySource(id);
+                  if (!id) return;
+                  const source = experiments.find(exp => exp.id === id);
+                  if (!source) return;
+                  setForm(current => ({
+                    ...current,
+                    project: source.project || '',
+                    cellLines: Array.isArray(source.cellLines) ? source.cellLines : [],
+                    cellLine: source.cellLine || '',
+                    customCellLine: source.customCellLine || '',
+                    passageNumber: source.passageNumber || '',
+                    virusStockUsed: source.virusStockUsed || virusStockFallback,
+                    experimentDesign: source.experimentDesign || '',
+                    plateLayout: source.plateLayout ? normalizePlateLayout(source.plateLayout, source.experimentDesign) : createDefaultPlateLayout(),
+                    mathNotes: '',
+                    observations: '',
+                    summary: '',
+                    title: '',
+                    date: todayIso(),
+                    status: 'In Progress',
+                  }));
+                }}
+              >
+                <option value=''>— Start blank —</option>
+                {experiments.slice().reverse().map(exp => (
+                  <option key={exp.id} value={exp.id}>
+                    {exp.title || 'Untitled'} · {exp.date || ''} · {exp.project || ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <label className="calc-field">
             <span className="calc-field-label">Title</span>
             <input className="calc-input" type="text" value={form.title} onChange={(event) => update('title', event.target.value)} required />
@@ -1906,6 +1950,7 @@ export default function ExperimentNotebook() {
           cultureOptions={cultureOptions}
           stockOptions={stockOptions}
           culturePassages={culturePassages}
+          experiments={experiments}
         />
       ) : null}
     </section>
