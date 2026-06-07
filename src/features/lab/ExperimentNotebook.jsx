@@ -106,7 +106,6 @@ function makeId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-
   return `experiment_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }
 
@@ -118,7 +117,6 @@ function parseDate(value) {
   if (!value) {
     return null;
   }
-
   const parsed = new Date(`${value}T00:00:00`);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
@@ -128,7 +126,6 @@ function formatDate(value) {
   if (!parsed) {
     return '--';
   }
-
   return parsed.toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
@@ -140,13 +137,11 @@ function loadJson(key, fallback) {
   if (typeof window === 'undefined') {
     return fallback;
   }
-
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) {
       return fallback;
     }
-
     const parsed = JSON.parse(raw);
     return parsed ?? fallback;
   } catch {
@@ -191,7 +186,6 @@ function makePlateEntry(entry) {
   if (!condition) {
     return null;
   }
-
   const color = plateColorChoices.find((option) => option.value === entry?.color)?.value || plateColorChoices[0].value;
   return {
     id: entry?.id || makeId(),
@@ -251,11 +245,9 @@ function getPlateCellKey(format, rowIndex, colIndex) {
   if (format === 'Slide') {
     return `R${rowIndex + 1}C${colIndex + 1}`;
   }
-
   if (format === 'Gel 10-lane' || format === 'Gel 12-lane') {
     return `Lane${colIndex + 1}`;
   }
-
   const spec = getPlateSpec(format);
   const rowLabel = spec.rowLabels[rowIndex] ?? String(rowIndex + 1);
   const colLabel = spec.colLabels[colIndex] ?? String(colIndex + 1);
@@ -267,11 +259,9 @@ function getPlateCellLabel(format, rowIndex, colIndex) {
     const spec = getPlateSpec(format);
     return String(rowIndex * spec.cols + colIndex + 1);
   }
-
   if (format === 'Gel 10-lane' || format === 'Gel 12-lane') {
     return `Lane ${colIndex + 1}`;
   }
-
   const spec = getPlateSpec(format);
   const rowLabel = spec.rowLabels[rowIndex] ?? String(rowIndex + 1);
   const colLabel = spec.colLabels[colIndex] ?? String(colIndex + 1);
@@ -283,11 +273,9 @@ function getPlateLegendLabel(format, rowIndex, colIndex) {
     const spec = getPlateSpec(format);
     return `Cell ${rowIndex * spec.cols + colIndex + 1}`;
   }
-
   if (format === 'Gel 10-lane' || format === 'Gel 12-lane') {
     return `Lane ${colIndex + 1}`;
   }
-
   const spec = getPlateSpec(format);
   const rowLabel = spec.rowLabels[rowIndex] ?? String(rowIndex + 1);
   const colLabel = spec.colLabels[colIndex] ?? String(colIndex + 1);
@@ -311,7 +299,6 @@ function exportPlateMatrix(layout) {
     }
     return rows.join('\n');
   }
-
   return layout.customText || '';
 }
 
@@ -320,7 +307,6 @@ function collectLegend(layout) {
   if (spec.custom) {
     return [];
   }
-
   const map = new Map();
   for (let rowIndex = 0; rowIndex < spec.rows; rowIndex += 1) {
     for (let colIndex = 0; colIndex < spec.cols; colIndex += 1) {
@@ -330,14 +316,12 @@ function collectLegend(layout) {
       if (entries.length === 0) {
         continue;
       }
-
       const label = getPlateLegendLabel(layout.format, rowIndex, colIndex);
       entries.forEach((entry) => {
         const condition = String(entry?.condition ?? '').trim();
         if (!condition) {
           return;
         }
-
         const key = condition.toLowerCase();
         const existing = map.get(key);
         if (!existing) {
@@ -352,7 +336,6 @@ function collectLegend(layout) {
       });
     }
   }
-
   return [...map.values()];
 }
 
@@ -361,7 +344,6 @@ function collectConditionPalette(layout) {
   if (spec.custom) {
     return [];
   }
-
   const map = new Map();
   for (let rowIndex = 0; rowIndex < spec.rows; rowIndex += 1) {
     for (let colIndex = 0; colIndex < spec.cols; colIndex += 1) {
@@ -372,7 +354,6 @@ function collectConditionPalette(layout) {
         if (!condition) {
           return;
         }
-
         const key = condition.toLowerCase();
         if (!map.has(key)) {
           map.set(key, {
@@ -384,7 +365,6 @@ function collectConditionPalette(layout) {
       });
     }
   }
-
   return [...map.values()];
 }
 
@@ -393,7 +373,6 @@ function loadExperiments() {
   return Array.isArray(experiments)
     ? experiments.map((experiment) => {
       const plateLayout = normalizePlateLayout(experiment.plateLayout, experiment.experimentDesign || '');
-
       return {
         ...experiment,
         id: experiment.id || makeId(),
@@ -402,6 +381,7 @@ function loadExperiments() {
         date: experiment.date || todayIso(),
         status: experiment.status || 'In Progress',
         cellLines: Array.isArray(experiment.cellLines) ? experiment.cellLines : experiment.cellLine && experiment.cellLine !== cellLineFallback ? [experiment.cellLine] : [],
+        customCellLine: experiment.customCellLine || '',
         passageNumber:
           experiment.passageNumber === null || experiment.passageNumber === undefined
             ? ''
@@ -425,11 +405,9 @@ function statusTone(status) {
   if (status === 'Complete') {
     return 'green';
   }
-
   if (status === 'On Hold') {
     return 'yellow';
   }
-
   return 'blue';
 }
 
@@ -452,7 +430,6 @@ function exportCsv(rows) {
     'observations',
     'summary',
   ];
-
   const escapeCell = (value) => {
     const text = String(value ?? '');
     if (/[",\n]/.test(text)) {
@@ -460,7 +437,6 @@ function exportCsv(rows) {
     }
     return text;
   };
-
   const lines = [headers.join(',')];
   rows.forEach((experiment) => {
     lines.push(
@@ -480,7 +456,6 @@ function exportCsv(rows) {
       ].join(','),
     );
   });
-
   return lines.join('\n');
 }
 
@@ -498,7 +473,6 @@ function exportTsv(rows) {
     'observations',
     'summary',
   ];
-
   const lines = [headers.join('\t')];
   rows.forEach((experiment) => {
     lines.push(
@@ -517,13 +491,13 @@ function exportTsv(rows) {
       ].join('\t'),
     );
   });
-
   return lines.join('\n');
 }
 
 function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockOptions, culturePassages }) {
   const [form, setForm] = useState(() => ({
     ...initialValue,
+    customCellLine: initialValue.customCellLine || '',
     plateLayout: normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign),
   }));
   const [isPlateDesignerOpen, setIsPlateDesignerOpen] = useState(false);
@@ -545,6 +519,7 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     const normalizedLayout = normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign);
     setForm({
       ...initialValue,
+      customCellLine: initialValue.customCellLine || '',
       plateLayout: normalizedLayout,
     });
     setConditionPalette(collectConditionPalette(normalizedLayout));
@@ -559,11 +534,9 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
 
   function update(field, value) {
     setForm((current) => {
-
       if (field === 'plateLayout') {
         return { ...current, plateLayout: normalizePlateLayout(value, current.experimentDesign) };
       }
-
       return { ...current, [field]: value };
     });
   }
@@ -596,7 +569,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
             cells: {},
             customText: '',
           };
-
       return {
         ...current,
         plateLayout: nextLayout,
@@ -614,7 +586,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     if (!nextCondition) {
       return;
     }
-
     setConditionPalette((current) => {
       const next = [...current];
       const key = nextCondition.toLowerCase();
@@ -624,13 +595,11 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         condition: nextCondition,
         color: color || plateColorChoices[0].value,
       };
-
       if (existingIndex >= 0) {
         next[existingIndex] = nextEntry;
       } else {
         next.push(nextEntry);
       }
-
       return next;
     });
   }
@@ -640,18 +609,15 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       const normalized = getNormalizedPlateLayout(current);
       const nextCells = { ...normalized.cells };
       const nextEntries = (Array.isArray(entries) ? entries : []).map(makePlateEntry).filter(Boolean);
-
       if (nextEntries.length === 0) {
         delete nextCells[cellKey];
       } else {
         nextCells[cellKey] = { entries: nextEntries };
       }
-
       const nextLayout = {
         ...normalized,
         cells: nextCells,
       };
-
       return {
         ...current,
         plateLayout: nextLayout,
@@ -668,22 +634,18 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
   function addEntryToCell(cellKey, entry) {
     const nextEntry = makePlateEntry(entry);
     if (!nextEntry) return;
-
     setForm((current) => {
       const existingCells = current.plateLayout?.cells || {};
       const existingEntries = Array.isArray(existingCells[cellKey]?.entries)
         ? existingCells[cellKey].entries
         : [];
-
       const alreadyExists = existingEntries.findIndex(
         (e) => String(e.condition).trim().toLowerCase() ===
           String(nextEntry.condition).trim().toLowerCase()
       );
-
       const nextEntries = alreadyExists >= 0
         ? existingEntries.map((e, i) => i === alreadyExists ? nextEntry : e)
         : [...existingEntries, nextEntry];
-
       return {
         ...current,
         plateLayout: {
@@ -695,7 +657,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         },
       };
     });
-
     upsertConditionPalette(nextEntry.condition, nextEntry.color);
   }
 
@@ -708,27 +669,22 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     if (!target) {
       return;
     }
-
     setForm((current) => {
       const normalized = getNormalizedPlateLayout(current);
       const nextCells = {};
-
       Object.entries(normalized.cells).forEach(([cellKey, cell]) => {
         const entries = Array.isArray(cell?.entries) ? cell.entries.map(makePlateEntry).filter(Boolean) : [];
         const nextEntries = entries.map((entry) =>
           String(entry.condition).trim().toLowerCase() === target ? { ...entry, color } : entry,
         );
-
         if (nextEntries.length > 0) {
           nextCells[cellKey] = { entries: nextEntries };
         }
       });
-
       const nextLayout = {
         ...normalized,
         cells: nextCells,
       };
-
       return {
         ...current,
         plateLayout: nextLayout,
@@ -741,21 +697,17 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     if (!layoutEditor) {
       return;
     }
-
     const condition = String(layoutEditor.condition ?? '').trim();
     if (!condition) {
       return;
     }
-
     addEntryToCell(layoutEditor.cellKey, {
       condition,
       color: layoutEditor.color || plateColorChoices[0].value,
     });
-
     if (layoutEditor.applyToAll) {
       syncMatchingConditions(condition, layoutEditor.color || plateColorChoices[0].value);
     }
-
     setLayoutEditor((current) =>
       current
         ? {
@@ -785,7 +737,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     if (!nextCondition) {
       return;
     }
-
     setPaintCondition({
       condition: nextCondition,
       color: color || plateColorChoices[0].value,
@@ -801,7 +752,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     if (!source?.condition) {
       return;
     }
-
     addEntryToCell(cellKey, source);
     suppressClickRef.current = true;
   }
@@ -818,7 +768,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     if (!raw) {
       return;
     }
-
     if (draggingCellKey && draggingCellKey !== cellKey) {
       const sourceEntries = plateLayout.cells?.[draggingCellKey]?.entries;
       if (sourceEntries && sourceEntries.length > 0) {
@@ -835,7 +784,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         return;
       }
     }
-
     try {
       const payload = JSON.parse(raw);
       if (payload?.condition) {
@@ -853,26 +801,21 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     if (!layoutEditor) {
       return undefined;
     }
-
     function handlePointerDown(event) {
       const popover = editorRef.current;
       if (popover && popover.contains(event.target)) {
         return;
       }
-
       if (event.target.closest?.('[data-plate-cell="true"]')) {
         return;
       }
-
       closeLayoutEditor();
     }
-
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         closeLayoutEditor();
       }
     }
-
     document.addEventListener('mousedown', handlePointerDown, true);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -885,7 +828,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     function handleMouseUp() {
       endPaint();
     }
-
     window.addEventListener('mouseup', handleMouseUp);
     window.addEventListener('blur', handleMouseUp);
     return () => {
@@ -908,7 +850,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       ? Math.max(12, Math.min(cellRect.left - containerRect.left, containerRect.width - estimatedWidth - 12))
       : 12;
     const top = containerRect ? Math.max(12, cellRect.bottom - containerRect.top + 8) : 12;
-
     setLayoutEditor({
       cellKey,
       condition: '',
@@ -932,11 +873,9 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         </div>
       );
     }
-
     const sizing = plateDesignerSizing[plateLayout.format] || plateDesignerSizing.None;
     const thumbnailCellSize = Math.max(12, Math.round(Math.min(sizing.cellWidth, sizing.cellHeight) / 5));
     const thumbnailRowLabelWidth = Math.max(24, Math.round(sizing.rowLabelWidth / 2));
-
     return (
       <div className="lab-plate-thumbnail">
         <div
@@ -997,13 +936,11 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
   function printPlateLayout() {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
-
     const sizing = plateDesignerSizing[plateLayout.format] || plateDesignerSizing.None;
     const designerCellWidth = sizing.cellWidth || 40;
     const designerCellHeight = sizing.cellHeight || 40;
     const rowLabelWidth = sizing.rowLabelWidth || 44;
     const gap = sizing.gap || 8;
-
     let gridHtml = '';
     if (plateLayout.format === 'None') {
       gridHtml = `<div style="padding: 20px; border: 1px solid #ddd; width: 100%; min-height: 100px; white-space: pre-wrap;">${plateLayout.customText || 'No layout description.'}</div>`;
@@ -1011,7 +948,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       let colLabelsHtml = plateSpec.colLabels.map(label => `
         <div style="min-width: ${designerCellWidth}px; min-height: 28px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; font-weight: bold; border-bottom: 1px solid #eee;">${label}</div>
       `).join('');
-
       let rowsHtml = Array.from({ length: plateSpec.rows }).map((_, rowIndex) => {
         let rowLabel = plateSpec.rowLabels[rowIndex] ?? rowIndex + 1;
         let cellsHtml = Array.from({ length: plateSpec.cols }).map((__, colIndex) => {
@@ -1022,7 +958,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
           const colorChoice = plateColorChoices.find((option) => option.value === primaryEntry?.color) || plateColorChoices[0];
           const displayLabel = getPlateCellLabel(plateLayout.format, rowIndex, colIndex);
           const summary = entries.length > 0 ? `${entries[0].condition}${entries.length > 1 ? ` +${entries.length - 1}` : ''}` : '';
-
           return `
             <div style="width: ${designerCellWidth}px; height: ${designerCellHeight}px; font-size: ${designerCellWidth <= 60 ? '0.62rem' : '0.72rem'}; background: ${summary ? colorChoice.swatch : 'white'}; border: 1px solid rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; box-sizing: border-box;">
               <span style="font-size: ${designerCellWidth <= 60 ? '0.52rem' : '0.6rem'}; color: #666;">${displayLabel}</span>
@@ -1030,7 +965,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
             </div>
           `;
         }).join('');
-
         return `
           <div style="display: flex; align-items: stretch; gap: ${gap}px;">
             <div style="width: ${rowLabelWidth}px; min-width: ${rowLabelWidth}px; min-height: ${designerCellHeight}px; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; font-weight: bold; border-right: 1px solid #eee;">${rowLabel}</div>
@@ -1038,7 +972,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
           </div>
         `;
       }).join('');
-
       gridHtml = `
         <div style="display: inline-block; border: 1px solid #eee; padding: 10px; background: white;">
           <div style="display: flex; align-items: center; gap: ${gap}px; margin-bottom: ${gap}px;">
@@ -1051,7 +984,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         </div>
       `;
     }
-
     let legendHtml = '';
     if (plateLayout.format !== 'None' && plateLegend.length > 0) {
       const legendItems = plateLegend.map(entry => `
@@ -1069,7 +1001,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
         </div>
       `;
     }
-
     const html = [
       '<html>',
       '<head>',
@@ -1110,7 +1041,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       '</body>',
       '</html>'
     ].join('\n');
-
     printWindow.document.write(html);
     printWindow.document.close();
   }
@@ -1121,7 +1051,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
       await window.navigator.clipboard.writeText(text);
       return;
     }
-
     const temp = document.createElement('textarea');
     temp.value = text;
     document.body.appendChild(temp);
@@ -1143,7 +1072,6 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     const gap = sizing.gap || 8;
     const currentEntries = layoutEditor ? (plateLayout.cells?.[layoutEditor.cellKey]?.entries ?? []) : [];
     const paletteColors = conditionPalette.length > 0 ? conditionPalette : [];
-
     return (
       <div className="lab-modal-backdrop" role="presentation" onClick={finalizePlateDesigner}>
         <div
@@ -1615,20 +1543,33 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
                   </div>
                 ))
               )}
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={form.cellLines?.includes(cellLineFallback) ?? false}
-                  onChange={e => {
-                    const current = form.cellLines ?? [];
-                    const next = e.target.checked
-                      ? [...current, cellLineFallback]
-                      : current.filter(n => n !== cellLineFallback);
-                    update('cellLines', next);
-                  }}
-                />
-                {cellLineFallback}
-              </label>
+              {/* New "Other/Not applicable" with slide-in input */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.cellLines?.includes(cellLineFallback) ?? false}
+                    onChange={e => {
+                      const current = form.cellLines ?? [];
+                      const next = e.target.checked
+                        ? [...current, cellLineFallback]
+                        : current.filter(n => n !== cellLineFallback);
+                      update('cellLines', next);
+                    }}
+                  />
+                  {cellLineFallback}
+                </div>
+                {form.cellLines?.includes(cellLineFallback) && (
+                  <input
+                    className="calc-input"
+                    type="text"
+                    placeholder="Type cell line name..."
+                    style={{ fontSize: '0.82rem', padding: '4px 8px', marginLeft: '24px' }}
+                    value={form.customCellLine ?? ''}
+                    onChange={e => update('customCellLine', e.target.value)}
+                  />
+                )}
+              </div>
             </div>
           </div>
 
@@ -1741,15 +1682,12 @@ export default function ExperimentNotebook() {
     return sortedExperiments.filter((experiment) => {
       const matchesProject =
         projectFilter === 'all' || String(experiment.project || '').trim() === projectFilter;
-
       if (!matchesProject) {
         return false;
       }
-
       if (!query) {
         return true;
       }
-
       return [experiment.title, experiment.cellLine, experiment.status].some((field) =>
         String(field).toLowerCase().includes(query),
       );
@@ -1758,14 +1696,29 @@ export default function ExperimentNotebook() {
 
   function handleSave(form) {
     const plateLayout = normalizePlateLayout(form.plateLayout, form.experimentDesign);
+
+    // Handle custom cell line: replace "Other/Not applicable" with the typed name
+    let finalCellLines = form.cellLines ?? [];
+    let finalCellLineDisplay = '';
+    if (finalCellLines.includes(cellLineFallback) && form.customCellLine?.trim()) {
+      finalCellLines = finalCellLines.filter(n => n !== cellLineFallback);
+      finalCellLines.push(form.customCellLine.trim());
+      finalCellLineDisplay = form.customCellLine.trim();
+    } else if (finalCellLines.includes(cellLineFallback)) {
+      finalCellLineDisplay = cellLineFallback;
+    } else {
+      finalCellLineDisplay = finalCellLines.join(', ');
+    }
+
     const next = {
       id: form.id || makeId(),
       title: form.title.trim(),
       project: String(form.project || '').trim(),
       date: form.date || todayIso(),
       status: form.status,
-      cellLines: form.cellLines ?? [],
-      cellLine: form.cellLines?.length > 0 ? form.cellLines.join(', ') : cellLineFallback,
+      cellLines: finalCellLines,
+      customCellLine: form.customCellLine || '',
+      cellLine: finalCellLineDisplay || cellLineFallback,
       passageNumber: form.passageNumber === '' ? '' : Number(form.passageNumber),
       virusStockUsed: form.virusStockUsed,
       plateLayout,
@@ -1780,7 +1733,6 @@ export default function ExperimentNotebook() {
       if (index === -1) {
         return [next, ...current];
       }
-
       const updated = [...current];
       updated[index] = next;
       return updated;
@@ -1939,6 +1891,7 @@ export default function ExperimentNotebook() {
                 date: todayIso(),
                 status: 'In Progress',
                 cellLines: [],
+                customCellLine: '',
                 passageNumber: '',
                 virusStockUsed: virusStockFallback,
                 experimentDesign: '',
