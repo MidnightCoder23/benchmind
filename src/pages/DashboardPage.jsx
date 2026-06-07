@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import DashboardShell from '../components/layout/DashboardShell';
 import SplitPanel from '../components/layout/SplitPanel';
 import CalculatorWorkspace from '../features/calculators/CalculatorWorkspace';
@@ -24,6 +24,7 @@ export default function DashboardPage({
   const [splitPanels, setSplitPanels] = useState([]);
   const [isSplitOpen, setIsSplitOpen] = useState(false);
   const [splitWidth, setSplitWidth] = useState(42);
+  const [panelHeights, setPanelHeights] = useState({});
 
   const updateRecentCalculator = useCallback((id) => {
     if (typeof window === 'undefined') return;
@@ -48,14 +49,28 @@ export default function DashboardPage({
   function addSplitPanel() {
     if (splitPanels.length >= 3) return;
     const id = `panel-${Date.now()}`;
-    setSplitPanels(current => [...current, id]);
+    setSplitPanels(current => {
+      const next = [...current, id];
+      const equalPct = 100 / next.length;
+      const newHeights = {};
+      next.forEach(pid => { newHeights[pid] = equalPct; });
+      setPanelHeights(newHeights);
+      return next;
+    });
     setIsSplitOpen(true);
   }
 
   function removeSplitPanel(id) {
     setSplitPanels(current => {
       const next = current.filter(p => p !== id);
-      if (next.length === 0) setIsSplitOpen(false);
+      if (next.length === 0) {
+        setIsSplitOpen(false);
+      } else {
+        const equalPct = 100 / next.length;
+        const newHeights = {};
+        next.forEach(pid => { newHeights[pid] = equalPct; });
+        setPanelHeights(newHeights);
+      }
       return next;
     });
   }
@@ -79,6 +94,35 @@ export default function DashboardPage({
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     }
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  }
+
+  function startVerticalResize(e, topPanelId, bottomPanelId) {
+    e.preventDefault();
+    const container = e.currentTarget.parentElement;
+    const containerHeight = container.getBoundingClientRect().height;
+    const startY = e.clientY;
+    const startTopPct = panelHeights[topPanelId] ?? (100 / splitPanels.length);
+    const startBottomPct = panelHeights[bottomPanelId] ?? (100 / splitPanels.length);
+
+    function onMouseMove(e) {
+      const delta = e.clientY - startY;
+      const deltaPct = (delta / containerHeight) * 100;
+      const newTop = Math.min(80, Math.max(10, startTopPct + deltaPct));
+      const newBottom = Math.min(80, Math.max(10, startBottomPct - deltaPct));
+      setPanelHeights(prev => ({
+        ...prev,
+        [topPanelId]: newTop,
+        [bottomPanelId]: newBottom,
+      }));
+    }
+
+    function onMouseUp() {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    }
+
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
   }
@@ -154,19 +198,29 @@ export default function DashboardPage({
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
           {splitPanels.map((id, index) => (
-            <div key={id} style={{ flex: 1, overflow: 'hidden', minHeight: 0, borderTop: index > 0 ? '2px solid var(--color-border)' : 'none' }}>
-              <SplitPanel
-                panelId={id}
-                onClose={() => removeSplitPanel(id)}
-                timers={timers}
-                customTimer={customTimer}
-                customName={customName}
-                customMinutes={customMinutes}
-                onToggle={onToggle}
-                onReset={onReset}
-                onUpdateCustom={onUpdateCustom}
-              />
-            </div>
+            <React.Fragment key={id}>
+              {index > 0 && (
+                <div
+                  onMouseDown={e => startVerticalResize(e, splitPanels[index - 1], id)}
+                  style={{ height: '6px', cursor: 'row-resize', background: 'var(--color-border)', flexShrink: 0, zIndex: 10 }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--color-primary)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'var(--color-border)'}
+                />
+              )}
+              <div style={{ flex: panelHeights[id] ? `0 0 calc(${panelHeights[id]}% - 6px)` : 1, overflow: 'hidden', minHeight: 0 }}>
+                <SplitPanel
+                  panelId={id}
+                  onClose={() => removeSplitPanel(id)}
+                  timers={timers}
+                  customTimer={customTimer}
+                  customName={customName}
+                  customMinutes={customMinutes}
+                  onToggle={onToggle}
+                  onReset={onReset}
+                  onUpdateCustom={onUpdateCustom}
+                />
+              </div>
+            </React.Fragment>
           ))}
         </div>
       </div>
