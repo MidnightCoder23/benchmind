@@ -1,5 +1,5 @@
 html {
-  zoom: 0.9;
+  zoom: 0.95;
   height: 100vh;
 }
 
@@ -213,7 +213,7 @@ select {
 }
 
 .app-shell {
-  max-width: 1180px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 40px 24px 64px;
 }

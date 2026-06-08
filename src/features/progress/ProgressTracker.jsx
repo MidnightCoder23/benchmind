@@ -2,10 +2,11 @@ import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 
 const STATUS_COLORS = {
-  'complete': { bg: '#d1fae5', border: '#6ee7b7', text: '#065f46', label: 'Complete' },
-  'in-progress': { bg: '#ede9fe', border: '#c4b5fd', text: '#5b21b6', label: 'In Progress' },
-  'upcoming': { bg: '#fef3c7', border: '#fcd34d', text: '#92400e', label: 'Upcoming' },
+  'complete': { bg: '#bbf7d0', border: '#4ade80', text: '#14532d', label: 'Complete' },
+  'in-progress': { bg: '#ede9fe', border: '#a78bfa', text: '#5b21b6', label: 'In Progress' },
+  'upcoming': { bg: '#fef3c7', border: '#fbbf24', text: '#92400e', label: 'Upcoming' },
 };
+
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
