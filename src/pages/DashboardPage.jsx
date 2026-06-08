@@ -9,6 +9,7 @@ import HomePage from '../features/home/HomePage';
 import ResearchPage from '../features/research/ResearchPage';
 import LabTimers from '../features/timers/LabTimers';
 import VirusStockRegistry from '../features/virusstocks/VirusStockRegistry';
+import ProgressTracker from '../features/progress/ProgressTracker';
 
 export default function DashboardPage({
   timers,
@@ -158,6 +159,8 @@ export default function DashboardPage({
         />
       ) : activeSection === 'cultures' ? (
         <CulturesTracker />
+      ) : activeSection === 'progress' ? (
+        <ProgressTracker />
       ) : activeSection === 'research' ? (
         <ResearchPage />
       ) : (

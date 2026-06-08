@@ -1,0 +1,342 @@
+import { useState, useEffect, useMemo } from 'react';
+import { supabase } from '../../lib/supabase';
+
+const STATUS_COLORS = {
+  'complete': { bg: '#d1fae5', border: '#6ee7b7', text: '#065f46', label: 'Complete' },
+  'in-progress': { bg: '#ede9fe', border: '#c4b5fd', text: '#5b21b6', label: 'In Progress' },
+  'upcoming': { bg: '#fef3c7', border: '#fcd34d', text: '#92400e', label: 'Upcoming' },
+};
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
+}
+
+function calcDuration(start, end) {
+  if (!start || !end) return { months: 0, weeks: 0 };
+  const s = new Date(start + 'T00:00:00');
+  const e = new Date(end + 'T00:00:00');
+  const days = Math.max(0, (e - s) / 86400000);
+  return { months: (days / 30.44).toFixed(1), weeks: (days / 7).toFixed(1) };
+}
+
+function getMonthsBetween(start, end) {
+  const months = [];
+  const s = new Date(start + 'T00:00:00');
+  const e = new Date(end + 'T00:00:00');
+  const cur = new Date(s.getFullYear(), s.getMonth(), 1);
+  while (cur <= e) {
+    months.push(new Date(cur));
+    cur.setMonth(cur.getMonth() + 1);
+  }
+  return months;
+}
+
+export default function ProgressTracker() {
+  const [projects, setProjects] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [activeProjectId, setActiveProjectId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [showNewProject, setShowNewProject] = useState(false);
+
+  useEffect(() => {
+    async function load() {
+      setLoading(true);
+      const { data: proj } = await supabase.from('projects').select('*').order('created_at');
+      const { data: tsk } = await supabase.from('project_tasks').select('*').order('order_index');
+      if (proj) { setProjects(proj); if (proj.length > 0 && !activeProjectId) setActiveProjectId(proj[0].id); }
+      if (tsk) setTasks(tsk);
+      setLoading(false);
+    }
+    load();
+  }, []);
+
+  const activeProject = projects.find(p => p.id === activeProjectId);
+  const activeTasks = tasks.filter(t => t.project_id === activeProjectId).sort((a, b) => a.order_index - b.order_index);
+
+  // Timeline range
+  const timelineRange = useMemo(() => {
+    if (!activeProject?.start_date || !activeProject?.end_date) return null;
+    return getMonthsBetween(activeProject.start_date, activeProject.end_date);
+  }, [activeProject]);
+
+  // Project stats
+  const projectStats = useMemo(() => {
+    if (!activeProject?.start_date || !activeProject?.end_date) return null;
+    const start = new Date(activeProject.start_date + 'T00:00:00');
+    const end = new Date(activeProject.end_date + 'T00:00:00');
+    const today = new Date();
+    const totalDays = (end - start) / 86400000;
+    const elapsedDays = Math.max(0, Math.min(totalDays, (today - start) / 86400000));
+    const remainingDays = Math.max(0, (end - today) / 86400000);
+    return {
+      totalWeeks: (totalDays / 7).toFixed(0),
+      totalMonths: (totalDays / 30.44).toFixed(1),
+      elapsedMonths: (elapsedDays / 30.44).toFixed(1),
+      remainingDays: remainingDays.toFixed(0),
+    };
+  }, [activeProject]);
+
+  async function addProject() {
+    if (!newProjectName.trim()) return;
+    const { data } = await supabase.from('projects').insert({ name: newProjectName.trim() }).select().single();
+    if (data) {
+      setProjects(prev => [...prev, data]);
+      setActiveProjectId(data.id);
+      setNewProjectName('');
+      setShowNewProject(false);
+    }
+  }
+
+  async function deleteProject(id) {
+    await supabase.from('projects').delete().eq('id', id);
+    setProjects(prev => prev.filter(p => p.id !== id));
+    setTasks(prev => prev.filter(t => t.project_id !== id));
+    if (activeProjectId === id) setActiveProjectId(projects.find(p => p.id !== id)?.id ?? null);
+  }
+
+  async function updateProject(id, field, value) {
+    setProjects(prev => prev.map(p => p.id === id ? { ...p, [field]: value } : p));
+    await supabase.from('projects').update({ [field]: value }).eq('id', id);
+  }
+
+  async function addTask(isHeader = false) {
+    const maxOrder = activeTasks.length > 0 ? Math.max(...activeTasks.map(t => t.order_index)) + 1 : 0;
+    const { data } = await supabase.from('project_tasks').insert({
+      project_id: activeProjectId,
+      name: isHeader ? 'New Project' : 'New Task',
+      status: 'upcoming',
+      is_project_header: isHeader,
+      order_index: maxOrder,
+    }).select().single();
+    if (data) setTasks(prev => [...prev, data]);
+  }
+
+  async function updateTask(id, field, value) {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, [field]: value } : t));
+    await supabase.from('project_tasks').update({ [field]: value }).eq('id', id);
+  }
+
+  async function deleteTask(id) {
+    await supabase.from('project_tasks').delete().eq('id', id);
+    setTasks(prev => prev.filter(t => t.id !== id));
+  }
+
+  function getBarStyle(task) {
+    if (!timelineRange || !task.start_date || !task.end_date) return null;
+    const rangeStart = new Date(activeProject.start_date + 'T00:00:00');
+    const rangeEnd = new Date(activeProject.end_date + 'T00:00:00');
+    const totalMs = rangeEnd - rangeStart;
+    const taskStart = new Date(task.start_date + 'T00:00:00');
+    const taskEnd = new Date(task.end_date + 'T00:00:00');
+    const left = Math.max(0, (taskStart - rangeStart) / totalMs * 100);
+    const right = Math.min(100, (taskEnd - rangeStart) / totalMs * 100);
+    const width = Math.max(0.5, right - left);
+    const colors = STATUS_COLORS[task.status] || STATUS_COLORS['upcoming'];
+    return { left: `${left}%`, width: `${width}%`, background: colors.bg, border: `1px solid ${colors.border}` };
+  }
+
+  if (loading) return <div style={{ padding: '40px', color: 'var(--color-text-muted)' }}>Loading...</div>;
+
+  return (
+    <section style={{ padding: '24px 24px 24px 0' }}>   {/* Change 1: full bleed, no maxWidth */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+        <div>
+          <h2 style={{ color: 'var(--color-primary)', margin: 0 }}>Progress Tracker</h2>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', margin: '4px 0 0' }}>Track your PhD projects and milestones on a timeline.</p>
+        </div>
+      </div>
+
+      {/* Project tabs */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        {projects.map(p => (
+          <button key={p.id} type="button"
+            onClick={() => setActiveProjectId(p.id)}
+            style={{ padding: '6px 16px', borderRadius: '999px', border: '1px solid var(--color-border)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', background: activeProjectId === p.id ? 'var(--color-primary)' : 'var(--color-surface)', color: activeProjectId === p.id ? '#fff' : 'var(--color-text)' }}>
+            {p.name}
+          </button>
+        ))}
+        {showNewProject ? (
+          <div style={{ display: 'flex', gap: '6px' }}>
+            <input className="calc-input" type="text" value={newProjectName}
+              onChange={e => setNewProjectName(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && addProject()}
+              placeholder="Project name" style={{ width: '160px', fontSize: '0.85rem' }} autoFocus />
+            <button type="button" className="toolbar-button" onClick={addProject}>Add</button>
+            <button type="button" className="toolbar-button" onClick={() => setShowNewProject(false)}>Cancel</button>
+          </div>
+        ) : (
+          <button type="button" className="toolbar-button" onClick={() => setShowNewProject(true)}>+ New Project</button>
+        )}
+      </div>
+
+      {!activeProject ? (
+        <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-text-muted)', border: '1px dashed var(--color-border)', borderRadius: '12px' }}>
+          Create a project to get started
+        </div>
+      ) : (
+        <>
+          {/* Project settings */}
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-end', marginBottom: '16px', flexWrap: 'wrap', padding: '16px', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
+            <label className="calc-field" style={{ margin: 0 }}>
+              <span className="calc-field-label">Project name</span>
+              <input className="calc-input" type="text" value={activeProject.name}
+                onChange={e => updateProject(activeProject.id, 'name', e.target.value)} />
+            </label>
+            <label className="calc-field" style={{ margin: 0 }}>
+              <span className="calc-field-label">Start date</span>
+              <input className="calc-input" type="date" value={activeProject.start_date || ''}
+                onChange={e => updateProject(activeProject.id, 'start_date', e.target.value)} />
+            </label>
+            <label className="calc-field" style={{ margin: 0 }}>
+              <span className="calc-field-label">End date</span>
+              <input className="calc-input" type="date" value={activeProject.end_date || ''}
+                onChange={e => updateProject(activeProject.id, 'end_date', e.target.value)} />
+            </label>
+            <button type="button" className="toolbar-button"
+              onClick={() => { if (window.confirm('Delete this project and all its tasks?')) deleteProject(activeProject.id); }}
+              style={{ color: '#ef4444', borderColor: '#ef4444' }}>
+              Delete Project
+            </button>
+          </div>
+
+          {/* Change 2: Enhanced stats strip with progress bar */}
+          {projectStats && (
+            <div style={{ marginBottom: '16px', padding: '16px', background: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                {[
+                  { label: 'Total', value: `${projectStats.totalWeeks} weeks` },
+                  { label: 'Total', value: `${projectStats.totalMonths} months` },
+                  { label: 'Elapsed', value: `${projectStats.elapsedMonths} months` },
+                  { label: 'Remaining', value: `${projectStats.remainingDays} days` },
+                  { label: 'Start', value: formatDate(activeProject.start_date) },
+                  { label: 'End', value: formatDate(activeProject.end_date) },
+                ].map((stat, i) => (
+                  <div key={i} style={{ padding: '6px 14px', background: 'var(--color-primary-light)', borderRadius: '8px', fontSize: '0.82rem' }}>
+                    <span style={{ color: 'var(--color-text-muted)' }}>{stat.label}: </span>
+                    <strong style={{ color: 'var(--color-primary)' }}>{stat.value}</strong>
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>Progress</span>
+                <div style={{ flex: 1, height: '12px', background: 'var(--color-border)', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{
+                    height: '100%',
+                    borderRadius: '999px',
+                    background: 'linear-gradient(90deg, var(--color-primary), #a78bfa)',
+                    width: `${Math.min(100, Math.max(0, (parseFloat(projectStats.elapsedMonths) / parseFloat(projectStats.totalMonths)) * 100))}%`,
+                    transition: 'width 0.5s ease',
+                  }} />
+                </div>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-primary)', whiteSpace: 'nowrap' }}>
+                  {Math.min(100, Math.max(0, Math.round((parseFloat(projectStats.elapsedMonths) / parseFloat(projectStats.totalMonths)) * 100)))}%
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Change 3: Fixed left + scrollable right Gantt layout */}
+          <div style={{ display: 'flex', border: '1px solid var(--color-border)', borderRadius: '8px', overflow: 'hidden' }}>
+            {/* Frozen left panel */}
+            <div style={{ flexShrink: 0, width: '480px', borderRight: '2px solid var(--color-border)', zIndex: 1 }}>
+              {/* Left header */}
+              <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', height: '40px', alignItems: 'center' }}>
+                <div style={{ width: '36px', borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>#</div>
+                <div style={{ flex: 1, borderRight: '1px solid var(--color-border)', padding: '0 12px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center' }}>TASK</div>
+                <div style={{ width: '60px', borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>MO</div>
+                <div style={{ width: '60px', borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>WK</div>
+                <div style={{ width: '100px', borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>START</div>
+                <div style={{ width: '100px', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>END</div>
+              </div>
+              {/* Left rows */}
+              {activeTasks.map((task, idx) => {
+                const dur = calcDuration(task.start_date, task.end_date);
+                const isHeader = task.is_project_header;
+                return (
+                  <div key={task.id} style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', background: isHeader ? 'var(--color-primary-light)' : 'var(--color-bg)', height: '40px', alignItems: 'center' }}>
+                    <div style={{ width: '36px', borderRight: '1px solid var(--color-border)', fontSize: '0.75rem', color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{isHeader ? '' : idx + 1}</div>
+                    <div style={{ flex: 1, borderRight: '1px solid var(--color-border)', padding: '0 8px', height: '100%', display: 'flex', alignItems: 'center' }}>
+                      <input type="text" value={task.name} onChange={e => updateTask(task.id, 'name', e.target.value)}
+                        style={{ width: '100%', border: 'none', background: 'transparent', fontSize: isHeader ? '0.85rem' : '0.82rem', fontWeight: isHeader ? 700 : 400, color: 'var(--color-text)', outline: 'none' }} />
+                    </div>
+                    <div style={{ width: '60px', borderRight: '1px solid var(--color-border)', fontSize: '0.75rem', textAlign: 'center', color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{dur.months}</div>
+                    <div style={{ width: '60px', borderRight: '1px solid var(--color-border)', fontSize: '0.75rem', textAlign: 'center', color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{dur.weeks}</div>
+                    <div style={{ width: '100px', borderRight: '1px solid var(--color-border)', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center' }}>
+                      <input type="date" value={task.start_date || ''} onChange={e => updateTask(task.id, 'start_date', e.target.value)}
+                        style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.72rem', color: 'var(--color-text)', outline: 'none' }} />
+                    </div>
+                    <div style={{ width: '100px', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center' }}>
+                      <input type="date" value={task.end_date || ''} onChange={e => updateTask(task.id, 'end_date', e.target.value)}
+                        style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.72rem', color: 'var(--color-text)', outline: 'none' }} />
+                    </div>
+                  </div>
+                );
+              })}
+              {/* Add buttons */}
+              <div style={{ display: 'flex', gap: '8px', padding: '10px 12px', background: 'var(--color-surface)' }}>
+                <button type="button" className="toolbar-button" onClick={() => addTask(true)}>+ Header</button>
+                <button type="button" className="toolbar-button" onClick={() => addTask(false)}>+ Task</button>
+              </div>
+            </div>
+
+            {/* Scrollable right panel */}
+            <div style={{ flex: 1, overflowX: 'auto', minWidth: 0 }}>
+              {/* Right header */}
+              <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', height: '40px', alignItems: 'center', minWidth: timelineRange ? `${timelineRange.length * 80}px` : '400px' }}>
+                <div style={{ width: '120px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>STATUS</div>
+                {timelineRange && timelineRange.map((month, i) => (
+                  <div key={i} style={{ width: '80px', flexShrink: 0, borderRight: i < timelineRange.length - 1 ? '1px solid var(--color-border)' : 'none', fontSize: '0.72rem', fontWeight: 600, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' }}>
+                    {month.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })}
+                  </div>
+                ))}
+              </div>
+              {/* Right rows */}
+              {activeTasks.map((task) => {
+                const barStyle = getBarStyle(task);
+                const colors = STATUS_COLORS[task.status] || STATUS_COLORS['upcoming'];
+                const isHeader = task.is_project_header;
+                return (
+                  <div key={task.id} style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', background: isHeader ? 'var(--color-primary-light)' : 'var(--color-bg)', height: '40px', alignItems: 'center', minWidth: timelineRange ? `${timelineRange.length * 80 + 120}px` : '400px' }}>
+                    <div style={{ width: '120px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <select value={task.status} onChange={e => updateTask(task.id, 'status', e.target.value)}
+                        style={{ width: '100%', border: 'none', background: colors.bg, color: colors.text, fontSize: '0.72rem', fontWeight: 600, borderRadius: '4px', padding: '3px 4px', cursor: 'pointer', outline: 'none' }}>
+                        <option value="upcoming">Upcoming</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="complete">Complete</option>
+                      </select>
+                    </div>
+                    <div style={{ flex: 1, position: 'relative', height: '100%', display: 'flex', alignItems: 'center' }}>
+                      {barStyle && (
+                        <div style={{ position: 'absolute', height: '26px', borderRadius: '4px', ...barStyle, display: 'flex', alignItems: 'center', paddingLeft: '8px', fontSize: '0.72rem', fontWeight: 600, color: colors.text, overflow: 'hidden', whiteSpace: 'nowrap', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+                          {task.name}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ width: '32px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <button type="button" onClick={() => deleteTask(task.id)}
+                        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '0.85rem' }}>✕</button>
+                    </div>
+                  </div>
+                );
+              })}
+              <div style={{ height: '40px', background: 'var(--color-surface)' }} />
+            </div>
+          </div>
+
+          {/* Legend */}
+          <div style={{ display: 'flex', gap: '16px', marginTop: '12px', flexWrap: 'wrap' }}>
+            {Object.entries(STATUS_COLORS).map(([key, val]) => (
+              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem' }}>
+                <div style={{ width: '16px', height: '12px', borderRadius: '3px', background: val.bg, border: `1px solid ${val.border}` }} />
+                <span style={{ color: 'var(--color-text-muted)' }}>{val.label}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
