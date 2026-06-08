@@ -154,10 +154,236 @@ export default function ProgressTracker() {
     return (elapsed / totalMs) * 100;
   }
 
+  // Print function: clean print of project table and bars only
+  const handlePrint = () => {
+    const printContent = document.getElementById('progress-tracker-print-area');
+    if (!printContent) return;
+
+    // Clone the content to avoid affecting the live page
+    const clone = printContent.cloneNode(true);
+    
+    // Remove all interactive/action buttons from the clone
+    const deleteButtons = clone.querySelectorAll('[style*="color: #ef4444"], .toolbar-button, [class*="toolbar-button"]');
+    deleteButtons.forEach(btn => btn.remove());
+    
+    // Remove delete project button specifically
+    const deleteProjBtns = clone.querySelectorAll('button');
+    deleteProjBtns.forEach(btn => {
+      if (btn.textContent.includes('Delete Project') || btn.textContent.includes('✕') || 
+          btn.textContent.includes('+ Header') || btn.textContent.includes('+ Task')) {
+        btn.remove();
+      }
+    });
+    
+    // Hide the new project form or button
+    const newProjectControls = clone.querySelectorAll('[class*="toolbar-button"]');
+    newProjectControls.forEach(el => el.remove());
+    
+    // Also remove any drag handle indicators and delete task icons
+    const dragHandles = clone.querySelectorAll('[draggable="true"]');
+    dragHandles.forEach(handle => handle.remove());
+    
+    const trashIcons = clone.querySelectorAll('button');
+    trashIcons.forEach(btn => {
+      if (btn.textContent === '✕' || btn.innerHTML === '✕') btn.remove();
+    });
+    
+    // Remove the entire new-project input/add section
+    const newProjectDiv = clone.querySelector('[style*="display: flex; gap: 6px;"]');
+    if (newProjectDiv) newProjectDiv.remove();
+    
+    // Also remove the "Add Header / Add Task" buttons row
+    const addButtonsRow = clone.querySelector('[style*="display: flex; gap: 8px; padding: 10px 12px;"]');
+    if (addButtonsRow) addButtonsRow.remove();
+    
+    // Create a print window
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>${activeProject?.name || 'Project'} - Progress Tracker</title>
+          <style>
+            * {
+              box-sizing: border-box;
+            }
+            body {
+              font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+              margin: 0;
+              padding: 24px;
+              background: white;
+              color: #1e293b;
+            }
+            .print-container {
+              max-width: 1400px;
+              margin: 0 auto;
+            }
+            h2 {
+              color: #2563eb;
+              margin-top: 0;
+              margin-bottom: 8px;
+            }
+            .stats-row {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 12px;
+              margin-bottom: 20px;
+            }
+            .stat-chip {
+              background: #eef2ff;
+              padding: 6px 14px;
+              border-radius: 24px;
+              font-size: 0.8rem;
+            }
+            .progress-bar-container {
+              background: #e2e8f0;
+              border-radius: 999px;
+              height: 12px;
+              width: 100%;
+              margin: 12px 0;
+            }
+            .progress-fill {
+              background: linear-gradient(90deg, #2563eb, #8b5cf6);
+              border-radius: 999px;
+              height: 100%;
+              width: 0%;
+            }
+            .gantt-table {
+              display: flex;
+              border: 1px solid #cbd5e1;
+              border-radius: 8px;
+              overflow: auto;
+              margin-top: 20px;
+            }
+            .left-panel {
+              flex-shrink: 0;
+              width: 620px;
+              border-right: 2px solid #cbd5e1;
+              background: white;
+            }
+            .right-panel {
+              flex: 1;
+              min-width: 400px;
+              overflow-x: auto;
+            }
+            .header-row, .task-row {
+              display: flex;
+              align-items: center;
+              border-bottom: 1px solid #e2e8f0;
+              height: 40px;
+            }
+            .header-cell, .task-cell {
+              flex-shrink: 0;
+              padding: 0 8px;
+              font-size: 0.75rem;
+              display: flex;
+              align-items: center;
+            }
+            .timeline-header {
+              display: flex;
+              background: #f8fafc;
+              border-bottom: 1px solid #cbd5e1;
+              height: 40px;
+              align-items: center;
+            }
+            .month-cell {
+              width: 80px;
+              text-align: center;
+              font-weight: 600;
+              font-size: 0.7rem;
+              color: #475569;
+              border-right: 1px solid #e2e8f0;
+            }
+            .gantt-row {
+              display: flex;
+              align-items: center;
+              border-bottom: 1px solid #e2e8f0;
+              height: 40px;
+              position: relative;
+            }
+            .gantt-bar-container {
+              flex: 1;
+              position: relative;
+              height: 100%;
+            }
+            .bar {
+              position: absolute;
+              height: 26px;
+              border-radius: 4px;
+              display: flex;
+              align-items: center;
+              padding-left: 8px;
+              font-size: 0.7rem;
+              font-weight: 600;
+              overflow: hidden;
+              white-space: nowrap;
+              box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            }
+            .legend {
+              display: flex;
+              gap: 20px;
+              margin-top: 24px;
+              font-size: 0.75rem;
+            }
+            .legend-color {
+              width: 16px;
+              height: 12px;
+              border-radius: 3px;
+              display: inline-block;
+              margin-right: 6px;
+            }
+            .today-line {
+              position: absolute;
+              top: 0;
+              bottom: 0;
+              width: 2px;
+              background: #ef4444;
+              z-index: 5;
+              pointer-events: none;
+            }
+            .today-label {
+              position: absolute;
+              top: 0;
+              left: 4px;
+              background: #ef4444;
+              color: white;
+              font-size: 0.6rem;
+              font-weight: bold;
+              padding: 2px 4px;
+              border-radius: 4px;
+              white-space: nowrap;
+            }
+            @media print {
+              body {
+                padding: 0;
+              }
+              .no-print {
+                display: none;
+              }
+              .gantt-table {
+                break-inside: avoid;
+                page-break-inside: avoid;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-container">
+            ${clone.outerHTML}
+          </div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
+  };
+
   if (loading) return <div style={{ padding: '40px', color: 'var(--color-text-muted)' }}>Loading...</div>;
 
   return (
-    <section style={{ padding: '24px 24px 24px 0' }}>
+    <section id="progress-tracker-print-area" style={{ padding: '24px 24px 24px 0' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
         <div>
           <h2 style={{ color: 'var(--color-primary)', margin: 0 }}>Progress Tracker</h2>
@@ -165,7 +391,7 @@ export default function ProgressTracker() {
         </div>
       </div>
 
-      {/* Project tabs */}
+      {/* Project tabs and buttons */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
         {projects.map(p => (
           <button key={p.id} type="button"
@@ -184,7 +410,10 @@ export default function ProgressTracker() {
             <button type="button" className="toolbar-button" onClick={() => setShowNewProject(false)}>Cancel</button>
           </div>
         ) : (
-          <button type="button" className="toolbar-button" onClick={() => setShowNewProject(true)}>+ New Project</button>
+          <>
+            <button type="button" className="toolbar-button" onClick={() => setShowNewProject(true)}>+ New Project</button>
+            <button type="button" className="toolbar-button" onClick={handlePrint}>Print</button>
+          </>
         )}
       </div>
 
