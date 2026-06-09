@@ -43,6 +43,8 @@ export default function ProgressTracker() {
   // Drag & drop reordering state
   const [draggedTaskId, setDraggedTaskId] = useState(null);
   const [dragOverTaskId, setDragOverTaskId] = useState(null);
+  // Change 1 – compact mode state
+  const [compactMode, setCompactMode] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -154,231 +156,123 @@ export default function ProgressTracker() {
     return (elapsed / totalMs) * 100;
   }
 
-  // Print function: clean print of project table and bars only
-  const handlePrint = () => {
-    const printContent = document.getElementById('progress-tracker-print-area');
-    if (!printContent) return;
+  // NEW handlePrint: creates a standalone HTML table with proper formatting
+  function handlePrint() {
+    if (!activeProject) {
+      alert('No project selected to print.');
+      return;
+    }
 
-    // Clone the content to avoid affecting the live page
-    const clone = printContent.cloneNode(true);
-    
-    // Remove all interactive/action buttons from the clone
-    const deleteButtons = clone.querySelectorAll('[style*="color: #ef4444"], .toolbar-button, [class*="toolbar-button"]');
-    deleteButtons.forEach(btn => btn.remove());
-    
-    // Remove delete project button specifically
-    const deleteProjBtns = clone.querySelectorAll('button');
-    deleteProjBtns.forEach(btn => {
-      if (btn.textContent.includes('Delete Project') || btn.textContent.includes('✕') || 
-          btn.textContent.includes('+ Header') || btn.textContent.includes('+ Task')) {
-        btn.remove();
-      }
-    });
-    
-    // Hide the new project form or button
-    const newProjectControls = clone.querySelectorAll('[class*="toolbar-button"]');
-    newProjectControls.forEach(el => el.remove());
-    
-    // Also remove any drag handle indicators and delete task icons
-    const dragHandles = clone.querySelectorAll('[draggable="true"]');
-    dragHandles.forEach(handle => handle.remove());
-    
-    const trashIcons = clone.querySelectorAll('button');
-    trashIcons.forEach(btn => {
-      if (btn.textContent === '✕' || btn.innerHTML === '✕') btn.remove();
-    });
-    
-    // Remove the entire new-project input/add section
-    const newProjectDiv = clone.querySelector('[style*="display: flex; gap: 6px;"]');
-    if (newProjectDiv) newProjectDiv.remove();
-    
-    // Also remove the "Add Header / Add Task" buttons row
-    const addButtonsRow = clone.querySelector('[style*="display: flex; gap: 8px; padding: 10px 12px;"]');
-    if (addButtonsRow) addButtonsRow.remove();
-    
-    // Create a print window
     const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>${activeProject?.name || 'Project'} - Progress Tracker</title>
-          <style>
-            * {
-              box-sizing: border-box;
-            }
-            body {
-              font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-              margin: 0;
-              padding: 24px;
-              background: white;
-              color: #1e293b;
-            }
-            .print-container {
-              max-width: 1400px;
-              margin: 0 auto;
-            }
-            h2 {
-              color: #2563eb;
-              margin-top: 0;
-              margin-bottom: 8px;
-            }
-            .stats-row {
-              display: flex;
-              flex-wrap: wrap;
-              gap: 12px;
-              margin-bottom: 20px;
-            }
-            .stat-chip {
-              background: #eef2ff;
-              padding: 6px 14px;
-              border-radius: 24px;
-              font-size: 0.8rem;
-            }
-            .progress-bar-container {
-              background: #e2e8f0;
-              border-radius: 999px;
-              height: 12px;
-              width: 100%;
-              margin: 12px 0;
-            }
-            .progress-fill {
-              background: linear-gradient(90deg, #2563eb, #8b5cf6);
-              border-radius: 999px;
-              height: 100%;
-              width: 0%;
-            }
-            .gantt-table {
-              display: flex;
-              border: 1px solid #cbd5e1;
-              border-radius: 8px;
-              overflow: auto;
-              margin-top: 20px;
-            }
-            .left-panel {
-              flex-shrink: 0;
-              width: 620px;
-              border-right: 2px solid #cbd5e1;
-              background: white;
-            }
-            .right-panel {
-              flex: 1;
-              min-width: 400px;
-              overflow-x: auto;
-            }
-            .header-row, .task-row {
-              display: flex;
-              align-items: center;
-              border-bottom: 1px solid #e2e8f0;
-              height: 40px;
-            }
-            .header-cell, .task-cell {
-              flex-shrink: 0;
-              padding: 0 8px;
-              font-size: 0.75rem;
-              display: flex;
-              align-items: center;
-            }
-            .timeline-header {
-              display: flex;
-              background: #f8fafc;
-              border-bottom: 1px solid #cbd5e1;
-              height: 40px;
-              align-items: center;
-            }
-            .month-cell {
-              width: 80px;
-              text-align: center;
-              font-weight: 600;
-              font-size: 0.7rem;
-              color: #475569;
-              border-right: 1px solid #e2e8f0;
-            }
-            .gantt-row {
-              display: flex;
-              align-items: center;
-              border-bottom: 1px solid #e2e8f0;
-              height: 40px;
-              position: relative;
-            }
-            .gantt-bar-container {
-              flex: 1;
-              position: relative;
-              height: 100%;
-            }
-            .bar {
-              position: absolute;
-              height: 26px;
-              border-radius: 4px;
-              display: flex;
-              align-items: center;
-              padding-left: 8px;
-              font-size: 0.7rem;
-              font-weight: 600;
-              overflow: hidden;
-              white-space: nowrap;
-              box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-            }
-            .legend {
-              display: flex;
-              gap: 20px;
-              margin-top: 24px;
-              font-size: 0.75rem;
-            }
-            .legend-color {
-              width: 16px;
-              height: 12px;
-              border-radius: 3px;
-              display: inline-block;
-              margin-right: 6px;
-            }
-            .today-line {
-              position: absolute;
-              top: 0;
-              bottom: 0;
-              width: 2px;
-              background: #ef4444;
-              z-index: 5;
-              pointer-events: none;
-            }
-            .today-label {
-              position: absolute;
-              top: 0;
-              left: 4px;
-              background: #ef4444;
-              color: white;
-              font-size: 0.6rem;
-              font-weight: bold;
-              padding: 2px 4px;
-              border-radius: 4px;
-              white-space: nowrap;
-            }
-            @media print {
-              body {
-                padding: 0;
-              }
-              .no-print {
-                display: none;
-              }
-              .gantt-table {
-                break-inside: avoid;
-                page-break-inside: avoid;
-              }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="print-container">
-            ${clone.outerHTML}
-          </div>
-        </body>
-      </html>
-    `);
+    const date = new Date().toLocaleString();
+
+    const taskRowsHtml = activeTasks.map((task, idx) => {
+      const dur = calcDuration(task.start_date, task.end_date);
+      const isHeader = task.is_project_header;
+      const colors = STATUS_COLORS[task.status] || STATUS_COLORS['upcoming'];
+      const barStyle = getBarStyle(task);
+
+      const barHtml = barStyle ? `
+        <div style="position:absolute; left:${barStyle.left}; width:${barStyle.width}; height:20px; background:${barStyle.background}; border:${barStyle.border}; border-radius:3px; display:flex; align-items:center; padding-left:4px; font-size:10px; font-weight:600; color:${colors.text}; overflow:hidden; white-space:nowrap;">
+          ${task.name}
+        </div>
+      ` : '';
+
+      return `
+        <tr style="background:${isHeader ? '#ede9fe' : 'white'}; border-bottom:1px solid #e5e7eb;">
+          <td style="padding:6px 8px; font-size:11px; color:#6b7280; text-align:center; width:30px;">${isHeader ? '' : idx + 1}</td>
+          <td style="padding:6px 8px; font-size:${isHeader ? '12px' : '11px'}; font-weight:${isHeader ? '700' : '400'}; width:180px;">${task.name}</td>
+          <td style="padding:6px 8px; font-size:11px; text-align:center; color:#6b7280; width:50px;">${dur.months}</td>
+          <td style="padding:6px 8px; font-size:11px; text-align:center; color:#6b7280; width:50px;">${dur.weeks}</td>
+          <td style="padding:6px 8px; font-size:11px; text-align:center; width:90px;">${task.start_date || '--'}</td>
+          <td style="padding:6px 8px; font-size:11px; text-align:center; width:90px;">${task.end_date || '--'}</td>
+          <td style="padding:6px 8px; font-size:11px; text-align:center; width:100px;">
+            <span style="background:${colors.bg}; color:${colors.text}; padding:2px 8px; border-radius:999px; font-weight:600; font-size:10px;">${colors.label}</span>
+          </td>
+          <td style="padding:6px; position:relative; width:400px; min-width:400px;">
+            <div style="position:relative; height:28px; width:100%;">
+              ${barHtml}
+            </div>
+          </td>
+        <tr>
+      `;
+    }).join('');
+
+    // Changed min-width from 60px to 45px
+    const monthHeadersHtml = timelineRange ? timelineRange.map(month => `
+      <th style="padding:4px; font-size:10px; font-weight:600; color:#6b7280; text-align:center; border-right:1px solid #e5e7eb; min-width:45px;">
+        ${month.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })}
+      </th>
+    `).join('') : '';
+
+    const html = `<!DOCTYPE html><html><head><title>Progress Tracker — ${activeProject.name}</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 20px; color: #111; font-size: 12px; }
+      h1 { font-size: 18px; margin-bottom: 4px; color: #7c3aed; }
+      h2 { font-size: 13px; margin: 0; color: #6b7280; }
+      table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+      th { background: #f9fafb; text-align: left; padding: 6px 8px; font-size: 11px; border: 1px solid #e5e7eb; }
+      td { border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
+      .stats { display: flex; gap: 16px; margin: 12px 0; flex-wrap: wrap; }
+      .stat { background: #ede9fe; padding: 4px 12px; border-radius: 6px; font-size: 11px; }
+      .stat strong { color: #7c3aed; }
+      .progress-bar-bg { background: #e5e7eb; border-radius: 999px; height: 10px; width: 100%; margin-top: 4px; }
+      .progress-bar-fill { background: #7c3aed; border-radius: 999px; height: 10px; }
+      @media print { 
+        body { padding: 10px; } 
+        @page { size: landscape; margin: 10mm; }
+        table { font-size: 9px; }
+        th, td { padding: 3px 4px !important; }
+      }
+    </style></head><body>
+      <h1>📊 ${activeProject.name}</h1>
+      <h2>BenchMind — Progress Tracker · ${date}</h2>
+      
+      <div class="stats">
+        <div class="stat">Total: <strong>${projectStats?.totalWeeks} weeks</strong></div>
+        <div class="stat">Total: <strong>${projectStats?.totalMonths} months</strong></div>
+        <div class="stat">Elapsed: <strong>${projectStats?.elapsedMonths} months</strong></div>
+        <div class="stat">Remaining: <strong>${projectStats?.remainingDays} days</strong></div>
+        <div class="stat">Start: <strong>${formatDate(activeProject.start_date)}</strong></div>
+        <div class="stat">End: <strong>${formatDate(activeProject.end_date)}</strong></div>
+      </div>
+      
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" style="width:${Math.min(100, Math.max(0, Math.round((parseFloat(projectStats?.elapsedMonths) / parseFloat(projectStats?.totalMonths)) * 100)))}%"></div>
+      </div>
+      <p style="font-size:10px; color:#6b7280; margin:4px 0 12px;">${Math.min(100, Math.max(0, Math.round((parseFloat(projectStats?.elapsedMonths) / parseFloat(projectStats?.totalMonths)) * 100)))}% complete</p>
+
+      <!-- Changed table style here -->
+      <table style="width:100%; border-collapse:collapse; margin-top:16px; table-layout:auto;">
+        <thead>
+          <tr style="background:#f9fafb;">
+            <th style="width:30px;">#</th>
+            <th style="width:180px;">TASK</th>
+            <th style="width:50px; text-align:center;">MO</th>
+            <th style="width:50px; text-align:center;">WK</th>
+            <th style="width:90px; text-align:center;">START</th>
+            <th style="width:90px; text-align:center;">END</th>
+            <th style="width:100px; text-align:center;">STATUS</th>
+            <th style="min-width:400px;">
+              <div style="display:flex; position:relative;">
+                ${monthHeadersHtml}
+              </div>
+            </th>
+           </tr>
+        </thead>
+        <tbody>
+          ${taskRowsHtml}
+        </tbody>
+       </table>
+      
+      <p style="margin-top:24px; font-size:10px; color:#9ca3af;">Generated by BenchMind — benchmind-seven.vercel.app</p>
+    </body></html>`;
+
+    printWindow.document.write(html);
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
-    printWindow.close();
-  };
+  }
 
   if (loading) return <div style={{ padding: '40px', color: 'var(--color-text-muted)' }}>Loading...</div>;
 
@@ -412,6 +306,10 @@ export default function ProgressTracker() {
         ) : (
           <>
             <button type="button" className="toolbar-button" onClick={() => setShowNewProject(true)}>+ New Project</button>
+            {/* Change 2 – Compact toggle button */}
+            <button type="button" className="toolbar-button" onClick={() => setCompactMode(v => !v)}>
+              {compactMode ? '⊞ Show Details' : '⊟ Compact'}
+            </button>
             <button type="button" className="toolbar-button" onClick={handlePrint}>Print</button>
           </>
         )}
@@ -485,20 +383,24 @@ export default function ProgressTracker() {
 
           {/* Fixed left + scrollable right Gantt layout */}
           <div style={{ display: 'flex', border: '1px solid var(--color-border)', borderRadius: '8px', overflow: 'hidden' }}>
-            {/* Frozen left panel - width increased to 620px */}
-            <div style={{ flexShrink: 0, width: '620px', borderRight: '2px solid var(--color-border)', zIndex: 1 }}>
+            {/* Frozen left panel – width dynamically set */}
+            <div style={{ flexShrink: 0, width: compactMode ? '260px' : '620px', borderRight: '2px solid var(--color-border)', zIndex: 1 }}>
               {/* Left header */}
               <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', height: '40px', alignItems: 'center' }}>
                 {/* Drag handle column header */}
                 <div style={{ width: '20px', flexShrink: 0, borderRight: '1px solid var(--color-border)', fontSize: '0.7rem', color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>⋮</div>
                 <div style={{ width: '36px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>#</div>
                 <div style={{ flex: 1, borderRight: '1px solid var(--color-border)', padding: '0 12px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center' }}>TASK</div>
-                <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>MO</div>
-                <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>WK</div>
-                <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>START</div>
-                <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>END</div>
-                {/* STATUS column added here */}
-                <div style={{ width: '120px', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>STATUS</div>
+                {/* Change 3 – wrap MO, WK, START, END, STATUS headers */}
+                {!compactMode && (
+                  <>
+                    <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>MO</div>
+                    <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>WK</div>
+                    <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>START</div>
+                    <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>END</div>
+                    <div style={{ width: '120px', padding: '0 4px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>STATUS</div>
+                  </>
+                )}
               </div>
               {/* Left rows */}
               {activeTasks.map((task, idx) => {
@@ -555,25 +457,29 @@ export default function ProgressTracker() {
                       <input type="text" value={task.name} onChange={e => updateTask(task.id, 'name', e.target.value)}
                         style={{ width: '100%', border: 'none', background: 'transparent', fontSize: isHeader ? '0.85rem' : '0.82rem', fontWeight: isHeader ? 700 : 400, color: 'var(--color-text)', outline: 'none' }} />
                     </div>
-                    <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', fontSize: '0.75rem', textAlign: 'center', color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{dur.months}</div>
-                    <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', fontSize: '0.75rem', textAlign: 'center', color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{dur.weeks}</div>
-                    <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center' }}>
-                      <input type="date" value={task.start_date || ''} onChange={e => updateTask(task.id, 'start_date', e.target.value)}
-                        style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.72rem', color: 'var(--color-text)', outline: 'none' }} />
-                    </div>
-                    <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center' }}>
-                      <input type="date" value={task.end_date || ''} onChange={e => updateTask(task.id, 'end_date', e.target.value)}
-                        style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.72rem', color: 'var(--color-text)', outline: 'none' }} />
-                    </div>
-                    {/* STATUS cell added here */}
-                    <div style={{ width: '120px', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <select value={task.status} onChange={e => updateTask(task.id, 'status', e.target.value)}
-                        style={{ width: '100%', border: 'none', background: colors.bg, color: colors.text, fontSize: '0.72rem', fontWeight: 600, borderRadius: '4px', padding: '3px 4px', cursor: 'pointer', outline: 'none' }}>
-                        <option value="upcoming">Upcoming</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="complete">Complete</option>
-                      </select>
-                    </div>
+                    {/* Change 3 – wrap MO, WK, START, END, STATUS cells */}
+                    {!compactMode && (
+                      <>
+                        <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', fontSize: '0.75rem', textAlign: 'center', color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{dur.months}</div>
+                        <div style={{ width: '60px', flexShrink: 0, borderRight: '1px solid var(--color-border)', fontSize: '0.75rem', textAlign: 'center', color: 'var(--color-text-muted)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{dur.weeks}</div>
+                        <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center' }}>
+                          <input type="date" value={task.start_date || ''} onChange={e => updateTask(task.id, 'start_date', e.target.value)}
+                            style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.72rem', color: 'var(--color-text)', outline: 'none' }} />
+                        </div>
+                        <div style={{ width: '100px', flexShrink: 0, borderRight: '1px solid var(--color-border)', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center' }}>
+                          <input type="date" value={task.end_date || ''} onChange={e => updateTask(task.id, 'end_date', e.target.value)}
+                            style={{ width: '100%', border: 'none', background: 'transparent', fontSize: '0.72rem', color: 'var(--color-text)', outline: 'none' }} />
+                        </div>
+                        <div style={{ width: '120px', padding: '0 4px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <select value={task.status} onChange={e => updateTask(task.id, 'status', e.target.value)}
+                            style={{ width: '100%', border: 'none', background: colors.bg, color: colors.text, fontSize: '0.72rem', fontWeight: 600, borderRadius: '4px', padding: '3px 4px', cursor: 'pointer', outline: 'none' }}>
+                            <option value="upcoming">Upcoming</option>
+                            <option value="in-progress">In Progress</option>
+                            <option value="complete">Complete</option>
+                          </select>
+                        </div>
+                      </>
+                    )}
                   </div>
                 );
               })}
@@ -584,9 +490,9 @@ export default function ProgressTracker() {
               </div>
             </div>
 
-            {/* Scrollable right panel - STATUS column removed */}
+            {/* Scrollable right panel */}
             <div style={{ flex: 1, overflowX: 'auto', minWidth: 0 }}>
-              {/* Right header - STATUS header removed */}
+              {/* Right header */}
               <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', height: '40px', alignItems: 'center', minWidth: timelineRange ? `${timelineRange.length * 80}px` : '400px' }}>
                 {timelineRange && timelineRange.map((month, i) => (
                   <div key={i} style={{ width: '80px', flexShrink: 0, borderRight: i < timelineRange.length - 1 ? '1px solid var(--color-border)' : 'none', fontSize: '0.72rem', fontWeight: 600, color: 'var(--color-text-muted)', textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' }}>
@@ -629,7 +535,6 @@ export default function ProgressTracker() {
                   const isHeader = task.is_project_header;
                   return (
                     <div key={task.id} style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', background: isHeader ? 'var(--color-primary-light)' : 'var(--color-bg)', height: '40px', alignItems: 'center', minWidth: timelineRange ? `${timelineRange.length * 80}px` : '400px' }}>
-                      {/* STATUS cell removed */}
                       <div style={{ flex: 1, position: 'relative', height: '100%', display: 'flex', alignItems: 'center' }}>
                         {barStyle && (
                           <div style={{ position: 'absolute', height: '26px', borderRadius: '4px', ...barStyle, display: 'flex', alignItems: 'center', paddingLeft: '8px', fontSize: '0.72rem', fontWeight: 600, color: STATUS_COLORS[task.status]?.text || '#92400e', overflow: 'hidden', whiteSpace: 'nowrap', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
