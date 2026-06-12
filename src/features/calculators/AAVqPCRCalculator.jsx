@@ -1188,12 +1188,26 @@ export default function AAVqPCRCalculator() {
               </label>
             </div>
 
+            {/* Yellow info box (only for Shtrahman protocol) */}
+            {protocol === 'shtrahman' && (
+              <div style={{ padding: '10px 14px', background: '#fef3c7', borderRadius: '8px', fontSize: '0.82rem', color: '#92400e', marginBottom: '12px' }}>
+                ⚠️ <strong>Dilution factor note (Shtrahman):</strong> Enter the dilution from the <strong>post-alkaline series only</strong> — not the cumulative dilution. The 100× from alkaline digestion is already accounted for in the standard curve. D1 = 1e3, D2 = 1e4, D3 = 1e5.
+              </div>
+            )}
+
             <div style={{ overflowX: 'auto', marginBottom: '16px' }}>
               <table className="calc-table" style={{ minWidth: '800px' }}>
                 <thead>
                   <tr>
                     <th>Sample Name</th>
-                    <th>Dilution Factor</th>
+                    <th>
+                      Dilution Factor
+                      <div style={{ fontSize: '0.68rem', fontWeight: 400, color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                        {protocol === 'shtrahman' 
+                          ? 'Post-alkaline series only (D1=1e3, D2=1e4, D3=1e5)' 
+                          : 'Cumulative from stock'}
+                      </div>
+                    </th>
                     <th>Ct 1</th>
                     <th>Ct 2</th>
                     <th>Ct 3</th>
