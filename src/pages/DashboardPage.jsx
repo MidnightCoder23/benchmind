@@ -10,6 +10,7 @@ import ResearchPage from '../features/research/ResearchPage';
 import LabTimers from '../features/timers/LabTimers';
 import VirusStockRegistry from '../features/virusstocks/VirusStockRegistry';
 import ProgressTracker from '../features/progress/ProgressTracker';
+import VectorDesignTracker from '../features/vectordesign/VectorDesignTracker';
 
 export default function DashboardPage({
   timers,
@@ -161,6 +162,8 @@ export default function DashboardPage({
         <CulturesTracker />
       ) : activeSection === 'progress' ? (
         <ProgressTracker />
+      ) : activeSection === 'vector-design' ? (
+        <VectorDesignTracker />
       ) : activeSection === 'research' ? (
         <ResearchPage />
       ) : (

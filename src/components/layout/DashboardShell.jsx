@@ -371,6 +371,13 @@ export default function DashboardShell({ children, activeSection, onSectionChang
         </button>
         <button
           type="button"
+          className={activeSection === 'vector-design' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => onSectionChange('vector-design')}
+        >
+          📐 Vector Design
+        </button>
+        <button
+          type="button"
           className={activeSection === 'research' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
           onClick={() => onSectionChange('research')}
         >
