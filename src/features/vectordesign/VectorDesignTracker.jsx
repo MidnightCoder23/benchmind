@@ -372,7 +372,8 @@ export default function VectorDesignTracker() {
             const hasLimitWarning = Number(design.totalConstructSizeBp) > 4700;
             const serotypeDisplay = design.capsidSerotype === 'Other' ? design.capsidSerotypeOther || 'Other' : design.capsidSerotype;
             const statusStyle = getStatusStyle(design.status);
-            const cloningStyle = getCloningStatusStyle(design.cloningStatus);
+            // cloning badge style now uses a standard outline, not status-based colors
+            const cloningLabel = CLONING_LABELS[design.cloningStatus];
 
             return (
               <article 
@@ -389,7 +390,8 @@ export default function VectorDesignTracker() {
                 <div className="stock-card-header">
                   <div style={{ flex: 1 }}>
                     <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>{design.name}</h3>
-                    <div className="stock-badges" style={{ marginTop: '8px' }}>
+                    <div className="stock-badges" style={{ marginTop: '8px', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      {/* Primary status badge - keeps colored pill style */}
                       <span 
                         className="stock-badge"
                         style={{
@@ -399,22 +401,27 @@ export default function VectorDesignTracker() {
                           fontWeight: 600,
                           fontSize: '0.72rem',
                           padding: '2px 8px',
-                          border: '1px solid'
+                          border: '1px solid',
+                          borderRadius: '12px'
                         }}
                       >
                         {STATUS_LABELS[design.status]}
                       </span>
+                      {/* Secondary cloning status badge - outlined/gray with "Cloning:" prefix */}
                       <span 
                         className="stock-badge"
                         style={{
-                          backgroundColor: cloningStyle.bg,
-                          color: cloningStyle.text,
-                          fontWeight: 600,
-                          fontSize: '0.72rem',
-                          padding: '2px 8px'
+                          backgroundColor: 'transparent',
+                          border: '1px solid #9ca3af',
+                          color: '#4b5563',
+                          fontWeight: 500,
+                          fontSize: '0.7rem',
+                          padding: '2px 6px',
+                          borderRadius: '20px',
+                          lineHeight: 1.2
                         }}
                       >
-                        {CLONING_LABELS[design.cloningStatus]}
+                        Cloning: {cloningLabel}
                       </span>
                     </div>
                   </div>
