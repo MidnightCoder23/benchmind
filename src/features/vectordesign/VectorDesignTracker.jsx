@@ -42,6 +42,8 @@ function formatTiter(value) {
   return num.toExponential(2);
 }
 
+const SELECT_COLUMNS = 'id, user_id, name, status, capsid_serotype, capsid_serotype_other, itr_type, promoter, promoter_other, payload_type, payload_type_other, payload_size_bp, total_construct_size_bp, target_tissue_cell_type, target_tissue_cell_type_other, cloning_status, vector_source, packaging_titer_vg_ml, packaging_yield_notes, functional_validation_notes, notes, created_at, updated_at';
+
 function createVectorDesign(input = {}) {
   return {
     id: input.id || makeId(),
@@ -62,7 +64,6 @@ function createVectorDesign(input = {}) {
     cloningStatus: input.cloning_status || input.cloningStatus || 'designed',
     vectorSource: input.vector_source || input.vectorSource || '',
     packagingTiterVgMl: input.packaging_titer_vg_ml !== undefined && input.packaging_titer_vg_ml !== null ? String(input.packaging_titer_vg_ml) : input.packagingTiterVgMl || '',
-    calculatorHistoryId: input.calculator_history_id || input.calculatorHistoryId || null,
     packagingYieldNotes: input.packaging_yield_notes || input.packagingYieldNotes || '',
     functionalValidationNotes: input.functional_validation_notes || input.functionalValidationNotes || '',
     notes: input.notes || '',
@@ -134,7 +135,7 @@ export default function VectorDesignTracker() {
     try {
       const { data, error } = await supabase
         .from('vector_designs')
-        .select('*')
+        .select(SELECT_COLUMNS)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -234,7 +235,7 @@ export default function VectorDesignTracker() {
           const { data, error } = await supabase
             .from('vector_designs')
             .insert([record])
-            .select()
+            .select(SELECT_COLUMNS)
             .single();
 
           if (error) throw error;

@@ -1,23 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getCalculatorById } from './calculatorCatalog';
+import { getCalculatorById, getCalculatorsByCategory } from './calculatorCatalog';
 
 const categorySections = [
-  {
-    title: 'Cell Culture',
-    ids: ['seeding', 'viability', 'resuspension', 'growth-factors', 'matrigel-dome'],
-  },
-  {
-    title: 'Molecular',
-    ids: ['dilution', 'molarity', 'fold-dilution', 'master-mix', 'tm', 'percent-solution', 'nanodrop', 'gene-expression'],
-  },
-  {
-    title: 'Protein',
-    ids: ['bradford-bca', 'wb-loading'],
-  },
-  {
-    title: 'Viral & Dosing',
-    ids: ['dosing-v2', 'moi', 'aav-qpcr'],
-  },
+  { title: 'Cell Culture', category: 'cell-culture' },
+  { title: 'Molecular', category: 'molecular' },
+  { title: 'Protein', category: 'protein' },
+  { title: 'Organoid', category: 'organoid' },
+  { title: 'Viral & Dosing', category: 'viral-dosing' },
 ];
 
 export default function CalculatorWorkspace({
@@ -83,17 +72,15 @@ export default function CalculatorWorkspace({
       </div>
 
       <div className="calculator-categories">
-        {categorySections.map((section) => (
-          <section key={section.title} className="calculator-category">
-            <h3 className="calculator-category-title">{section.title}</h3>
-            <div className="launcher-grid calculator-category-grid">
-              {section.ids.map((id) => {
-                const calculator = getCalculatorById(id);
-                if (!calculator) {
-                  return null;
-                }
+        {categorySections.map((section) => {
+          const calculators = getCalculatorsByCategory(section.category);
+          if (calculators.length === 0) return null;
 
-                return (
+          return (
+            <section key={section.title} className="calculator-category">
+              <h3 className="calculator-category-title">{section.title}</h3>
+              <div className="launcher-grid calculator-category-grid">
+                {calculators.map((calculator) => (
                   <button
                     key={`${section.title}-${calculator.id}`}
                     type="button"
@@ -109,11 +96,11 @@ export default function CalculatorWorkspace({
                     <span className="launcher-name">{calculator.name}</span>
                     <span className="launcher-description">{calculator.description}</span>
                   </button>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </div>
     </section>
   );
