@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import DashboardShell from '../components/layout/DashboardShell';
 import SplitPanel from '../components/layout/SplitPanel';
 import CalculatorWorkspace from '../features/calculators/CalculatorWorkspace';
@@ -11,6 +11,12 @@ import LabTimers from '../features/timers/LabTimers';
 import VirusStockRegistry from '../features/virusstocks/VirusStockRegistry';
 import ProgressTracker from '../features/progress/ProgressTracker';
 import VectorDesignTracker from '../features/vectordesign/VectorDesignTracker';
+
+// New imports for Save to Drive feature
+import { useAuth } from '../contexts/AuthContext';
+import DriveFolderPicker from '../components/shared/DriveFolderPicker';
+import { createSpreadsheet, writeSheetData } from '../lib/driveService';
+import { supabase } from '../lib/supabase'; // Import Supabase client
 
 export default function DashboardPage({
   timers,
@@ -28,6 +34,36 @@ export default function DashboardPage({
   const [splitWidth, setSplitWidth] = useState(42);
   const [panelHeights, setPanelHeights] = useState({});
 
+  // Save to Drive state
+  const { googleToken } = useAuth();
+  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [selectedExperiment, setSelectedExperiment] = useState(null);
+  const [savingToDrive, setSavingToDrive] = useState(false);
+
+  // Real experiments data from Supabase
+  const [experiments, setExperiments] = useState([]);
+  const [loadingExperiments, setLoadingExperiments] = useState(true);
+
+  // Fetch experiments from Supabase
+  useEffect(() => {
+    const fetchExperiments = async () => {
+      try {
+        setLoadingExperiments(true);
+        const { data, error } = await supabase
+          .from('experiments')
+          .select('*')
+          .order('date', { ascending: false });
+        if (error) throw error;
+        setExperiments(data || []);
+      } catch (error) {
+        console.error('Error fetching experiments:', error);
+      } finally {
+        setLoadingExperiments(false);
+      }
+    };
+    fetchExperiments();
+  }, []);
+
   const updateRecentCalculator = useCallback((id) => {
     if (typeof window === 'undefined') return;
     try {
@@ -35,7 +71,7 @@ export default function DashboardPage({
       const current = raw ? JSON.parse(raw) : [];
       const filtered = Array.isArray(current) ? current.filter((item) => item !== id) : [];
       window.localStorage.setItem('benchmind_recent', JSON.stringify([id, ...filtered].slice(0, 3)));
-    } catch {}
+    } catch { }
   }, []);
 
   const launchCalculator = useCallback((id) => {
@@ -47,6 +83,43 @@ export default function DashboardPage({
   const consumeRequestedCalculator = useCallback(() => {
     setRequestedCalculatorId(null);
   }, []);
+
+  // Save to Drive handler
+  const handleSaveToDrive = async (folder) => {
+    if (!selectedExperiment) return;
+    setSavingToDrive(true);
+    try {
+      // Create new spreadsheet in selected folder
+      const spreadsheet = await createSpreadsheet(
+        googleToken,
+        selectedExperiment.name,
+        folder.id
+      );
+      // Write experiment data to the spreadsheet
+      await writeSheetData(
+        googleToken,
+        spreadsheet.spreadsheetId,
+        [
+          ['Field', 'Value'],
+          ['Experiment Name', selectedExperiment.name],
+          ['Date', selectedExperiment.date],
+          ['Status', selectedExperiment.status],
+          ['Type', selectedExperiment.type],
+          ['Hypothesis', selectedExperiment.hypothesis],
+          ['Notes', selectedExperiment.notes],
+        ]
+      );
+      // Brief success message
+      alert('Saved to Drive! 🎉');
+      setFolderPickerOpen(false);
+      setSelectedExperiment(null);
+    } catch (error) {
+      console.error('Failed to save to Drive:', error);
+      alert('Error saving to Drive. Please try again.');
+    } finally {
+      setSavingToDrive(false);
+    }
+  };
 
   function addSplitPanel() {
     if (splitPanels.length >= 3) return;
@@ -129,6 +202,81 @@ export default function DashboardPage({
     window.addEventListener('mouseup', onMouseUp);
   }
 
+  // Helper function to render experiments section (only in Home view)
+  const renderExperimentsSection = () => {
+    if (activeSection !== 'home') return null;
+    if (loadingExperiments) {
+      return (
+        <div className="mt-8 px-6 pb-8">
+          <h2 className="text-xl font-bold text-gray-800 mb-4">🧪 Your Experiments</h2>
+          <div className="flex justify-center items-center py-12">
+            <div className="text-gray-500">Loading experiments...</div>
+          </div>
+        </div>
+      );
+    }
+    if (experiments.length === 0) {
+      return (
+        <div className="mt-8 px-6 pb-8">
+          <h2 className="text-xl font-bold text-gray-800 mb-4">🧪 Your Experiments</h2>
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-8 text-center">
+            <p className="text-gray-500">No experiments found. Create your first experiment to get started.</p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="mt-8 px-6 pb-8">
+        <h2 className="text-xl font-bold text-gray-800 mb-4">🧪 Your Experiments</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {experiments.map((exp) => (
+            <div key={exp.id} className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition">
+              <div className="p-4 border-b border-gray-100 bg-gray-50">
+                <h3 className="font-semibold text-gray-800 text-lg">{exp.name}</h3>
+                <p className="text-xs text-gray-500 mt-1">{exp.date} · {exp.type}</p>
+              </div>
+              <div className="p-4 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium text-gray-600">Status:</span>
+                  <span className={`text-xs px-2 py-1 rounded-full ${exp.status === 'Completed' ? 'bg-green-100 text-green-800' : exp.status === 'In Progress' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}`}>
+                    {exp.status}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 font-medium">Hypothesis:</p>
+                  <p className="text-sm text-gray-700 mt-0.5 line-clamp-2">{exp.hypothesis}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 font-medium">Notes:</p>
+                  <p className="text-sm text-gray-700 mt-0.5 line-clamp-2">{exp.notes}</p>
+                </div>
+              </div>
+              <div className="px-4 pb-4 pt-1">
+                {googleToken && (
+                  <button
+                    onClick={() => {
+                      setSelectedExperiment(exp);
+                      setFolderPickerOpen(true);
+                    }}
+                    disabled={savingToDrive}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md transition disabled:opacity-50"
+                  >
+                    📊 Save to Drive
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        {!googleToken && (
+          <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
+            🔐 Connect Google Drive to enable "Save to Drive" for experiments.
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const mainContent = (
     <DashboardShell
       activeSection={activeSection}
@@ -137,7 +285,10 @@ export default function DashboardPage({
       isSplitOpen={isSplitOpen}
     >
       {activeSection === 'home' ? (
-        <HomePage onLaunchCalculator={launchCalculator} />
+        <>
+          <HomePage onLaunchCalculator={launchCalculator} />
+          {renderExperimentsSection()}
+        </>
       ) : activeSection === 'calculators' ? (
         <CalculatorWorkspace
           initialCalculatorId={requestedCalculatorId}
@@ -172,20 +323,18 @@ export default function DashboardPage({
     </DashboardShell>
   );
 
-  if (!isSplitOpen) return mainContent;
-
-  return (
+  const splitViewContent = (
     <div style={{ display: 'flex', width: '100%', height: '100vh', overflow: 'hidden', alignItems: 'stretch' }}>
       <div style={{ flex: `0 0 ${100 - splitWidth}%`, minWidth: 0, overflow: 'auto', height: '100%' }}>
         {mainContent}
       </div>
 
       <div
-  onMouseDown={startResize}
-  style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0, alignSelf: 'stretch' }}
-  onMouseEnter={e => e.currentTarget.style.background = 'var(--color-primary)'}
-  onMouseLeave={e => e.currentTarget.style.background = 'var(--color-border)'}
-/>
+        onMouseDown={startResize}
+        style={{ width: '5px', cursor: 'col-resize', background: 'var(--color-border)', flexShrink: 0, alignSelf: 'stretch' }}
+        onMouseEnter={e => e.currentTarget.style.background = 'var(--color-primary)'}
+        onMouseLeave={e => e.currentTarget.style.background = 'var(--color-border)'}
+      />
 
       <div style={{ flex: `0 0 ${splitWidth}%`, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: '100vh' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', flexShrink: 0 }}>
@@ -231,5 +380,19 @@ export default function DashboardPage({
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {!isSplitOpen ? mainContent : splitViewContent}
+      <DriveFolderPicker
+        isOpen={folderPickerOpen}
+        onClose={() => {
+          setFolderPickerOpen(false);
+          setSelectedExperiment(null);
+        }}
+        onSelect={handleSaveToDrive}
+      />
+    </>
   );
 }

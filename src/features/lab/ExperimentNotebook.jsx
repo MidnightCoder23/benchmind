@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import DriveFolderPicker from '../../components/shared/DriveFolderPicker';
+import { createSpreadsheet, writeSheetData } from '../../lib/driveService';
 
 const STORAGE_KEY = 'benchmind_experiments';
 
@@ -1697,6 +1700,11 @@ export default function ExperimentNotebook() {
   const [search, setSearch] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
   const [modalState, setModalState] = useState(null);
+  const { googleToken } = useAuth();
+  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [selectedExperiment, setSelectedExperiment] = useState(null);
+  const [savingToDrive, setSavingToDrive] = useState(false);
+  const [driveMessage, setDriveMessage] = useState('');
   const cultureOptions = useMemo(() => loadCultureOptions(), [experiments.length]);
   const culturePassages = useMemo(() => loadCulturePassages(), [experiments.length]);
   const stockOptions = useMemo(() => loadStockOptions(), [experiments.length]);
@@ -1737,6 +1745,34 @@ export default function ExperimentNotebook() {
       );
     });
   }, [projectFilter, search, sortedExperiments]);
+
+  const handleSaveToDrive = async (folder) => {
+    if (!selectedExperiment || !googleToken) return;
+    setSavingToDrive(true);
+    setFolderPickerOpen(false);
+    try {
+      const { spreadsheetId } = await createSpreadsheet(googleToken, selectedExperiment.title || selectedExperiment.name, folder.id);
+      await writeSheetData(googleToken, spreadsheetId, 'Experiment',
+        ['Field', 'Value'],
+        [
+          ['Experiment Name', selectedExperiment.title || selectedExperiment.name || ''],
+          ['Date', selectedExperiment.date || selectedExperiment.created_at || ''],
+          ['Status', selectedExperiment.status || ''],
+          ['Type', selectedExperiment.type || selectedExperiment.experimentType || ''],
+          ['Experiment Design', selectedExperiment.experimentDesign || ''],
+          ['Math Notes', selectedExperiment.mathNotes || ''],
+          ['Observations', selectedExperiment.observations || ''],
+          ['Summary', selectedExperiment.summary || ''],
+        ]
+      );
+      setDriveMessage('✅ Saved to Drive!');
+      setTimeout(() => setDriveMessage(''), 3000);
+    } catch (err) {
+      setDriveMessage('❌ Error saving to Drive');
+      setTimeout(() => setDriveMessage(''), 3000);
+    }
+    setSavingToDrive(false);
+  };
 
   function handleSave(form) {
     const plateLayout = normalizePlateLayout(form.plateLayout, form.experimentDesign);
@@ -1918,6 +1954,16 @@ export default function ExperimentNotebook() {
                   <span className="summary-label">Summary</span>
                   <p>{experiment.summary || 'No summary yet.'}</p>
                 </div>
+
+                {googleToken && (
+                  <button
+                    onClick={() => { setSelectedExperiment(experiment); setFolderPickerOpen(true); }}
+                    disabled={savingToDrive}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md transition disabled:opacity-50 mt-2"
+                  >
+                    📊 Save to Drive
+                  </button>
+                )}
               </div>
             </details>
           ))}
@@ -1953,6 +1999,15 @@ export default function ExperimentNotebook() {
           experiments={experiments}
         />
       ) : null}
+
+      {driveMessage && <div className="fixed bottom-4 right-4 bg-gray-800 text-white px-4 py-2 rounded-lg shadow-lg z-50">{driveMessage}</div>}
+      <DriveFolderPicker
+        isOpen={folderPickerOpen}
+        onClose={() => setFolderPickerOpen(false)}
+        onSelect={handleSaveToDrive}
+        accessToken={googleToken}
+        title="Choose folder for experiment"
+      />
     </section>
   );
 }
