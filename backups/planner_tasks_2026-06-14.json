@@ -1,0 +1,154 @@
+[
+  {
+    "id": "fb8c6cf1-b504-4624-bf07-5288a54c4284",
+    "user_id": null,
+    "task_date": "2026-06-04",
+    "text": "AAVqpcr titring calc and other app improvements",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "f55a33de-8f55-40dc-9a30-25ca98974e55",
+    "user_id": null,
+    "task_date": "2026-06-04",
+    "text": "Slack Daniel back",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "3c6ecae2-be14-459c-a33c-c34be7658457",
+    "user_id": null,
+    "task_date": "2026-06-04",
+    "text": "Email Kyle",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "7958ceee-b188-47ba-8244-2719419a8247",
+    "user_id": null,
+    "task_date": "2026-06-01",
+    "text": "fix the y axis of figure",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "42b98445-8d9d-430a-b1cc-66d2f8d3c68b",
+    "user_id": null,
+    "task_date": "2026-06-01",
+    "text": "Sign revision author changes",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "36be190e-3491-4cdf-9798-36422f4a0663",
+    "user_id": null,
+    "task_date": "2026-06-02",
+    "text": "Slack Daniel for clv. caspase 3 images",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "2d7a858a-c47d-4222-b339-7287f0b4c760",
+    "user_id": null,
+    "task_date": "2026-06-06",
+    "text": "Go through cleaved Caspase 3 images for quantification (last saline well)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "46219514-f6aa-42e8-bab0-b2b8f0981311",
+    "user_id": null,
+    "task_date": "2026-06-05",
+    "text": "Go through cleaved Caspase 3 images for quantification (2 Saline)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "35aa088e-1807-4aa9-8d4f-5961f877e441",
+    "user_id": null,
+    "task_date": "2026-06-02",
+    "text": "1-2 pm Neurogenesis June Meeting w/ Matt, Daniel, Sean, Sasha",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "26895968-6857-4acf-a987-b295d8e3d391",
+    "user_id": null,
+    "task_date": "2026-06-07",
+    "text": "Go through cleaved Caspase 3 images for quantification (1 well AAV)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "f370b9fb-62b6-416e-8d40-0a967c84f0b4",
+    "user_id": null,
+    "task_date": "2026-06-07",
+    "text": "Work on app",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "e8b91e94-3293-4c04-8e0b-453deb236b31",
+    "user_id": null,
+    "task_date": "2026-06-08",
+    "text": "Go through cleaved Caspase 3 images for quantification (2 well AAV)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "5e703321-ecb5-485a-b855-d50d599291fc",
+    "user_id": null,
+    "task_date": "2026-06-10",
+    "text": "Make the %/well calculations",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "b343e50d-575e-4fcb-812e-3e3c1114a454",
+    "user_id": null,
+    "task_date": "2026-06-10",
+    "text": "Finish prism data layout",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "5718519a-5786-4c60-8eae-30b4f63bf25b",
+    "user_id": null,
+    "task_date": "2026-06-11",
+    "text": "11:30-12 pm meeting w/ Kyle RE PhD",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "b7882c14-36c3-46fa-8d17-c566fdc272f1",
+    "user_id": null,
+    "task_date": "2026-06-10",
+    "text": "Kyle meeting prep",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "3c6c4fb8-c365-4252-b1de-41dbca0899f8",
+    "user_id": null,
+    "task_date": "2026-06-11",
+    "text": "Slack Daniel w/ final prism figure for confirmation",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "f43a909c-a58d-4f47-874d-e93951313600",
+    "user_id": null,
+    "task_date": "2026-06-15",
+    "text": "Email Kyle rotation dates + R01",
+    "category": "Admin",
+    "completed": false
+  },
+  {
+    "id": "b13c5ea2-098b-45cc-98e9-37bb866ad2d7",
+    "user_id": null,
+    "task_date": "2026-06-12",
+    "text": "Work on app",
+    "category": "Admin",
+    "completed": true
+  }
+]
