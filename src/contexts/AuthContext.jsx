@@ -1,6 +1,13 @@
 // src/contexts/AuthContext.jsx
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import {
+    initGoogleAuth,
+    signInWithGoogle,
+    signOutGoogle,
+    getGoogleToken,
+    setGoogleToken,
+} from '../lib/googleAuth';
 
 const AuthContext = createContext({});
 
@@ -16,6 +23,7 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [session, setSession] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [googleToken, setGoogleTokenState] = useState(getGoogleToken());
 
     useEffect(() => {
         // Check for existing session on mount
@@ -24,6 +32,9 @@ export const AuthProvider = ({ children }) => {
             setSession(initialSession);
             setUser(initialSession?.user ?? null);
             setLoading(false);
+
+            // Initialize Google auth after session is loaded
+            await initGoogleAuth();
         };
 
         getInitialSession();
@@ -49,11 +60,37 @@ export const AuthProvider = ({ children }) => {
         setSession(null);
     };
 
+    const connectGoogle = async () => {
+        try {
+            const token = await signInWithGoogle();
+            if (token) {
+                setGoogleToken(token);
+                setGoogleTokenState(token);
+            }
+        } catch (error) {
+            console.error('Error connecting Google account:', error);
+        }
+    };
+
+    const disconnectGoogle = async () => {
+        try {
+            await signOutGoogle();
+            // Clear localStorage key as specified
+            localStorage.removeItem('google_access_token');
+            setGoogleTokenState(null);
+        } catch (error) {
+            console.error('Error disconnecting Google account:', error);
+        }
+    };
+
     const value = {
         user,
         session,
         loading,
         signOut,
+        googleToken,
+        connectGoogle,
+        disconnectGoogle,
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
