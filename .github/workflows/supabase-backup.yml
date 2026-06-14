@@ -21,7 +21,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node .github/scripts/backup.js
+        run: node .github/scripts/backup.cjs
 
       - name: Commit and push backups
         run: |
