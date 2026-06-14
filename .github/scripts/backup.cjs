@@ -18,7 +18,9 @@ async function fetchTable(table) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*`, {
     headers: {
       apikey: SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${SERVICE_ROLE_KEY}`
+      Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
     }
   });
   if (!res.ok) throw new Error(`Failed to fetch ${table}: ${res.status} ${res.statusText}`);
