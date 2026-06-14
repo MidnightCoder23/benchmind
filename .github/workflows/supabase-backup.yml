@@ -1,0 +1,32 @@
+name: Supabase Backup
+
+on:
+  schedule:
+    - cron: '0 2 * * 0'  # Every Sunday at 2am UTC
+  workflow_dispatch:       # Also allows manual trigger from GitHub Actions UI
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run backup script
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node .github/scripts/backup.js
+
+      - name: Commit and push backups
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add backups/
+          git diff --cached --quiet || git commit -m "Automated Supabase backup $(date -u +%Y-%m-%d)"
+          git push
