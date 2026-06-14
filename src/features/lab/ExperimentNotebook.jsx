@@ -1709,6 +1709,9 @@ export default function ExperimentNotebook() {
   const culturePassages = useMemo(() => loadCulturePassages(), [experiments.length]);
   const stockOptions = useMemo(() => loadStockOptions(), [experiments.length]);
 
+  // Define localStorage key for Drive sheet mapping
+  const DRIVE_SHEETS_KEY = 'benchmind_drive_sheets';
+
   useEffect(() => {
     saveExperiments(experiments);
   }, [experiments]);
@@ -1751,20 +1754,34 @@ export default function ExperimentNotebook() {
     setSavingToDrive(true);
     setFolderPickerOpen(false);
     try {
-      const { spreadsheetId } = await createSpreadsheet(googleToken, selectedExperiment.title || selectedExperiment.name, folder.id);
-      await writeSheetData(googleToken, spreadsheetId, 'Experiment',
-        ['Field', 'Value'],
-        [
-          ['Experiment Name', selectedExperiment.title || selectedExperiment.name || ''],
-          ['Date', selectedExperiment.date || selectedExperiment.created_at || ''],
-          ['Status', selectedExperiment.status || ''],
-          ['Type', selectedExperiment.type || selectedExperiment.experimentType || ''],
-          ['Experiment Design', selectedExperiment.experimentDesign || ''],
-          ['Math Notes', selectedExperiment.mathNotes || ''],
-          ['Observations', selectedExperiment.observations || ''],
-          ['Summary', selectedExperiment.summary || ''],
-        ]
-      );
+      const sheetMap = JSON.parse(localStorage.getItem(DRIVE_SHEETS_KEY) || '{}');
+      const existingSheetId = sheetMap[selectedExperiment.id];
+
+      const plateLayout = selectedExperiment.plateLayout
+        ? normalizePlateLayout(selectedExperiment.plateLayout, selectedExperiment.experimentDesign)
+        : createDefaultPlateLayout();
+      const designText = exportPlateMatrix(plateLayout);
+
+      const rows = [
+        ['Experiment Name', selectedExperiment.title || selectedExperiment.name || ''],
+        ['Date', selectedExperiment.date || selectedExperiment.created_at || ''],
+        ['Status', selectedExperiment.status || ''],
+        ['Experiment Design', designText],
+        ['Math Notes', selectedExperiment.mathNotes || ''],
+        ['Observations', selectedExperiment.observations || ''],
+        ['Summary', selectedExperiment.summary || ''],
+      ];
+
+      let spreadsheetId = existingSheetId;
+
+      if (!existingSheetId) {
+        const result = await createSpreadsheet(googleToken, selectedExperiment.title || selectedExperiment.name, folder.id);
+        spreadsheetId = result.spreadsheetId;
+        sheetMap[selectedExperiment.id] = spreadsheetId;
+        localStorage.setItem(DRIVE_SHEETS_KEY, JSON.stringify(sheetMap));
+      }
+
+      await writeSheetData(googleToken, spreadsheetId, 'Experiment', ['Field', 'Value'], rows);
       setDriveMessage('✅ Saved to Drive!');
       setTimeout(() => setDriveMessage(''), 3000);
     } catch (err) {
@@ -1955,15 +1972,31 @@ export default function ExperimentNotebook() {
                   <p>{experiment.summary || 'No summary yet.'}</p>
                 </div>
 
-                {googleToken && (
-                  <button
-                    onClick={() => { setSelectedExperiment(experiment); setFolderPickerOpen(true); }}
-                    disabled={savingToDrive}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md transition disabled:opacity-50 mt-2"
-                  >
-                    📊 Save to Drive
-                  </button>
-                )}
+                {googleToken && (() => {
+                  const sheetMap = JSON.parse(localStorage.getItem('benchmind_drive_sheets') || '{}');
+                  const linkedId = sheetMap[experiment.id];
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                      <button
+                        onClick={() => { setSelectedExperiment(experiment); setFolderPickerOpen(true); }}
+                        disabled={savingToDrive}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md transition disabled:opacity-50"
+                      >
+                        📊 {linkedId ? 'Update in Drive' : 'Save to Drive'}
+                      </button>
+                      {linkedId && (
+                        <a
+                          href={`https://docs.google.com/spreadsheets/d/${linkedId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontSize: '0.8rem', color: 'var(--color-primary)' }}
+                        >
+                          📄 Open Sheet
+                        </a>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </details>
           ))}
