@@ -144,9 +144,17 @@
     "completed": false
   },
   {
-    "id": "b13c5ea2-098b-45cc-98e9-37bb866ad2d7",
+    "id": "97b75bbf-9bb4-4871-8242-f9e9ff979f91",
     "user_id": null,
     "task_date": "2026-06-12",
+    "text": "Email Alyssa rotation dates",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "b13c5ea2-098b-45cc-98e9-37bb866ad2d7",
+    "user_id": null,
+    "task_date": "2026-06-13",
     "text": "Work on app",
     "category": "Admin",
     "completed": true
