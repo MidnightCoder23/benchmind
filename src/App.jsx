@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import DashboardPage from './pages/DashboardPage';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import LoginPage from './pages/LoginPage';
 
 const presetTimers = [
   { id: 'trypsin', name: 'Trypsin', minutes: 3 },
@@ -57,7 +59,8 @@ function tickTimer(timer) {
   };
 }
 
-export default function App() {
+function TimerApp() {
+  const { user, loading, signOut } = useAuth();
   const [timers, setTimers] = useState(() => createPresetTimers());
   const [customName, setCustomName] = useState('Custom');
   const [customMinutes, setCustomMinutes] = useState('10');
@@ -145,12 +148,12 @@ export default function App() {
       current.map((timer) =>
         timer.id === id
           ? {
-              ...timer,
-              running: timer.done && timer.remainingSeconds === 0 ? true : !timer.running,
-              done: timer.done && timer.remainingSeconds === 0 ? false : timer.done,
-              remainingSeconds: timer.done && timer.remainingSeconds === 0 ? timer.totalSeconds : timer.remainingSeconds,
-              notified: timer.done && timer.remainingSeconds === 0 ? false : timer.notified,
-            }
+            ...timer,
+            running: timer.done && timer.remainingSeconds === 0 ? true : !timer.running,
+            done: timer.done && timer.remainingSeconds === 0 ? false : timer.done,
+            remainingSeconds: timer.done && timer.remainingSeconds === 0 ? timer.totalSeconds : timer.remainingSeconds,
+            notified: timer.done && timer.remainingSeconds === 0 ? false : timer.notified,
+          }
           : timer,
       ),
     );
@@ -200,8 +203,26 @@ export default function App() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-gray-500">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
   return (
-    <>
+    <div className="relative">
+      <button
+        onClick={signOut}
+        className="absolute top-4 right-4 text-gray-400 text-sm hover:text-gray-600 focus:outline-none"
+      >
+        Sign out
+      </button>
       <DashboardPage
         timers={timers}
         customTimer={customTimer}
@@ -211,6 +232,14 @@ export default function App() {
         onReset={resetTimer}
         onUpdateCustom={updateCustomTimer}
       />
-    </>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <TimerApp />
+    </AuthProvider>
   );
 }
