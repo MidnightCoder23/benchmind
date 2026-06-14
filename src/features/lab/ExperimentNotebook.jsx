@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import DriveFolderPicker from '../../components/shared/DriveFolderPicker';
-import { createSpreadsheet, writeSheetData } from '../../lib/driveService';
+import { createSpreadsheet, writeSheetData, addSheetAndWrite } from '../../lib/driveService';
 
 const STORAGE_KEY = 'benchmind_experiments';
 
@@ -1760,13 +1760,11 @@ export default function ExperimentNotebook() {
       const plateLayout = selectedExperiment.plateLayout
         ? normalizePlateLayout(selectedExperiment.plateLayout, selectedExperiment.experimentDesign)
         : createDefaultPlateLayout();
-      const designText = exportPlateMatrix(plateLayout);
 
-      const rows = [
-        ['Experiment Name', selectedExperiment.title || selectedExperiment.name || ''],
-        ['Date', selectedExperiment.date || selectedExperiment.created_at || ''],
+      const metaRows = [
+        ['Experiment Name', selectedExperiment.title || ''],
+        ['Date', selectedExperiment.date || ''],
         ['Status', selectedExperiment.status || ''],
-        ['Experiment Design', designText],
         ['Math Notes', selectedExperiment.mathNotes || ''],
         ['Observations', selectedExperiment.observations || ''],
         ['Summary', selectedExperiment.summary || ''],
@@ -1781,7 +1779,28 @@ export default function ExperimentNotebook() {
         localStorage.setItem(DRIVE_SHEETS_KEY, JSON.stringify(sheetMap));
       }
 
-      await writeSheetData(googleToken, spreadsheetId, 'Experiment', ['Field', 'Value'], rows);
+      await writeSheetData(googleToken, spreadsheetId, 'Experiment', ['Field', 'Value'], metaRows);
+
+      // Build plate grid as 2D array for a separate sheet
+      if (plateLayout.format !== 'None') {
+        const spec = plateFormats[plateLayout.format];
+        if (spec && !spec.custom) {
+          const plateGrid = [['', ...spec.colLabels]];
+          for (let r = 0; r < spec.rows; r++) {
+            const row = [spec.rowLabels[r] ?? String(r + 1)];
+            for (let c = 0; c < spec.cols; c++) {
+              const cellKey = getPlateCellKey(plateLayout.format, r, c);
+              const entries = plateLayout.cells?.[cellKey]?.entries ?? [];
+              row.push(entries.map(e => e.condition).filter(Boolean).join(', '));
+            }
+            plateGrid.push(row);
+          }
+          await addSheetAndWrite(googleToken, spreadsheetId, 'Plate Map', plateGrid);
+        }
+      } else if (plateLayout.customText) {
+        await addSheetAndWrite(googleToken, spreadsheetId, 'Plate Map', [[plateLayout.customText]]);
+      }
+
       setDriveMessage('✅ Saved to Drive!');
       setTimeout(() => setDriveMessage(''), 3000);
     } catch (err) {

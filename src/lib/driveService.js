@@ -172,3 +172,38 @@ export async function writeSheetData(accessToken, spreadsheetId, sheetName, head
 
     return writeResponse.json();
 }
+
+export async function addSheetAndWrite(accessToken, spreadsheetId, sheetTitle, values) {
+    // Step 1: Add a new sheet tab
+    const batchUpdateUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`;
+    const addResponse = await fetch(batchUpdateUrl, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            requests: [{ addSheet: { properties: { title: sheetTitle } } }],
+        }),
+    });
+    if (!addResponse.ok) {
+        const errorData = await addResponse.json().catch(() => ({}));
+        throw new Error(`Failed to add sheet: ${errorData.error?.message || addResponse.statusText}`);
+    }
+
+    // Step 2: Write values to the new sheet
+    const writeUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(sheetTitle + '!A1')}?valueInputOption=RAW`;
+    const writeResponse = await fetch(writeUrl, {
+        method: 'PUT',
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values }),
+    });
+    if (!writeResponse.ok) {
+        const errorData = await writeResponse.json().catch(() => ({}));
+        throw new Error(`Failed to write to sheet: ${errorData.error?.message || writeResponse.statusText}`);
+    }
+    return writeResponse.json();
+}
