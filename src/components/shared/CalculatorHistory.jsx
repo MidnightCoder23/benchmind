@@ -128,7 +128,6 @@ function getDefaultLabel(calculatorName) {
 function normalizeRuns(nextRuns) {
   const named = nextRuns.filter((run) => run?.isNamed);
   const autos = nextRuns.filter((run) => !run?.isNamed).slice(0, 3);
-  console.log('autos after slice:', autos);
   return [...named, ...autos];
 }
 
@@ -200,7 +199,9 @@ const CalculatorHistory = forwardRef(function CalculatorHistory(
   );
 
   useEffect(() => {
-    setRuns(loadHistory(storageKey));
+    const loaded = loadHistory(storageKey);
+    setRuns(loaded);
+    runsRef.current = loaded;
   }, [storageKey]);
 
   useEffect(() => {
@@ -245,7 +246,7 @@ const CalculatorHistory = forwardRef(function CalculatorHistory(
       isNamed: false,
     };
 
-    const current = runsRef.current;
+    const current = loadHistory(storageKey);
     const named = current.filter((run) => run.isNamed);
     const autos = current.filter((run) => !run.isNamed);
     const nextAutos = [nextRun, ...autos].slice(0, 3);
