@@ -34,94 +34,112 @@ export default function LoginPage() {
           50% { box-shadow: 0 0 0 12px rgba(124,58,237,0); }
         }
 
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         .bm-root {
           position: fixed;
           inset: 0;
           overflow: hidden;
+          display: flex;
         }
 
+        /* Full bleed background image behind everything */
         .bm-bg {
           position: absolute;
-          inset: -2%;
-          width: 104%;
-          height: 104%;
+          inset: 0;
+          width: 100%;
+          height: 100%;
           background-size: cover;
           background-position: center;
-          transform: translateZ(0) scale(1.0);
+          transform: translateZ(0);
           will-change: transform;
-          image-rendering: -webkit-optimize-contrast;
-          filter: none;
         }
 
-        .bm-overlay {
-          position: absolute;
-          inset: 0;
-          background: rgba(220, 215, 255, 0.08);
-        }
-
-        .bm-card {
-          background: rgba(255, 255, 255, 0.28);
-          backdrop-filter: blur(32px) saturate(200%) brightness(1.05);
-          -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.05);
-          border: 1px solid rgba(255, 255, 255, 0.6);
-          border-radius: 26px;
-          box-shadow:
-            0 8px 48px rgba(100, 80, 200, 0.16),
-            0 2px 8px rgba(100, 80, 200, 0.08),
-            inset 0 1px 0 rgba(255,255,255,0.7);
+        /* Left panel — liquid glass */
+        .bm-panel {
           position: relative;
-          width: 360px;
-          padding: 36px 36px 28px;
+          z-index: 10;
+          width: 32%;
+          min-width: 340px;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 48px 36px;
+          background: rgba(255, 255, 255, 0.04);
+          backdrop-filter: blur(4px) saturate(110%);
+          -webkit-backdrop-filter: blur(4px) saturate(110%);
+          border-right: 1px solid rgba(255, 255, 255, 0.2);
         }
 
-        .bm-card::after {
+        .bm-panel::before {
           content: '';
           position: absolute;
           inset: 0;
-          border-radius: 26px;
-          padding: 1px;
-          background: linear-gradient(135deg,
-            rgba(255,255,255,0.95) 0%,
-            rgba(180,160,255,0.5) 45%,
-            rgba(100,200,230,0.4) 100%
+          background: linear-gradient(
+            160deg,
+            rgba(255,255,255,0.18) 0%,
+            rgba(200,185,255,0.06) 40%,
+            rgba(150,210,255,0.04) 70%,
+            rgba(255,255,255,0.1) 100%
           );
-          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-          -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-          mask-composite: exclude;
-          -webkit-mask-composite: destination-out;
           pointer-events: none;
+        }
+
+        .bm-panel::after {
+          content: '';
+          position: absolute;
+          top: 0; right: 0;
+          width: 1px;
+          height: 100%;
+          background: linear-gradient(
+            180deg,
+            rgba(255,255,255,0.0) 0%,
+            rgba(220,200,255,0.6) 30%,
+            rgba(180,230,255,0.5) 55%,
+            rgba(220,200,255,0.6) 75%,
+            rgba(255,255,255,0.0) 100%
+          );
         }
 
         .bm-inp {
           width: 100%;
-          background: rgba(255, 255, 255, 0.6);
-          border: 1px solid rgba(160, 140, 220, 0.3);
+          background: rgba(255, 255, 255, 0.12);
+          border: 1px solid rgba(255, 255, 255, 0.4);
           border-radius: 10px;
-          padding: 10px 14px;
+          padding: 11px 14px;
           font-size: 13px;
           font-family: 'Hanken Grotesk', sans-serif;
           color: #1e1b4b;
           outline: none;
           transition: border-color 0.2s, box-shadow 0.2s;
-          box-sizing: border-box;
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
         }
         .bm-inp:focus {
-          border-color: rgba(124, 58, 237, 0.5);
-          box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+          border-color: rgba(180, 150, 255, 0.6);
+          box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.06);
+          background: rgba(255, 255, 255, 0.25);
         }
-        .bm-inp::placeholder { color: rgba(100, 80, 160, 0.4); }
+        .bm-inp::placeholder { color: rgba(80, 60, 130, 0.45); }
 
         .bm-btn {
           width: 100%;
-          padding: 11px;
-          background: linear-gradient(135deg, #7c3aed, #5b8af0);
-          border: none;
+          padding: 12px;
+          background: rgba(124, 58, 237, 0.55);
+          backdrop-filter: blur(12px) saturate(180%);
+          -webkit-backdrop-filter: blur(12px) saturate(180%);
+          border: 1px solid rgba(200, 175, 255, 0.5);
           border-radius: 11px;
           color: white;
           font-family: 'Libre Caslon Text', serif;
-          font-size: 14px;
+          font-size: 15px;
+          font-weight: 600;
           cursor: pointer;
-          box-shadow: 0 4px 24px rgba(124, 58, 237, 0.38);
+          box-shadow:
+            0 4px 20px rgba(124, 58, 237, 0.2),
+            inset 0 1px 0 rgba(255,255,255,0.25);
           transition: opacity 0.2s, transform 0.1s;
         }
         .bm-btn:hover { opacity: 0.91; transform: translateY(-1px); }
@@ -133,13 +151,13 @@ export default function LoginPage() {
           width: 88px;
           height: 88px;
           border-radius: 50%;
-          background: rgba(200, 190, 255, 0.2);
-          border: 1px solid rgba(200, 185, 255, 0.45);
+          background: rgba(200, 190, 255, 0.25);
+          border: 1px solid rgba(200, 185, 255, 0.5);
           display: flex;
           align-items: center;
           justify-content: center;
-          margin: 0 auto 16px;
-          box-shadow: 0 0 28px rgba(160, 140, 255, 0.2);
+          margin: 0 auto 18px;
+          box-shadow: 0 0 32px rgba(160, 140, 255, 0.25);
         }
 
         .atm {
@@ -151,130 +169,138 @@ export default function LoginPage() {
           pointer-events: none;
           z-index: 5;
         }
+
+        .field-label {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.15em;
+          color: rgba(60, 40, 120, 0.75);
+          margin-bottom: 5px;
+        }
       `}</style>
 
             <div className="bm-root">
 
-                {/* Background image — Vite-bundled, no expiry, blur fix applied */}
+                {/* Full bleed background */}
                 <div
                     className="bm-bg"
                     style={{ backgroundImage: `url(${labBg})` }}
                 />
-                <div className="bm-overlay" />
 
-                {/* Atmospheric text */}
-                <div className="atm" style={{ top: 18, left: 20, color: 'rgba(80,60,120,0.5)' }}>
+                {/* Atmospheric text — right side only so it doesn't clash with panel */}
+                <div className="atm" style={{ top: 18, right: 20, color: 'rgba(80,60,120,0.5)', textAlign: 'right' }}>
                     REF_NUM: 088-241-BM<br />
                     STATUS: ACTIVE_SYNC_v4.0<br />
                     MOLECULAR_SYNC: ONLINE
-                </div>
-                <div className="atm" style={{ top: 18, left: '50%', transform: 'translateX(-50%)', color: 'rgba(100,80,200,0.65)', textAlign: 'center' }}>
-                    AUTH_PORTAL_INIT
                 </div>
                 <div className="atm" style={{ bottom: 18, right: 20, color: 'rgba(80,60,120,0.4)', textAlign: 'right' }}>
                     NEURAL_GRID_v2.4<br />
                     PRECISION RESEARCH OS
                 </div>
-
-                {/* Centered card */}
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
-                    <div className="bm-card">
-
-                        {/* Logo */}
-                        <div style={{ textAlign: 'center', marginBottom: 22 }}>
-                            <div className="bm-logo-ring">
-                                <img src={brainLogo} alt="BenchMind" style={{ width: 56, height: 56, objectFit: 'contain' }} />
-                            </div>
-                            <div style={{ fontFamily: "'Libre Caslon Text', serif", fontSize: 26, color: '#1e1b4b', letterSpacing: '0.02em', marginBottom: 4 }}>
-                                BenchMind
-                            </div>
-                            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9, letterSpacing: '0.22em', color: 'rgba(100,80,160,0.6)' }}>
-                                LAB OS
-                            </div>
-                        </div>
-
-                        {/* Tabs */}
-                        <div style={{
-                            display: 'flex',
-                            background: 'rgba(140,110,255,0.1)',
-                            borderRadius: 10,
-                            padding: 3,
-                            marginBottom: 18,
-                            border: '1px solid rgba(180,160,255,0.2)'
-                        }}>
-                            {['signin', 'signup'].map(t => (
-                                <button key={t} onClick={() => setTab(t)} style={{
-                                    flex: 1, padding: '7px 0', borderRadius: 8,
-                                    border: 'none', cursor: 'pointer',
-                                    fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13,
-                                    background: tab === t ? '#7c3aed' : 'transparent',
-                                    color: tab === t ? 'white' : 'rgba(100,80,160,0.7)',
-                                    transition: 'all 0.2s'
-                                }}>
-                                    {t === 'signin' ? 'Sign in' : 'Sign up'}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Fields */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
-                            <div>
-                                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9, letterSpacing: '0.15em', color: 'rgba(100,80,160,0.6)', marginBottom: 5 }}>EMAIL</div>
-                                <input
-                                    className="bm-inp"
-                                    type="email"
-                                    placeholder="your@email.com"
-                                    value={email}
-                                    onChange={e => setEmail(e.target.value)}
-                                    onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-                                />
-                            </div>
-                            <div>
-                                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9, letterSpacing: '0.15em', color: 'rgba(100,80,160,0.6)', marginBottom: 5 }}>PASSWORD</div>
-                                <input
-                                    className="bm-inp"
-                                    type="password"
-                                    placeholder="••••••••"
-                                    value={password}
-                                    onChange={e => setPassword(e.target.value)}
-                                    onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Remember / Reset */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, fontFamily: "'JetBrains Mono', monospace", fontSize: 10 }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'rgba(80,60,120,0.6)', cursor: 'pointer' }}>
-                                <input type="checkbox" style={{ accentColor: '#7c3aed' }} /> Remember me
-                            </label>
-                            <span style={{ color: '#7c3aed', cursor: 'pointer' }}>Reset?</span>
-                        </div>
-
-                        {/* Error / success */}
-                        {error && (
-                            <div style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.2)', borderRadius: 8, padding: '8px 12px', color: '#dc2626', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 12 }}>
-                                {error}
-                            </div>
-                        )}
-                        {success && (
-                            <div style={{ background: 'rgba(13,148,136,0.08)', border: '1px solid rgba(13,148,136,0.2)', borderRadius: 8, padding: '8px 12px', color: '#0d9488', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 12 }}>
-                                {success}
-                            </div>
-                        )}
-
-                        {/* Submit */}
-                        <button className="bm-btn" onClick={handleSubmit} disabled={loading}>
-                            {loading ? 'Authenticating...' : tab === 'signin' ? 'Sign in →' : 'Create account →'}
-                        </button>
-
-                        {/* Footer badge */}
-                        <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid rgba(160,140,220,0.2)', textAlign: 'center', fontFamily: "'JetBrains Mono', monospace", fontSize: 9, color: 'rgba(100,80,160,0.4)', letterSpacing: '0.1em' }}>
-                            🔒 ENCRYPTED_NODE_CONNECTION_ESTABLISHED
-                        </div>
-
-                    </div>
+                <div className="atm" style={{ bottom: 18, left: '42%', color: 'rgba(100,80,200,0.5)', letterSpacing: '0.18em' }}>
+                    AUTH_PORTAL_INIT
                 </div>
 
+                {/* Left frosted panel */}
+                <div className="bm-panel">
+
+                    {/* Logo + title */}
+                    <div style={{ textAlign: 'center', marginBottom: 28, width: '100%' }}>
+                        <div className="bm-logo-ring">
+                            <img src={brainLogo} alt="BenchMind" style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                        </div>
+                        <div style={{ fontFamily: "'Libre Caslon Text', serif", fontSize: 32, fontWeight: 700, color: '#1a1640', letterSpacing: '0.02em', marginBottom: 5, textShadow: '0 1px 8px rgba(255,255,255,0.4)' }}>
+                            BenchMind
+                        </div>
+                        <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 600, letterSpacing: '0.22em', color: 'rgba(80,60,140,0.8)' }}>
+                            LAB OS
+                        </div>
+                    </div>
+
+                    {/* Tabs */}
+                    <div style={{
+                        display: 'flex',
+                        background: 'rgba(255,255,255,0.1)',
+                        borderRadius: 10,
+                        padding: 3,
+                        marginBottom: 20,
+                        border: '1px solid rgba(255,255,255,0.25)',
+                        width: '100%'
+                    }}>
+                        {['signin', 'signup'].map(t => (
+                            <button key={t} onClick={() => setTab(t)} style={{
+                                flex: 1, padding: '8px 0', borderRadius: 8,
+                                border: 'none', cursor: 'pointer',
+                                fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 15,
+                                fontWeight: 600,
+                                background: tab === t ? '#7c3aed' : 'transparent',
+                                color: tab === t ? 'white' : 'rgba(100,80,160,0.7)',
+                                transition: 'all 0.2s'
+                            }}>
+                                {t === 'signin' ? 'Sign in' : 'Sign up'}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Fields */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16, width: '100%' }}>
+                        <div>
+                            <div className="field-label">EMAIL</div>
+                            <input
+                                className="bm-inp"
+                                type="email"
+                                placeholder="your@email.com"
+                                value={email}
+                                onChange={e => setEmail(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+                            />
+                        </div>
+                        <div>
+                            <div className="field-label">PASSWORD</div>
+                            <input
+                                className="bm-inp"
+                                type="password"
+                                placeholder="••••••••"
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Remember / Reset */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, width: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'rgba(50,30,100,0.7)', cursor: 'pointer' }}>
+                            <input type="checkbox" style={{ accentColor: '#7c3aed' }} /> Remember me
+                        </label>
+                        <span style={{ color: '#6d28d9', cursor: 'pointer' }}>Reset?</span>
+                    </div>
+
+                    {/* Error / success */}
+                    {error && (
+                        <div style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.2)', borderRadius: 8, padding: '8px 12px', color: '#dc2626', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 12, width: '100%' }}>
+                            {error}
+                        </div>
+                    )}
+                    {success && (
+                        <div style={{ background: 'rgba(13,148,136,0.08)', border: '1px solid rgba(13,148,136,0.2)', borderRadius: 8, padding: '8px 12px', color: '#0d9488', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 12, width: '100%' }}>
+                            {success}
+                        </div>
+                    )}
+
+                    {/* Submit */}
+                    <button className="bm-btn" onClick={handleSubmit} disabled={loading}>
+                        {loading ? 'Authenticating...' : tab === 'signin' ? 'Sign in →' : 'Create account →'}
+                    </button>
+
+                    {/* Footer badge */}
+                    <div style={{ marginTop: 24, textAlign: 'center', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: 'rgba(100,80,160,0.4)', letterSpacing: '0.1em' }}>
+                        🔒 ENCRYPTED_NODE_CONNECTION_ESTABLISHED
+                    </div>
+
+                </div>
+                {/* Right side — pure art, nothing rendered here */}
             </div>
         </>
     )
