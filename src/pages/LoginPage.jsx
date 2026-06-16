@@ -103,43 +103,55 @@ export default function LoginPage() {
           );
         }
 
+        .field-label {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.15em;
+          color: #1a0050;
+          margin-bottom: 5px;
+        }
+
         .bm-inp {
           width: 100%;
-          background: rgba(255, 255, 255, 0.12);
-          border: 1px solid rgba(255, 255, 255, 0.4);
-          border-radius: 10px;
-          padding: 11px 14px;
-          font-size: 13px;
+          background: rgba(255, 255, 255, 0.75) !important;
+          border: 1px solid rgba(255, 255, 255, 0.45);
+          border-radius: 999px;
+          padding: 13px 20px;
+          font-size: 14px;
           font-family: 'Hanken Grotesk', sans-serif;
-          color: #1e1b4b;
+          color: #0f0020 !important;
+          font-weight: 600 !important;
           outline: none;
           transition: border-color 0.2s, box-shadow 0.2s;
           backdrop-filter: blur(4px);
           -webkit-backdrop-filter: blur(4px);
+          -webkit-text-fill-color: #0f0020 !important;
         }
         .bm-inp:focus {
-          border-color: rgba(180, 150, 255, 0.6);
-          box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.06);
-          background: rgba(255, 255, 255, 0.25);
+          border-color: rgba(124, 58, 237, 0.5);
+          box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.08);
+          background: rgba(255, 255, 255, 0.35) !important;
         }
-        .bm-inp::placeholder { color: rgba(80, 60, 130, 0.45); }
+        .bm-inp::placeholder {
+          color: #3b0764 !important;
+-webkit-text-fill-color: #3b0764 !important;
+        }
 
         .bm-btn {
           width: 100%;
-          padding: 12px;
-          background: rgba(124, 58, 237, 0.55);
-          backdrop-filter: blur(12px) saturate(180%);
-          -webkit-backdrop-filter: blur(12px) saturate(180%);
-          border: 1px solid rgba(200, 175, 255, 0.5);
-          border-radius: 11px;
+          padding: 14px;
+          background: rgba(124, 58, 237, 0.8);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(200, 175, 255, 0.4);
+          border-radius: 999px;
           color: white;
           font-family: 'Libre Caslon Text', serif;
-          font-size: 15px;
-          font-weight: 600;
+          font-size: 16px;
+          font-weight: 700;
           cursor: pointer;
-          box-shadow:
-            0 4px 20px rgba(124, 58, 237, 0.2),
-            inset 0 1px 0 rgba(255,255,255,0.25);
+          box-shadow: 0 4px 20px rgba(124, 58, 237, 0.25), inset 0 1px 0 rgba(255,255,255,0.2);
           transition: opacity 0.2s, transform 0.1s;
         }
         .bm-btn:hover { opacity: 0.91; transform: translateY(-1px); }
@@ -168,15 +180,6 @@ export default function LoginPage() {
           line-height: 1.9;
           pointer-events: none;
           z-index: 5;
-        }
-
-        .field-label {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 0.15em;
-          color: rgba(60, 40, 120, 0.75);
-          margin-bottom: 5px;
         }
       `}</style>
 
@@ -210,7 +213,15 @@ export default function LoginPage() {
                         <div className="bm-logo-ring">
                             <img src={brainLogo} alt="BenchMind" style={{ width: 56, height: 56, objectFit: 'contain' }} />
                         </div>
-                        <div style={{ fontFamily: "'Libre Caslon Text', serif", fontSize: 32, fontWeight: 700, color: '#1a1640', letterSpacing: '0.02em', marginBottom: 5, textShadow: '0 1px 8px rgba(255,255,255,0.4)' }}>
+                        <div style={{
+                            fontFamily: "'Libre Caslon Text', serif",
+                            fontSize: 36,
+                            fontWeight: 700,
+                            color: '#0f0c29',
+                            letterSpacing: '-0.01em',
+                            marginBottom: 5,
+                            textShadow: '0 2px 12px rgba(255,255,255,0.4)'
+                        }}>
                             BenchMind
                         </div>
                         <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 600, letterSpacing: '0.22em', color: 'rgba(80,60,140,0.8)' }}>
@@ -222,25 +233,39 @@ export default function LoginPage() {
                     <div style={{
                         display: 'flex',
                         background: 'rgba(255,255,255,0.1)',
-                        borderRadius: 10,
-                        padding: 3,
+                        borderRadius: 999,
+                        padding: 4,
                         marginBottom: 20,
                         border: '1px solid rgba(255,255,255,0.25)',
                         width: '100%'
                     }}>
-                        {['signin', 'signup'].map(t => (
-                            <button key={t} onClick={() => setTab(t)} style={{
-                                flex: 1, padding: '8px 0', borderRadius: 8,
-                                border: 'none', cursor: 'pointer',
-                                fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 15,
-                                fontWeight: 600,
-                                background: tab === t ? '#7c3aed' : 'transparent',
-                                color: tab === t ? 'white' : 'rgba(100,80,160,0.7)',
-                                transition: 'all 0.2s'
-                            }}>
-                                {t === 'signin' ? 'Sign in' : 'Sign up'}
-                            </button>
-                        ))}
+                        {['signin', 'signup'].map(t => {
+                            const isActive = tab === t;
+                            const isSignupInactive = t === 'signup' && !isActive;
+                            return (
+                                <button
+                                    key={t}
+                                    onClick={() => setTab(t)}
+                                    style={{
+                                        flex: 1,
+                                        padding: '10px 0',
+                                        borderRadius: 999,
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        fontFamily: "'Hanken Grotesk', sans-serif",
+                                        fontSize: 15,
+                                        fontWeight: 600,
+                                        background: isActive ? '#7c3aed' : 'transparent',
+                                        color: isActive ? 'white' : '#0f0020',
+                                        transition: 'all 0.2s',
+                                        ...(isSignupInactive && { WebkitTextFillColor: '#0f0020' }),
+                                        ...(isSignupInactive && { color: '#0f0020', fontWeight: 600 }),
+                                    }}
+                                >
+                                    {t === 'signin' ? 'Sign in' : 'Sign up'}
+                                </button>
+                            );
+                        })}
                     </div>
 
                     {/* Fields */}
@@ -249,6 +274,7 @@ export default function LoginPage() {
                             <div className="field-label">EMAIL</div>
                             <input
                                 className="bm-inp"
+                                style={{ color: '#0f0020', fontWeight: 600 }}
                                 type="email"
                                 placeholder="your@email.com"
                                 value={email}
@@ -260,6 +286,7 @@ export default function LoginPage() {
                             <div className="field-label">PASSWORD</div>
                             <input
                                 className="bm-inp"
+                                style={{ color: '#0f0020', fontWeight: 600 }}
                                 type="password"
                                 placeholder="••••••••"
                                 value={password}
@@ -271,10 +298,10 @@ export default function LoginPage() {
 
                     {/* Remember / Reset */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, width: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }}>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'rgba(50,30,100,0.7)', cursor: 'pointer' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#1a0050', fontSize: 13, cursor: 'pointer' }}>
                             <input type="checkbox" style={{ accentColor: '#7c3aed' }} /> Remember me
                         </label>
-                        <span style={{ color: '#6d28d9', cursor: 'pointer' }}>Reset?</span>
+                        <span style={{ color: '#3b0764', fontSize: 13, cursor: 'pointer' }}>Reset?</span>
                     </div>
 
                     {/* Error / success */}
