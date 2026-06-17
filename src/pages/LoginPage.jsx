@@ -67,10 +67,7 @@ export default function LoginPage() {
           align-items: center;
           justify-content: center;
           padding: 48px 36px;
-          background: rgba(255, 255, 255, 0.04);
-          backdrop-filter: blur(4px) saturate(110%);
-          -webkit-backdrop-filter: blur(4px) saturate(110%);
-          border-right: 1px solid rgba(255, 255, 255, 0.2);
+          /* original styles will be overridden by inline style */
         }
 
         .bm-panel::before {
@@ -105,10 +102,10 @@ export default function LoginPage() {
 
         .field-label {
           font-family: 'JetBrains Mono', monospace;
-          font-size: 11px;
+          font-size: 0.8rem;
           font-weight: 700;
           letter-spacing: 0.15em;
-          color: #1a0050;
+          /* color will be overridden by inline style */
           margin-bottom: 5px;
         }
 
@@ -118,7 +115,7 @@ export default function LoginPage() {
           border: 1px solid rgba(255, 255, 255, 0.45);
           border-radius: 999px;
           padding: 13px 20px;
-          font-size: 14px;
+          font-size: 1rem;
           font-family: 'Hanken Grotesk', sans-serif;
           color: #0f0020 !important;
           font-weight: 600 !important;
@@ -135,7 +132,7 @@ export default function LoginPage() {
         }
         .bm-inp::placeholder {
           color: #3b0764 !important;
--webkit-text-fill-color: #3b0764 !important;
+          -webkit-text-fill-color: #3b0764 !important;
         }
 
         .bm-btn {
@@ -163,13 +160,12 @@ export default function LoginPage() {
           width: 88px;
           height: 88px;
           border-radius: 50%;
-          background: rgba(200, 190, 255, 0.25);
-          border: 1px solid rgba(200, 185, 255, 0.5);
           display: flex;
           align-items: center;
           justify-content: center;
           margin: 0 auto 18px;
           box-shadow: 0 0 32px rgba(160, 140, 255, 0.25);
+          /* background, border, backdrop-filter will be overridden by inline style */
         }
 
         .atm {
@@ -185,10 +181,13 @@ export default function LoginPage() {
 
             <div className="bm-root">
 
-                {/* Full bleed background */}
+                {/* Full bleed background — added filter */}
                 <div
                     className="bm-bg"
-                    style={{ backgroundImage: `url(${labBg})` }}
+                    style={{
+                        backgroundImage: `url(${labBg})`,
+                        filter: 'brightness(0.72) saturate(1.3)'
+                    }}
                 />
 
                 {/* Atmospheric text — right side only so it doesn't clash with panel */}
@@ -205,31 +204,66 @@ export default function LoginPage() {
                     AUTH_PORTAL_INIT
                 </div>
 
-                {/* Left frosted panel */}
-                <div className="bm-panel">
+                {/* Left frosted panel — updated inline styles */}
+                <div
+                    className="bm-panel"
+                    style={{
+                        background: 'rgba(20, 10, 40, 0.45)',
+                        backdropFilter: 'blur(18px)',
+                        WebkitBackdropFilter: 'blur(18px)',
+                        borderRight: '1px solid rgba(180, 140, 255, 0.25)'
+                    }}
+                >
 
                     {/* Logo + title */}
                     <div style={{ textAlign: 'center', marginBottom: 28, width: '100%' }}>
-                        <div className="bm-logo-ring">
-                            <img src={brainLogo} alt="BenchMind" style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                        {/* Brain logo circle – updated with inline styles */}
+                        <div
+                            className="bm-logo-ring"
+                            style={{
+                                background: 'rgba(20, 10, 40, 0.5)',
+                                border: '1px solid rgba(180, 140, 255, 0.3)',
+                                backdropFilter: 'blur(8px)',
+                                WebkitBackdropFilter: 'blur(8px)'
+                            }}
+                        >
+                            <img
+                                src={brainLogo}
+                                alt="BenchMind"
+                                style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'cover',
+                                    borderRadius: '50%',
+                                    padding: 0
+                                }}
+                            />
                         </div>
                         <div style={{
                             fontFamily: "'Libre Caslon Text', serif",
-                            fontSize: 36,
+                            fontSize: '2.6rem',
                             fontWeight: 700,
-                            color: '#0f0c29',
+                            color: '#f0eaff',
+                            WebkitTextFillColor: '#f0eaff',
                             letterSpacing: '-0.01em',
                             marginBottom: 5,
                             textShadow: '0 2px 12px rgba(255,255,255,0.4)'
                         }}>
                             BenchMind
                         </div>
-                        <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 600, letterSpacing: '0.22em', color: 'rgba(80,60,140,0.8)' }}>
+                        <div style={{
+                            fontFamily: "'JetBrains Mono', monospace",
+                            fontSize: 11,
+                            fontWeight: '500',
+                            letterSpacing: '0.35em',
+                            color: '#f0eaff',
+                            WebkitTextFillColor: '#f0eaff'
+                        }}>
                             LAB OS
                         </div>
                     </div>
 
-                    {/* Tabs */}
+                    {/* Tabs – inactive text now white */}
                     <div style={{
                         display: 'flex',
                         background: 'rgba(255,255,255,0.1)',
@@ -241,7 +275,6 @@ export default function LoginPage() {
                     }}>
                         {['signin', 'signup'].map(t => {
                             const isActive = tab === t;
-                            const isSignupInactive = t === 'signup' && !isActive;
                             return (
                                 <button
                                     key={t}
@@ -253,13 +286,12 @@ export default function LoginPage() {
                                         border: 'none',
                                         cursor: 'pointer',
                                         fontFamily: "'Hanken Grotesk', sans-serif",
-                                        fontSize: 15,
-                                        fontWeight: 600,
+                                        fontSize: '1rem',
+                                        fontWeight: 700,
                                         background: isActive ? '#7c3aed' : 'transparent',
-                                        color: isActive ? 'white' : '#0f0020',
+                                        color: 'white',                // always white
+                                        WebkitTextFillColor: 'white', // always white
                                         transition: 'all 0.2s',
-                                        ...(isSignupInactive && { WebkitTextFillColor: '#0f0020' }),
-                                        ...(isSignupInactive && { color: '#0f0020', fontWeight: 600 }),
                                     }}
                                 >
                                     {t === 'signin' ? 'Sign in' : 'Sign up'}
@@ -268,13 +300,19 @@ export default function LoginPage() {
                         })}
                     </div>
 
-                    {/* Fields */}
+                    {/* Fields – inputs get inline styles to fix autofill blackout */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16, width: '100%' }}>
                         <div>
-                            <div className="field-label">EMAIL</div>
+                            <div className="field-label" style={{ color: '#f0eaff', WebkitTextFillColor: '#f0eaff' }}>EMAIL</div>
                             <input
                                 className="bm-inp"
-                                style={{ color: '#0f0020', fontWeight: 600 }}
+                                style={{
+                                    color: '#0f0020',
+                                    fontWeight: 600,
+                                    WebkitBoxShadow: '0 0 0 1000px rgba(255,255,255,0.75) inset',
+                                    WebkitTextFillColor: '#0f0020',
+                                    caretColor: '#0f0020'
+                                }}
                                 type="email"
                                 placeholder="your@email.com"
                                 value={email}
@@ -283,10 +321,16 @@ export default function LoginPage() {
                             />
                         </div>
                         <div>
-                            <div className="field-label">PASSWORD</div>
+                            <div className="field-label" style={{ color: '#f0eaff', WebkitTextFillColor: '#f0eaff' }}>PASSWORD</div>
                             <input
                                 className="bm-inp"
-                                style={{ color: '#0f0020', fontWeight: 600 }}
+                                style={{
+                                    color: '#0f0020',
+                                    fontWeight: 600,
+                                    WebkitBoxShadow: '0 0 0 1000px rgba(255,255,255,0.75) inset',
+                                    WebkitTextFillColor: '#0f0020',
+                                    caretColor: '#0f0020'
+                                }}
                                 type="password"
                                 placeholder="••••••••"
                                 value={password}
@@ -296,12 +340,25 @@ export default function LoginPage() {
                         </div>
                     </div>
 
-                    {/* Remember / Reset */}
+                    {/* Remember / Reset – Reset? link now white */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, width: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }}>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#1a0050', fontSize: 13, cursor: 'pointer' }}>
+                        <label style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            color: '#f0eaff',
+                            WebkitTextFillColor: '#f0eaff',
+                            fontSize: 13,
+                            cursor: 'pointer'
+                        }}>
                             <input type="checkbox" style={{ accentColor: '#7c3aed' }} /> Remember me
                         </label>
-                        <span style={{ color: '#3b0764', fontSize: 13, cursor: 'pointer' }}>Reset?</span>
+                        <span style={{
+                            color: 'white',
+                            WebkitTextFillColor: 'white',
+                            fontSize: 13,
+                            cursor: 'pointer'
+                        }}>Reset?</span>
                     </div>
 
                     {/* Error / success */}
