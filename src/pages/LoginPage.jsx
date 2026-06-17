@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import brainLogo from '../assets/brain-logo.png'
+import faviconLogo from '../public/favicon.svg'   // changed import
 import labBg from '../assets/login-lab-bg.jpg'
 
 export default function LoginPage() {
@@ -59,7 +59,7 @@ export default function LoginPage() {
         .bm-panel {
           position: relative;
           z-index: 10;
-          width: 32%;
+          width: 22%;
           min-width: 340px;
           height: 100%;
           display: flex;
@@ -186,7 +186,7 @@ export default function LoginPage() {
                     className="bm-bg"
                     style={{
                         backgroundImage: `url(${labBg})`,
-                        filter: 'brightness(0.72) saturate(1.3)'
+                        filter: 'brightness(0.95) saturate(1.3)'
                     }}
                 />
 
@@ -215,42 +215,48 @@ export default function LoginPage() {
                     }}
                 >
 
-                    {/* Logo + title */}
-                    <div style={{ textAlign: 'center', marginBottom: 28, width: '100%' }}>
-                        {/* Brain logo circle – updated with inline styles */}
-                        <div
-                            className="bm-logo-ring"
-                            style={{
-                                background: 'rgba(20, 10, 40, 0.5)',
-                                border: '1px solid rgba(180, 140, 255, 0.3)',
-                                backdropFilter: 'blur(8px)',
-                                WebkitBackdropFilter: 'blur(8px)'
-                            }}
-                        >
-                            <img
-                                src={brainLogo}
-                                alt="BenchMind"
+                    {/* Logo + title — modified layout: flex column for logo + title, subtitle centered below */}
+                    <div style={{ marginBottom: 28, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        {/* This is the flex wrapper around the logo and "BENCHMIND" — now column */}
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', justifyContent: 'center' }}>
+                            {/* Brain logo circle – changed width/height to 48px */}
+                            <div
+                                className="bm-logo-ring"
                                 style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'cover',
-                                    borderRadius: '50%',
-                                    padding: 0
+                                    width: '48px',
+                                    height: '48px',
+                                    background: 'rgba(20, 10, 40, 0.5)',
+                                    border: '1px solid rgba(180, 140, 255, 0.3)',
+                                    backdropFilter: 'blur(8px)',
+                                    WebkitBackdropFilter: 'blur(8px)'
                                 }}
-                            />
+                            >
+                                <img
+                                    src={faviconLogo}
+                                    alt="BenchMind"
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'cover',
+                                        borderRadius: '50%',
+                                        padding: 0
+                                    }}
+                                />
+                            </div>
+                            {/* BenchMind title – changed text to BENCHMIND */}
+                            <div style={{
+                                fontFamily: "'Libre Caslon Text', serif",
+                                fontSize: '3rem',
+                                fontWeight: 700,
+                                color: '#f0eaff',
+                                WebkitTextFillColor: '#f0eaff',
+                                letterSpacing: '-0.01em',
+                                textShadow: '0 2px 12px rgba(255,255,255,0.4)'
+                            }}>
+                                BENCHMIND
+                            </div>
                         </div>
-                        <div style={{
-                            fontFamily: "'Libre Caslon Text', serif",
-                            fontSize: '2.6rem',
-                            fontWeight: 700,
-                            color: '#f0eaff',
-                            WebkitTextFillColor: '#f0eaff',
-                            letterSpacing: '-0.01em',
-                            marginBottom: 5,
-                            textShadow: '0 2px 12px rgba(255,255,255,0.4)'
-                        }}>
-                            BenchMind
-                        </div>
+                        {/* LAB OS subtitle – remains centered below the group */}
                         <div style={{
                             fontFamily: "'JetBrains Mono', monospace",
                             fontSize: 11,
@@ -377,11 +383,6 @@ export default function LoginPage() {
                     <button className="bm-btn" onClick={handleSubmit} disabled={loading}>
                         {loading ? 'Authenticating...' : tab === 'signin' ? 'Sign in →' : 'Create account →'}
                     </button>
-
-                    {/* Footer badge */}
-                    <div style={{ marginTop: 24, textAlign: 'center', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: 'rgba(100,80,160,0.4)', letterSpacing: '0.1em' }}>
-                        🔒 ENCRYPTED_NODE_CONNECTION_ESTABLISHED
-                    </div>
 
                 </div>
                 {/* Right side — pure art, nothing rendered here */}
