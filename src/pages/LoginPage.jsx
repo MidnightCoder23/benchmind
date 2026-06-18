@@ -11,6 +11,13 @@ export default function LoginPage() {
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
 
+    const handleReset = async () => {
+        if (!email) { setError('Enter your email first'); return }
+        const { error } = await supabase.auth.resetPasswordForEmail(email)
+        if (error) setError(error.message)
+        else setSuccess('Password reset email sent!')
+    }
+
     const handleSubmit = async () => {
         setError(''); setSuccess(''); setLoading(true)
         if (tab === 'signin') {
@@ -320,6 +327,7 @@ export default function LoginPage() {
                                     caretColor: '#0f0020'
                                 }}
                                 type="email"
+                                autoComplete="email"
                                 placeholder="your@email.com"
                                 value={email}
                                 onChange={e => setEmail(e.target.value)}
@@ -338,6 +346,7 @@ export default function LoginPage() {
                                     caretColor: '#0f0020'
                                 }}
                                 type="password"
+                                autoComplete="current-password"
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={e => setPassword(e.target.value)}
@@ -348,23 +357,12 @@ export default function LoginPage() {
 
                     {/* Remember / Reset – Reset? link now white */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, width: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }}>
-                        <label style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            color: '#f0eaff',
-                            WebkitTextFillColor: '#f0eaff',
-                            fontSize: 13,
-                            cursor: 'pointer'
-                        }}>
-                            <input type="checkbox" style={{ accentColor: '#7c3aed' }} /> Remember me
-                        </label>
                         <span style={{
                             color: 'white',
                             WebkitTextFillColor: 'white',
                             fontSize: 13,
                             cursor: 'pointer'
-                        }}>Reset?</span>
+                        }} onClick={handleReset}>Reset?</span>
                     </div>
 
                     {/* Error / success */}
