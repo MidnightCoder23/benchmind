@@ -66,7 +66,7 @@ export default function LoginPage() {
         .bm-panel {
           position: relative;
           z-index: 10;
-          width: 22%;
+          width: 24%;
           min-width: 340px;
           height: 100%;
           display: flex;
@@ -196,20 +196,6 @@ export default function LoginPage() {
                         filter: 'brightness(0.95) saturate(1.3)'
                     }}
                 />
-
-                {/* Atmospheric text — right side only so it doesn't clash with panel */}
-                <div className="atm" style={{ top: 18, right: 20, color: 'rgba(80,60,120,0.5)', textAlign: 'right' }}>
-                    REF_NUM: 088-241-BM<br />
-                    STATUS: ACTIVE_SYNC_v4.0<br />
-                    MOLECULAR_SYNC: ONLINE
-                </div>
-                <div className="atm" style={{ bottom: 18, right: 20, color: 'rgba(80,60,120,0.4)', textAlign: 'right' }}>
-                    NEURAL_GRID_v2.4<br />
-                    PRECISION RESEARCH OS
-                </div>
-                <div className="atm" style={{ bottom: 18, left: '42%', color: 'rgba(100,80,200,0.5)', letterSpacing: '0.18em' }}>
-                    AUTH_PORTAL_INIT
-                </div>
 
                 {/* Left frosted panel — updated inline styles */}
                 <div
