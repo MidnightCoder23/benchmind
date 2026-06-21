@@ -1,0 +1,26 @@
+[
+  {
+    "id": "b06ce259-9d21-470a-ab34-6af40ce78f69",
+    "project_id": "d1fba6eb-23fe-4ed0-9aaf-a9f01fd0699b",
+    "user_id": null,
+    "name": "Literature Review",
+    "start_date": "2026-07-01",
+    "end_date": "2026-12-31",
+    "status": "upcoming",
+    "is_project_header": false,
+    "order_index": 1,
+    "created_at": "2026-06-08T06:30:35.633967+00:00"
+  },
+  {
+    "id": "443b9dce-11ab-44ea-8d65-beda997542da",
+    "project_id": "d1fba6eb-23fe-4ed0-9aaf-a9f01fd0699b",
+    "user_id": null,
+    "name": "Phase 1",
+    "start_date": null,
+    "end_date": null,
+    "status": "complete",
+    "is_project_header": true,
+    "order_index": 0,
+    "created_at": "2026-06-08T06:29:57.863608+00:00"
+  }
+]
