@@ -2013,7 +2013,7 @@ export default function ExperimentNotebook() {
         // Insert
         const { error } = await supabase
           .from('experiments')
-          .insert([dbObj]);
+          .insert([{ ...dbObj, user_id: user?.id }]);
         if (error) throw error;
       }
 
