@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext'; // changed from '../../contexts/AuthContext'
 import DriveFolderPicker from '../../components/shared/DriveFolderPicker';
 import { createSpreadsheet, writeSheetData, addSheetAndWrite } from '../../lib/driveService';
+import { supabase } from '../../lib/supabase';
 
 const STORAGE_KEY = 'benchmind_experiments';
 
@@ -371,33 +372,49 @@ function collectConditionPalette(layout) {
   return [...map.values()];
 }
 
-function loadExperiments() {
-  const experiments = loadJson(STORAGE_KEY, []);
-  return Array.isArray(experiments)
-    ? experiments.map((experiment) => {
-      const plateLayout = normalizePlateLayout(experiment.plateLayout, experiment.experimentDesign || '');
-      return {
-        ...experiment,
-        id: experiment.id || makeId(),
-        title: experiment.title || '',
-        project: experiment.project || '',
-        date: experiment.date || todayIso(),
-        status: experiment.status || 'In Progress',
-        cellLines: Array.isArray(experiment.cellLines) ? experiment.cellLines : experiment.cellLine && experiment.cellLine !== cellLineFallback ? [experiment.cellLine] : [],
-        customCellLine: experiment.customCellLine || '',
-        passageNumber:
-          experiment.passageNumber === null || experiment.passageNumber === undefined
-            ? ''
-            : String(experiment.passageNumber),
-        virusStockUsed: experiment.virusStockUsed || virusStockFallback,
-        plateLayout,
-        experimentDesign: plateLayout.format === 'None' ? plateLayout.customText : '',
-        mathNotes: experiment.mathNotes || '',
-        observations: experiment.observations || '',
-        summary: experiment.summary || '',
-      };
-    })
-    : [];
+// Helper to convert camelCase experiment to snake_case for Supabase
+function toSnakeCase(exp) {
+  return {
+    id: exp.id,
+    title: exp.title,
+    project: exp.project || '',
+    date: exp.date || todayIso(),
+    status: exp.status || 'In Progress',
+    cell_lines: exp.cellLines || [],
+    tags: exp.tags || [],
+    virus_stock_used: exp.virusStockUsed || virusStockFallback,
+    passage_number: exp.passageNumber ? parseInt(exp.passageNumber) || null : null,
+    plate_layout: exp.plateLayout || createDefaultPlateLayout(),
+    custom_text: exp.customText || '', // not directly used but keep
+    experiment_design: exp.experimentDesign || '',
+    math_notes: exp.mathNotes || '',
+    observations: exp.observations || '',
+    summary: exp.summary || '',
+    // notes and drive_link removed
+  };
+}
+
+// Helper to convert Supabase row (snake_case) to camelCase for UI
+function toCamelCase(row) {
+  return {
+    id: row.id,
+    title: row.title || '',
+    project: row.project || '',
+    date: row.date || todayIso(),
+    status: row.status || 'In Progress',
+    cellLines: row.cell_lines || [],
+    tags: row.tags || [],
+    virusStockUsed: row.virus_stock_used || virusStockFallback,
+    passageNumber: row.passage_number !== undefined && row.passage_number !== '' ? String(row.passage_number) : '',
+    plateLayout: row.plate_layout || createDefaultPlateLayout(),
+    customText: row.custom_text || '',
+    experimentDesign: row.experiment_design || '',
+    mathNotes: row.math_notes || '',
+    observations: row.observations || '',
+    summary: row.summary || '',
+    notes: row.notes || null,
+    driveLink: row.drive_link || null,
+  };
 }
 
 function saveExperiments(experiments) {
@@ -1696,11 +1713,12 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
 }
 
 export default function ExperimentNotebook() {
-  const [experiments, setExperiments] = useState(() => loadExperiments());
+  const [experiments, setExperiments] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
   const [modalState, setModalState] = useState(null);
-  const { googleToken } = useAuth();
+  const { googleToken, user } = useAuth(); // added user from auth context
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
   const [selectedExperiment, setSelectedExperiment] = useState(null);
   const [savingToDrive, setSavingToDrive] = useState(false);
@@ -1712,9 +1730,145 @@ export default function ExperimentNotebook() {
   // Define localStorage key for Drive sheet mapping
   const DRIVE_SHEETS_KEY = 'benchmind_drive_sheets';
 
+  // Backup: save to localStorage whenever experiments change
   useEffect(() => {
-    saveExperiments(experiments);
+    if (experiments.length > 0) {
+      saveExperiments(experiments);
+    }
   }, [experiments]);
+
+  // Helper to migrate localStorage to Supabase
+  async function migrateLocalToSupabase() {
+    try {
+      const local = loadJson(STORAGE_KEY, []);
+      if (local.length === 0) return;
+
+      // Fetch existing ids from Supabase
+      const { data: existing, error } = await supabase
+        .from('experiments')
+        .select('id');
+
+      if (error) {
+        console.error('Migration: failed to fetch existing ids', error);
+        return;
+      }
+
+      const existingIds = new Set(existing?.map(e => e.id) || []);
+      const toInsert = local
+        .filter(e => !existingIds.has(e.id))
+        .map(e => {
+          const snake = toSnakeCase(e);
+          return {
+            ...snake,
+            user_id: user.id,
+            passage_number: e.passageNumber ? parseInt(e.passageNumber) || null : null,
+          };
+        });
+
+      if (toInsert.length > 0) {
+        const { error: insertError } = await supabase
+          .from('experiments')
+          .insert(toInsert);
+        if (insertError) {
+          console.error('Migration: insert failed', insertError);
+        } else {
+          console.log(`Migrated ${toInsert.length} experiments to Supabase.`);
+        }
+      }
+    } catch (err) {
+      console.error('Migration error:', err);
+    }
+  }
+
+  // Fetch experiments from Supabase
+  async function fetchExperiments() {
+    try {
+      const { data, error } = await supabase
+        .from('experiments')
+        .select('*')
+        .order('date', { ascending: false });
+
+      if (error) {
+        console.error('Supabase fetch error:', error);
+        // fallback: try loading from localStorage
+        const local = loadJson(STORAGE_KEY, []);
+        if (local.length > 0) {
+          setExperiments(local.map(exp => ({
+            ...exp,
+            plateLayout: normalizePlateLayout(exp.plateLayout, exp.experimentDesign),
+          })));
+        }
+        return;
+      }
+
+      // Convert snake_case to camelCase and normalize plateLayout
+      const mapped = data.map(row => {
+        const camel = toCamelCase(row);
+        return {
+          ...camel,
+          plateLayout: normalizePlateLayout(camel.plateLayout, camel.experimentDesign),
+        };
+      });
+      setExperiments(mapped);
+    } catch (err) {
+      console.error('Error fetching experiments:', err);
+      // fallback to localStorage
+      const local = loadJson(STORAGE_KEY, []);
+      if (local.length > 0) {
+        setExperiments(local.map(exp => ({
+          ...exp,
+          plateLayout: normalizePlateLayout(exp.plateLayout, exp.experimentDesign),
+        })));
+      }
+    }
+  }
+
+  // On mount: fetch experiments (no auth needed, falls back to localStorage)
+  useEffect(() => {
+    const fetchData = async () => {
+      await fetchExperiments();
+      setLoading(false);
+    };
+    fetchData();
+  }, []);
+
+  // Migration: runs only when user is available (auth ready)
+  // REPLACED with new useEffect as requested
+  useEffect(() => {
+    if (!user) return
+    const migrate = async () => {
+      const local = JSON.parse(localStorage.getItem('benchmind_experiments') || '[]')
+      if (local.length === 0) return
+      const { data: existing } = await supabase.from('experiments').select('id')
+      const existingIds = new Set(existing?.map(e => e.id) || [])
+      const toInsert = local
+        .filter(e => !existingIds.has(e.id))
+        .map(e => ({
+          id: e.id,
+          user_id: user.id,
+          title: e.title,
+          project: e.project || null,
+          date: e.date || null,
+          status: e.status || 'In Progress',
+          cell_lines: e.cellLines || null,
+          tags: Array.isArray(e.tags) ? e.tags : [],
+          virus_stock_used: e.virusStockUsed || null,
+          passage_number: e.passageNumber ? parseInt(e.passageNumber) || null : null,
+          plate_layout: e.plateLayout || null,
+          custom_text: e.customText || null,
+          experiment_design: e.experimentDesign || null,
+          math_notes: e.mathNotes || null,
+          observations: e.observations || null,
+          summary: e.summary || null,
+        }))
+      if (toInsert.length > 0) {
+        const { error } = await supabase.from('experiments').insert(toInsert)
+        if (error) console.error('Migration error:', error)
+        else console.log('Migration succeeded:', toInsert.length, 'rows inserted')
+      }
+    }
+    migrate()
+  }, [user])
 
   const sortedExperiments = useMemo(() => {
     return [...experiments].sort((a, b) => {
@@ -1810,7 +1964,7 @@ export default function ExperimentNotebook() {
     setSavingToDrive(false);
   };
 
-  function handleSave(form) {
+  async function handleSave(form) {
     const plateLayout = normalizePlateLayout(form.plateLayout, form.experimentDesign);
 
     // Handle custom cell line: replace "Other/Not applicable" with the typed name
@@ -1844,16 +1998,67 @@ export default function ExperimentNotebook() {
       summary: form.summary,
     };
 
-    setExperiments((current) => {
-      const index = current.findIndex((experiment) => experiment.id === next.id);
-      if (index === -1) {
-        return [next, ...current];
+    try {
+      // Prepare snake_case object for Supabase
+      const dbObj = toSnakeCase(next);
+
+      if (form.id) {
+        // Update
+        const { error } = await supabase
+          .from('experiments')
+          .update(dbObj)
+          .eq('id', form.id);
+        if (error) throw error;
+      } else {
+        // Insert
+        const { error } = await supabase
+          .from('experiments')
+          .insert([dbObj]);
+        if (error) throw error;
       }
-      const updated = [...current];
-      updated[index] = next;
-      return updated;
-    });
-    setModalState(null);
+
+      // Update local state
+      setExperiments((current) => {
+        const index = current.findIndex((experiment) => experiment.id === next.id);
+        if (index === -1) {
+          return [next, ...current];
+        }
+        const updated = [...current];
+        updated[index] = next;
+        return updated;
+      });
+      setModalState(null);
+    } catch (err) {
+      console.error('Failed to save to Supabase:', err);
+      // Fallback: save to localStorage only
+      setExperiments((current) => {
+        const index = current.findIndex((experiment) => experiment.id === next.id);
+        if (index === -1) {
+          return [next, ...current];
+        }
+        const updated = [...current];
+        updated[index] = next;
+        return updated;
+      });
+      setModalState(null);
+      // Optionally alert user
+    }
+  }
+
+  // Delete function (not exposed in UI, but available if needed)
+  async function handleDeleteExperiment(id) {
+    try {
+      const { error } = await supabase
+        .from('experiments')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+      setExperiments(current => current.filter(exp => exp.id !== id));
+    } catch (err) {
+      console.error('Failed to delete from Supabase:', err);
+      // Fallback: remove from state anyway
+      setExperiments(current => current.filter(exp => exp.id !== id));
+    }
   }
 
   function handleExportCsv() {
@@ -1870,6 +2075,10 @@ export default function ExperimentNotebook() {
   async function handleCopyAll() {
     const text = exportTsv(sortedExperiments);
     await window.navigator.clipboard?.writeText(text);
+  }
+
+  if (loading) {
+    return <div className="lab-section-panel">Loading experiments...</div>;
   }
 
   return (
