@@ -1718,6 +1718,7 @@ export default function ExperimentNotebook() {
   const [search, setSearch] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
   const [modalState, setModalState] = useState(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
   const { googleToken, user } = useAuth(); // added user from auth context
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
   const [selectedExperiment, setSelectedExperiment] = useState(null);
@@ -2174,9 +2175,54 @@ export default function ExperimentNotebook() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                   <button type="button" className="toolbar-button" onClick={() => setModalState({ mode: 'edit', experiment })}>
                     Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="toolbar-button"
+                    style={
+                      confirmingDeleteId === experiment.id
+                        ? { background: '#dc2626', color: '#fff', border: '1px solid #dc2626' }
+                        : { color: '#dc2626', border: '1px solid #dc2626' }
+                    }
+                    onClick={async () => {
+                      if (confirmingDeleteId === experiment.id) {
+                        try {
+                          const { error } = await supabase
+                            .from('experiments')
+                            .delete()
+                            .eq('id', experiment.id);
+                          if (error) throw error;
+
+                          setExperiments((current) => current.filter((exp) => exp.id !== experiment.id));
+
+                          // Also update localStorage directly
+                          const local = loadJson(STORAGE_KEY, []);
+                          const filtered = local.filter((exp) => exp.id !== experiment.id);
+                          saveExperiments(filtered);
+
+                          setConfirmingDeleteId(null);
+                        } catch (err) {
+                          console.error('Failed to delete experiment:', err);
+                        }
+                      } else {
+                        setConfirmingDeleteId(experiment.id);
+                      }
+                    }}
+                    onBlur={() => {
+                      setTimeout(() => {
+                        setConfirmingDeleteId((currentId) => {
+                          if (currentId === experiment.id) {
+                            return null;
+                          }
+                          return currentId;
+                        });
+                      }, 150);
+                    }}
+                  >
+                    {confirmingDeleteId === experiment.id ? 'Confirm?' : 'Delete'}
                   </button>
                 </div>
 
