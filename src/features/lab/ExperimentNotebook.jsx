@@ -417,10 +417,6 @@ function toCamelCase(row) {
   };
 }
 
-function saveExperiments(experiments) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(experiments));
-}
-
 function statusTone(status) {
   if (status === 'Complete') {
     return 'green';
@@ -1731,13 +1727,6 @@ export default function ExperimentNotebook() {
   // Define localStorage key for Drive sheet mapping
   const DRIVE_SHEETS_KEY = 'benchmind_drive_sheets';
 
-  // Backup: save to localStorage whenever experiments change
-  useEffect(() => {
-    if (experiments.length > 0) {
-      saveExperiments(experiments);
-    }
-  }, [experiments]);
-
   // Helper to migrate localStorage to Supabase
   async function migrateLocalToSupabase() {
     try {
@@ -2197,11 +2186,6 @@ export default function ExperimentNotebook() {
                           if (error) throw error;
 
                           setExperiments((current) => current.filter((exp) => exp.id !== experiment.id));
-
-                          // Also update localStorage directly
-                          const local = loadJson(STORAGE_KEY, []);
-                          const filtered = local.filter((exp) => exp.id !== experiment.id);
-                          saveExperiments(filtered);
 
                           setConfirmingDeleteId(null);
                         } catch (err) {
