@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const virusTypes = ['AAV', 'Lentivirus', 'Retrovirus', 'Adenovirus', 'Other'];
 const titerUnits = ['gc/mL', 'TU/mL', 'IU/mL', 'PFU/mL', 'vg/mL'];
@@ -123,8 +124,9 @@ function emptyUseForm() {
   };
 }
 
-function stockRecord(stock) {
+function stockRecord(stock, userId) {
   return {
+    user_id: userId,
     id: stock.id,
     name: stock.name,
     virus_type: stock.virusType,
@@ -467,6 +469,7 @@ function UseModal({ stock, onClose, onSave }) {
 }
 
 export default function VirusStockRegistry() {
+  const { user } = useAuth();
   const [stocks, setStocks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -563,7 +566,7 @@ export default function VirusStockRegistry() {
     if (activeModal?.mode === 'add') {
       const { data, error } = await supabase
         .from('virus_stocks')
-        .insert([stockRecord(next)])
+        .insert([stockRecord(next, user?.id)])
         .select()
         .single();
       if (!error && data) {
@@ -572,7 +575,7 @@ export default function VirusStockRegistry() {
     } else {
       const { error } = await supabase
         .from('virus_stocks')
-        .update(stockRecord(next))
+        .update(stockRecord(next, user?.id))
         .eq('id', editingStockId);
       if (!error) {
         setStocks((current) => current.map((stock) =>
@@ -598,6 +601,7 @@ export default function VirusStockRegistry() {
         volume_used_ul: used,
         remaining_after: remainingAfter,
         notes: '',
+        user_id: user?.id,
       }]);
 
     const { error: updateError } = await supabase

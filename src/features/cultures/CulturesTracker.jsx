@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import MediaReagents from './MediaReagents';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const STORAGE_KEY = 'benchmind_cultures';
 
@@ -149,8 +150,9 @@ function saveCultures(cultures) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cultures));
 }
 
-function cultureRecord(culture) {
+function cultureRecord(culture, userId) {
   return {
+    user_id: userId,
     id: culture.id,
     name: culture.name,
     cell_type: culture.type,
@@ -637,6 +639,7 @@ function SplitScheduleChart({ cultures, onBarClick }) {
 }
 
 export default function CulturesTracker() {
+  const { user } = useAuth();
   const [activeSection, setActiveSection] = useState('cell-lines');
   const [cultures, setCultures] = useState([]);
   const [search, setSearch] = useState('');
@@ -778,7 +781,7 @@ export default function CulturesTracker() {
 
       try {
         console.log('Attempting Supabase insert:', newCulture);
-        const { data, error } = await supabase.from('cultures').insert([cultureRecord(newCulture)]);
+        const { data, error } = await supabase.from('cultures').insert([cultureRecord(newCulture, user?.id)]);
         console.log('Supabase insert result:', data, error);
         if (error) {
           throw error;
@@ -789,6 +792,7 @@ export default function CulturesTracker() {
             culture_id: newCulture.id,
             split_date: nextEntry.date,
             passage_number: nextEntry.passageNumber,
+            user_id: user?.id,
           },
         ]);
 
@@ -819,7 +823,7 @@ export default function CulturesTracker() {
       try {
         const { error: updateError } = await supabase
           .from('cultures')
-          .update(cultureRecord({ ...newCulture, id: editingCultureId }))
+          .update(cultureRecord({ ...newCulture, id: editingCultureId }, user?.id))
           .eq('id', editingCultureId);
 
         if (updateError) {
@@ -892,6 +896,7 @@ export default function CulturesTracker() {
             culture_id: editingCultureId,
             split_date: newEntry.date,
             passage_number: newEntry.passageNumber,
+            user_id: user?.id,
           },
         ]);
 

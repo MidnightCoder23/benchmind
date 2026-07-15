@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const STATUS_COLORS = {
   'complete': { bg: '#bbf7d0', border: '#4ade80', text: '#14532d', label: 'Complete' },
@@ -34,6 +35,7 @@ function getMonthsBetween(start, end) {
 }
 
 export default function ProgressTracker() {
+  const { user } = useAuth();
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [activeProjectId, setActiveProjectId] = useState(null);
@@ -86,7 +88,7 @@ export default function ProgressTracker() {
 
   async function addProject() {
     if (!newProjectName.trim()) return;
-    const { data } = await supabase.from('projects').insert({ name: newProjectName.trim() }).select().single();
+    const { data } = await supabase.from('projects').insert({ name: newProjectName.trim(), user_id: user?.id }).select().single();
     if (data) {
       setProjects(prev => [...prev, data]);
       setActiveProjectId(data.id);
@@ -115,6 +117,7 @@ export default function ProgressTracker() {
       status: 'upcoming',
       is_project_header: isHeader,
       order_index: maxOrder,
+      user_id: user?.id,
     }).select().single();
     if (data) setTasks(prev => [...prev, data]);
   }

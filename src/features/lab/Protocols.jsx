@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const categories = [
   'Cell Culture',
@@ -183,6 +184,7 @@ function ProtocolCard({ protocol, onEdit, onDelete, onAddComment }) {
 }
 
 export default function Protocols() {
+  const { user } = useAuth();
   const [protocols, setProtocols] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -226,6 +228,7 @@ export default function Protocols() {
       notes: protocol.notes,
       pdf_url: protocol.driveUrl,
       comments: protocol.comments || [],
+      user_id: user?.id,
     };
 
     if (activeModal?.mode === 'add') {

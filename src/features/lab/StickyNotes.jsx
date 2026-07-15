@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 const colors = ['yellow', 'pink', 'blue', 'green', 'purple'];
 
 function makeId() {
@@ -15,6 +16,7 @@ function colorLabel(color) {
 }
 
 export default function StickyNotes() {
+  const { user } = useAuth();
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
@@ -60,7 +62,7 @@ export default function StickyNotes() {
     };
     const { data, error } = await supabase
       .from('sticky_notes')
-      .insert([{ id: newNote.id, content: '', color: 'yellow' }])
+      .insert([{ id: newNote.id, content: '', color: 'yellow', user_id: user?.id }])
       .select()
       .single();
     if (!error && data) {

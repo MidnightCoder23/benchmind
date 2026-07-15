@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const categories = ['Cell Culture Media', 'Supplement', 'Reagent', 'Freezing Media', 'Other'];
 const units = ['mL', 'µL', 'mg', 'µg', '%', 'x'];
@@ -220,6 +221,7 @@ function RecipeModal({ title, initialValue, onClose, onSave }) {
 }
 
 export default function MediaReagents() {
+  const { user } = useAuth();
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -280,6 +282,7 @@ export default function MediaReagents() {
       notes: notes || '',
       expiry_date: expiryDate,
       recipe: { category, components, storage, reminderDays, datePrepared },
+      user_id: user?.id,
     };
 
     if (activeModal?.mode === 'add') {

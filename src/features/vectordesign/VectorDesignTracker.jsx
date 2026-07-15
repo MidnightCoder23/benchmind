@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const STATUSES = ['planning', 'cloning', 'packaged', 'tested', 'archived'];
 const CLONING_STATUSES = ['designed', 'in_progress', 'complete', 'failed'];
@@ -96,8 +97,9 @@ function emptyDesignForm() {
   };
 }
 
-function designRecord(design) {
+function designRecord(design, userId) {
   return {
+    user_id: userId,
     name: design.name.trim(),
     status: design.status,
     capsid_serotype: design.capsidSerotype,
@@ -121,6 +123,7 @@ function designRecord(design) {
 }
 
 export default function VectorDesignTracker() {
+  const { user } = useAuth();
   const [designs, setDesigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -231,7 +234,7 @@ export default function VectorDesignTracker() {
     if (activeModal?.mode === 'add') {
       if (!usingLocalFallback) {
         try {
-          const record = { ...designRecord(next), id: next.id };
+          const record = { ...designRecord(next, user?.id), id: next.id };
           const { data, error } = await supabase
             .from('vector_designs')
             .insert([record])
@@ -255,7 +258,7 @@ export default function VectorDesignTracker() {
         try {
           const { error } = await supabase
             .from('vector_designs')
-            .update(designRecord(next))
+            .update(designRecord(next, user?.id))
             .eq('id', editingDesignId);
 
           if (error) throw error;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const suggestedTags = [
   'CRISPRa',
@@ -294,6 +295,7 @@ function RelatedPapersModal({ open, loading, error, sourcePaper, suggestions, on
 }
 
 export default function ResearchPage() {
+  const { user } = useAuth();
   const [activeSection, setActiveSection] = useState('my-papers');
   const [papers, setPapers] = useState([]);
   const [papersLoading, setPapersLoading] = useState(true);
@@ -473,6 +475,7 @@ export default function ResearchPage() {
     const { data, error } = await supabase
       .from('papers')
       .insert([{
+        user_id: user?.id,
         id: paper.id,
         title: paper.title,
         authors: paper.authors,
