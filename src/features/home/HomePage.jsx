@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getCalculatorById } from '../calculators/calculatorCatalog';
 import { supabase } from '../../lib/supabase';
-
+import { useAuth } from '../../contexts/AuthContext'; // fixed import
 
 const categoryColors = {
   Experiment: '#c4b5fd',
@@ -89,6 +89,14 @@ function pushRecentCalculator(id) {
   }
 }
 
+// Helper to normalize any date input to YYYY-MM-DD
+function normalizeDateKey(dateInput) {
+  if (!dateInput) return null;
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10);
+}
+
 const HEATMAP_WEIGHTS = {
   Experiment: 3, 'Hood Work': 3,
   'Lab Meeting': 2, Presentation: 2, Training: 2,
@@ -107,14 +115,19 @@ function ActivityHeatmap({ tasks }) {
 
   const completedByDate = {};
   tasks.filter(t => t.done).forEach(t => {
-    if (!t.date) return;
+    if (!t.date) {
+      console.warn('Completed task missing date:', t);
+      return;
+    }
+    const dateKey = normalizeDateKey(t.date);
+    if (!dateKey) return;
     const cat = t.category || '';
-    if (!completedByDate[t.date]) completedByDate[t.date] = { weight: 0, hasOOO: false, hasNonOOO: false };
+    if (!completedByDate[dateKey]) completedByDate[dateKey] = { weight: 0, hasOOO: false, hasNonOOO: false };
     if (cat === 'OOO') {
-      completedByDate[t.date].hasOOO = true;
+      completedByDate[dateKey].hasOOO = true;
     } else {
-      completedByDate[t.date].weight += HEATMAP_WEIGHTS[cat] ?? 1;
-      completedByDate[t.date].hasNonOOO = true;
+      completedByDate[dateKey].weight += HEATMAP_WEIGHTS[cat] ?? 1;
+      completedByDate[dateKey].hasNonOOO = true;
     }
   });
 
@@ -133,7 +146,7 @@ function ActivityHeatmap({ tasks }) {
   while (cursor <= today) {
     const week = [];
     for (let d = 0; d < 7; d++) {
-      const dateStr = cursor.toISOString().slice(0, 10);
+      const dateStr = cursor.toISOString().slice(0, 10); // already YYYY-MM-DD
       const isFuture = cursor > today;
       week.push({ dateStr, isFuture });
       cursor.setDate(cursor.getDate() + 1);
@@ -162,7 +175,7 @@ function ActivityHeatmap({ tasks }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
           <span>Less</span>
-          {['#f3f4f6','#e9d5ff','#c084fc','#a855f7'].map(c => (
+          {['#f3f4f6', '#e9d5ff', '#c084fc', '#a855f7'].map(c => (
             <span key={c} style={{ width: '12px', height: '12px', borderRadius: '2px', background: c, display: 'inline-block' }} />
           ))}
           <span>More</span>
@@ -216,6 +229,8 @@ function ActivityHeatmap({ tasks }) {
 }
 
 export default function HomePage({ onLaunchCalculator }) {
+  const { user } = useAuth(); // now correctly destructured
+
   const [username, setUsername] = useState(() => (typeof window === 'undefined' ? '' : window.localStorage.getItem('benchmind_username') || ''));
   const [draftName, setDraftName] = useState('');
   const [weeklyTasks, setWeeklyTasks] = useState([]);
@@ -231,6 +246,10 @@ export default function HomePage({ onLaunchCalculator }) {
 
   useEffect(() => {
     async function fetchPlannerTasks() {
+      if (!user) {
+        setWeeklyTasks([]);
+        return;
+      }
       const { data, error } = await supabase
         .from('planner_tasks')
         .select('*');
@@ -245,7 +264,7 @@ export default function HomePage({ onLaunchCalculator }) {
       }
     }
     fetchPlannerTasks();
-  }, []);
+  }, [user]);
 
   const timeGreeting = useMemo(() => greetingForHour(new Date().getHours()), []);
 
@@ -294,24 +313,24 @@ export default function HomePage({ onLaunchCalculator }) {
   const mediaStats = useMemo(() => {
     const recipes = readJson('benchmind_media_reagents', []);
     if (!Array.isArray(recipes)) return { expiringSoon: 0 };
-    
+
     const now = new Date();
     const offset = now.getTimezoneOffset();
     const today = new Date(now.getTime() - offset * 60 * 1000);
-    today.setUTCHours(0,0,0,0);
+    today.setUTCHours(0, 0, 0, 0);
 
     const expiringSoon = recipes.filter(recipe => {
       if (!recipe.datePrepared || !recipe.reminderDays) return false;
-      
+
       const prepDate = new Date(`${recipe.datePrepared}T00:00:00`);
       if (Number.isNaN(prepDate.getTime())) return false;
-      
+
       const expiryDate = new Date(prepDate);
       expiryDate.setDate(expiryDate.getDate() + Number(recipe.reminderDays));
-      
+
       const diffTime = expiryDate.getTime() - today.getTime();
       const diffDays = diffTime / (1000 * 60 * 60 * 24);
-      
+
       return diffDays <= 3;
     }).length;
 
