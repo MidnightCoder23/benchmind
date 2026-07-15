@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 const categories = [
   { value: 'Experiment', label: 'Experiment', tone: 'lavender' },
@@ -164,6 +165,7 @@ function TaskModal({ task, date, onClose, onSave, onDelete }) {
 }
 
 export default function WeeklyPlanner() {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalData, setModalData] = useState(null); // { task }
@@ -219,6 +221,7 @@ export default function WeeklyPlanner() {
       text: task.text,
       category: task.category,
       completed: task.done,
+      user_id: user?.id,
     };
 
     const exists = tasks.find((t) => t.id === task.id);
