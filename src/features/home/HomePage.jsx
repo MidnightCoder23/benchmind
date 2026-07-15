@@ -50,18 +50,6 @@ function readJson(key, fallback) {
   }
 }
 
-function loadCultures() {
-  return readJson('benchmind_cultures', []);
-}
-
-function loadStocks() {
-  return readJson('benchmind_virus_stocks', []);
-}
-
-function loadExperiments() {
-  return readJson('benchmind_experiments', []);
-}
-
 function countDaysSince(date) {
   if (!date) {
     return null;
@@ -244,6 +232,85 @@ export default function HomePage({ onLaunchCalculator }) {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState('');
 
+  // ----- NEW: state for Supabase tables (replacing localStorage) -----
+  const [cultures, setCultures] = useState([]);
+  const [stocks, setStocks] = useState([]);
+  const [experiments, setExperiments] = useState([]);
+
+  // ----- Supabase fetches for cultures, stocks, experiments (gated on user) -----
+  useEffect(() => {
+    async function fetchCultures() {
+      if (!user) {
+        setCultures([]);
+        return;
+      }
+      const { data, error } = await supabase.from('cultures').select('*');
+      if (!error && data) {
+        // Map snake_case to camelCase to match existing logic
+        const mapped = data.map(row => ({
+          id: row.id,
+          name: row.name,
+          status: row.status,
+          dateOfLastSplit: row.date_of_last_split,
+          splitIntervalDays: row.split_interval_days,
+          mycoplasmaResult: row.mycoplasma_result,
+          lastMycoplasmaTestDate: row.last_mycoplasma_test_date,
+          history: row.history, // JSON array of split history
+        }));
+        setCultures(mapped);
+      } else {
+        setCultures([]);
+      }
+    }
+    fetchCultures();
+  }, [user]);
+
+  useEffect(() => {
+    async function fetchStocks() {
+      if (!user) {
+        setStocks([]);
+        return;
+      }
+      const { data, error } = await supabase.from('virus_stocks').select('*');
+      if (!error && data) {
+        const mapped = data.map(row => ({
+          id: row.id,
+          name: row.name,
+          status: row.status,
+          volumeRemaining: row.volume_remaining,
+          usageHistory: row.usage_history, // JSON array
+        }));
+        setStocks(mapped);
+      } else {
+        setStocks([]);
+      }
+    }
+    fetchStocks();
+  }, [user]);
+
+  useEffect(() => {
+    async function fetchExperiments() {
+      if (!user) {
+        setExperiments([]);
+        return;
+      }
+      const { data, error } = await supabase.from('experiments').select('*');
+      if (!error && data) {
+        const mapped = data.map(row => ({
+          id: row.id,
+          title: row.title,
+          date: row.date, // or date_added
+          status: row.status,
+        }));
+        setExperiments(mapped);
+      } else {
+        setExperiments([]);
+      }
+    }
+    fetchExperiments();
+  }, [user]);
+
+  // ----- planner_tasks fetch (unchanged) -----
   useEffect(() => {
     async function fetchPlannerTasks() {
       if (!user) {
@@ -268,14 +335,7 @@ export default function HomePage({ onLaunchCalculator }) {
 
   const timeGreeting = useMemo(() => greetingForHour(new Date().getHours()), []);
 
-  const cultures = useMemo(() => loadCultures(), []);
-  const stocks = useMemo(() => loadStocks(), []);
-  const experiments = useMemo(() => loadExperiments(), []);
-  const recentIds = useMemo(() => {
-    const stored = readJson('benchmind_recent', []);
-    return Array.isArray(stored) ? stored.slice(0, 6) : [];
-  }, []);
-
+  // ----- Stats computed from Supabase state (replaces localStorage read) -----
   const cultureStats = useMemo(() => {
     const active = cultures.filter((culture) => ['Healthy', 'Concerning'].includes(culture.status)).length;
     const dueForSplit = cultures.filter((culture) => {
@@ -337,6 +397,11 @@ export default function HomePage({ onLaunchCalculator }) {
     return { expiringSoon };
   }, []);
 
+  const recentIds = useMemo(() => {
+    const stored = readJson('benchmind_recent', []);
+    return Array.isArray(stored) ? stored.slice(0, 6) : [];
+  }, []);
+
   const todayTasks = useMemo(() => {
     const now = new Date();
     const offset = now.getTimezoneOffset();
@@ -369,6 +434,7 @@ export default function HomePage({ onLaunchCalculator }) {
     return date;
   }, []);
 
+  // ----- collectWeekData now uses Supabase state instead of localStorage -----
   function collectWeekData() {
     const now = new Date();
     const weekStart = new Date(now);
@@ -389,16 +455,15 @@ export default function HomePage({ onLaunchCalculator }) {
     const completedTasks = weekTasks.filter((task) => task.done);
     const incompleteTasks = weekTasks.filter((task) => !task.done);
 
-    const experimentsList = readJson('benchmind_experiments', []);
-    const experimentsArray = Array.isArray(experimentsList) ? experimentsList : [];
+    // Use Supabase state instead of localStorage
+    const experimentsArray = experiments;
     const newExperiments = experimentsArray.filter((experiment) => isThisWeek(experiment.date));
 
     const completedExperiments = experimentsArray.filter(
       (experiment) => experiment.status === 'Complete' && isThisWeek(experiment.date)
     );
 
-    const culturesList = readJson('benchmind_cultures', []);
-    const culturesArray = Array.isArray(culturesList) ? culturesList : [];
+    const culturesArray = cultures;
     const splitsThisWeek = [];
     culturesArray.forEach((culture) => {
       if (Array.isArray(culture.history)) {
@@ -410,8 +475,7 @@ export default function HomePage({ onLaunchCalculator }) {
       }
     });
 
-    const stocksList = readJson('benchmind_virus_stocks', []);
-    const stocksArray = Array.isArray(stocksList) ? stocksList : [];
+    const stocksArray = stocks;
     const stocksUsed = [];
     stocksArray.forEach((stock) => {
       if (Array.isArray(stock.usageHistory)) {
