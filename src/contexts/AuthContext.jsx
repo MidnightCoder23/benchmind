@@ -7,6 +7,7 @@ import {
     signOutGoogle,
     getGoogleToken,
     setGoogleToken,
+    fetchGoogleUserEmail, // new import
 } from '../lib/googleAuth';
 
 const AuthContext = createContext({});
@@ -24,6 +25,8 @@ export const AuthProvider = ({ children }) => {
     const [session, setSession] = useState(null);
     const [loading, setLoading] = useState(true);
     const [googleToken, setGoogleTokenState] = useState(getGoogleToken());
+    // New state for Google email
+    const [googleEmail, setGoogleEmail] = useState(localStorage.getItem('google_email'));
 
     useEffect(() => {
         // Check for existing session on mount
@@ -54,18 +57,22 @@ export const AuthProvider = ({ children }) => {
         };
     }, []);
 
-    const signOut = async () => {
-        await supabase.auth.signOut();
-        setUser(null);
-        setSession(null);
-    };
-
     const connectGoogle = async () => {
         try {
             const token = await signInWithGoogle();
             if (token) {
                 setGoogleToken(token);
                 setGoogleTokenState(token);
+                // Fetch and store Google email
+                try {
+                    const email = await fetchGoogleUserEmail(token);
+                    if (email) {
+                        setGoogleEmail(email);
+                        localStorage.setItem('google_email', email);
+                    }
+                } catch (emailError) {
+                    console.error('Error fetching Google email:', emailError);
+                }
             }
         } catch (error) {
             console.error('Error connecting Google account:', error);
@@ -75,12 +82,23 @@ export const AuthProvider = ({ children }) => {
     const disconnectGoogle = async () => {
         try {
             await signOutGoogle();
-            // Clear localStorage key as specified
+            // Clear existing token-storage keys
             localStorage.removeItem('google_access_token');
             setGoogleTokenState(null);
+            // Clear Google email
+            setGoogleEmail(null);
+            localStorage.removeItem('google_email');
         } catch (error) {
             console.error('Error disconnecting Google account:', error);
         }
+    };
+
+    // signOut now calls disconnectGoogle before signing out of Supabase
+    const signOut = async () => {
+        await disconnectGoogle(); // clear Google Drive connection first
+        await supabase.auth.signOut();
+        setUser(null);
+        setSession(null);
     };
 
     const value = {
@@ -91,6 +109,7 @@ export const AuthProvider = ({ children }) => {
         googleToken,
         connectGoogle,
         disconnectGoogle,
+        googleEmail, // new context value
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

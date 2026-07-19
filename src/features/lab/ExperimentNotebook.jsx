@@ -1727,49 +1727,6 @@ export default function ExperimentNotebook() {
   // Define localStorage key for Drive sheet mapping
   const DRIVE_SHEETS_KEY = 'benchmind_drive_sheets';
 
-  // Helper to migrate localStorage to Supabase
-  async function migrateLocalToSupabase() {
-    try {
-      const local = loadJson(STORAGE_KEY, []);
-      if (local.length === 0) return;
-
-      // Fetch existing ids from Supabase
-      const { data: existing, error } = await supabase
-        .from('experiments')
-        .select('id');
-
-      if (error) {
-        console.error('Migration: failed to fetch existing ids', error);
-        return;
-      }
-
-      const existingIds = new Set(existing?.map(e => e.id) || []);
-      const toInsert = local
-        .filter(e => !existingIds.has(e.id))
-        .map(e => {
-          const snake = toSnakeCase(e);
-          return {
-            ...snake,
-            user_id: user.id,
-            passage_number: e.passageNumber ? parseInt(e.passageNumber) || null : null,
-          };
-        });
-
-      if (toInsert.length > 0) {
-        const { error: insertError } = await supabase
-          .from('experiments')
-          .insert(toInsert);
-        if (insertError) {
-          console.error('Migration: insert failed', insertError);
-        } else {
-          console.log(`Migrated ${toInsert.length} experiments to Supabase.`);
-        }
-      }
-    } catch (err) {
-      console.error('Migration error:', err);
-    }
-  }
-
   // Fetch experiments from Supabase
   async function fetchExperiments() {
     try {
@@ -1780,14 +1737,7 @@ export default function ExperimentNotebook() {
 
       if (error) {
         console.error('Supabase fetch error:', error);
-        // fallback: try loading from localStorage
-        const local = loadJson(STORAGE_KEY, []);
-        if (local.length > 0) {
-          setExperiments(local.map(exp => ({
-            ...exp,
-            plateLayout: normalizePlateLayout(exp.plateLayout, exp.experimentDesign),
-          })));
-        }
+        setExperiments([]);
         return;
       }
 
@@ -1802,18 +1752,11 @@ export default function ExperimentNotebook() {
       setExperiments(mapped);
     } catch (err) {
       console.error('Error fetching experiments:', err);
-      // fallback to localStorage
-      const local = loadJson(STORAGE_KEY, []);
-      if (local.length > 0) {
-        setExperiments(local.map(exp => ({
-          ...exp,
-          plateLayout: normalizePlateLayout(exp.plateLayout, exp.experimentDesign),
-        })));
-      }
+      setExperiments([]);
     }
   }
 
-  // On mount: fetch experiments (no auth needed, falls back to localStorage)
+  // On mount: fetch experiments (no auth needed, no localStorage fallback)
   useEffect(() => {
     const fetchData = async () => {
       await fetchExperiments();
@@ -1823,14 +1766,14 @@ export default function ExperimentNotebook() {
   }, []);
 
   // Migration: runs only when user is available (auth ready)
-  // REPLACED with new useEffect as requested
   useEffect(() => {
-    if (!user) return
+    if (!user) return;
     const migrate = async () => {
-      const local = JSON.parse(localStorage.getItem('benchmind_experiments') || '[]')
-      if (local.length === 0) return
-      const { data: existing } = await supabase.from('experiments').select('id')
-      const existingIds = new Set(existing?.map(e => e.id) || [])
+      const local = JSON.parse(localStorage.getItem('benchmind_experiments') || '[]');
+      if (local.length === 0) return;
+
+      const { data: existing } = await supabase.from('experiments').select('id');
+      const existingIds = new Set(existing?.map(e => e.id) || []);
       const toInsert = local
         .filter(e => !existingIds.has(e.id))
         .map(e => ({
@@ -1850,15 +1793,22 @@ export default function ExperimentNotebook() {
           math_notes: e.mathNotes || null,
           observations: e.observations || null,
           summary: e.summary || null,
-        }))
+        }));
+
       if (toInsert.length > 0) {
-        const { error } = await supabase.from('experiments').insert(toInsert)
-        if (error) console.error('Migration error:', error)
-        else console.log('Migration succeeded:', toInsert.length, 'rows inserted')
+        const { error } = await supabase.from('experiments').insert(toInsert);
+        if (error) {
+          console.error('Migration error:', error);
+          return;
+        }
+        console.log('Migration succeeded:', toInsert.length, 'rows inserted');
       }
-    }
-    migrate()
-  }, [user])
+
+      // Remove the localStorage key after successful migration or if nothing to insert
+      localStorage.removeItem('benchmind_experiments');
+    };
+    migrate();
+  }, [user]);
 
   const sortedExperiments = useMemo(() => {
     return [...experiments].sort((a, b) => {

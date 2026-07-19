@@ -31,7 +31,8 @@ export function initGoogleAuth() {
     const scopes = [
         'https://www.googleapis.com/auth/drive.file',
         'https://www.googleapis.com/auth/spreadsheets',
-        'https://www.googleapis.com/auth/documents'
+        'https://www.googleapis.com/auth/documents',
+        'https://www.googleapis.com/auth/userinfo.email'   // Added 'email' scope
     ].join(' ');
 
     try {
@@ -145,5 +146,29 @@ export function setGoogleToken(token) {
         localStorage.setItem('google_access_token', token);
     } else {
         console.warn('Invalid token provided to setGoogleToken');
+    }
+}
+
+/**
+ * Fetches the user's email address using the provided access token.
+ * @param {string} accessToken - The OAuth2 access token.
+ * @returns {Promise<string|null>} - Resolves with the email string, or null on failure.
+ */
+export async function fetchGoogleUserEmail(accessToken) {
+    try {
+        const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: {
+                'Authorization': `Bearer ${accessToken}`
+            }
+        });
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const data = await response.json();
+        return data.email || null;
+    } catch {
+        return null;
     }
 }
