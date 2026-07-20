@@ -1,4 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+
+const LAST_DRIVE_SYNC_KEY = 'benchmind_last_drive_sync';
+
+function formatRelativeTime(value) {
+  if (!value) return 'Never';
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return 'Never';
+
+  const diffMs = Date.now() - timestamp;
+  if (diffMs < 60 * 1000) return 'just now';
+
+  const minutes = Math.floor(diffMs / (60 * 1000));
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+
+  const years = Math.floor(months / 12);
+  return `${years} year${years === 1 ? '' : 's'} ago`;
+}
 
 function loadSearchIndex() {
   const results = [];
@@ -115,9 +142,11 @@ function loadSearchIndex() {
 }
 
 export default function DashboardShell({ children, activeSection, onSectionChange, onSplitOpen, isSplitOpen }) {
+  const { googleToken, googleEmail, connectGoogle, disconnectGoogle, signOut } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsName, setSettingsName] = useState('');
   const [settingsTheme, setSettingsTheme] = useState('light');
+  const [lastDriveSync, setLastDriveSync] = useState('');
   const [clearConfirm, setClearConfirm] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,6 +169,7 @@ export default function DashboardShell({ children, activeSection, onSectionChang
     setSettingsName(window.localStorage.getItem('benchmind_username') || '');
     const savedTheme = window.localStorage.getItem('benchmind_theme') || (document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light');
     setSettingsTheme(savedTheme === 'dark' ? 'dark' : 'light');
+    setLastDriveSync(window.localStorage.getItem(LAST_DRIVE_SYNC_KEY) || '');
     setClearConfirm(false);
   }, [settingsOpen]);
 
@@ -437,6 +467,84 @@ export default function DashboardShell({ children, activeSection, onSectionChang
                   onClick={() => applyTheme('dark')}
                 >
                   🌙 Dark
+                </button>
+              </div>
+            </section>
+
+            <section className="settings-section">
+              <h3>Account</h3>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                  padding: '12px 14px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  background: 'var(--color-surface)',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', fontWeight: 600 }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '999px',
+                        background: googleToken ? '#059669' : 'var(--color-text-muted)',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span>
+                      {googleToken
+                        ? googleEmail
+                          ? `Connected as ${googleEmail}`
+                          : 'Connected'
+                        : 'Not connected'}
+                    </span>
+                  </div>
+                  <p style={{ margin: '6px 0 0', fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+                    Last synced: {formatRelativeTime(lastDriveSync)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="toolbar-button"
+                  onClick={googleToken ? disconnectGoogle : connectGoogle}
+                  style={{
+                    width: 'auto',
+                    whiteSpace: 'nowrap',
+                    padding: '6px 12px',
+                    background: 'var(--color-surface)',
+                  }}
+                >
+                  {googleToken ? 'Disconnect' : 'Connect Google Drive'}
+                </button>
+              </div>
+
+              <div
+                style={{
+                  borderTop: '1px solid var(--color-border)',
+                  marginTop: '18px',
+                  paddingTop: '16px',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                }}
+              >
+                <button
+                  type="button"
+                  className="toolbar-button"
+                  onClick={signOut}
+                  style={{
+                    width: 'auto',
+                    borderColor: '#fca5a5',
+                    color: '#dc2626',
+                    background: 'rgba(254, 242, 242, 0.45)',
+                  }}
+                >
+                  Sign Out
                 </button>
               </div>
             </section>

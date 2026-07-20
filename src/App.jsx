@@ -60,7 +60,7 @@ function tickTimer(timer) {
 }
 
 function TimerApp() {
-  const { user, loading, signOut, googleToken, connectGoogle, disconnectGoogle } = useAuth();
+  const { user, loading } = useAuth();
   const [timers, setTimers] = useState(() => createPresetTimers());
   const [customName, setCustomName] = useState('Custom');
   const [customMinutes, setCustomMinutes] = useState('10');
@@ -217,33 +217,6 @@ function TimerApp() {
 
   return (
     <div className="relative">
-      <div className="absolute top-4 right-4 flex items-center gap-2">
-        {!googleToken ? (
-          <button
-            onClick={connectGoogle}
-            className="text-green-600 text-sm hover:text-green-800 focus:outline-none"
-          >
-            Connect Google Drive
-          </button>
-        ) : (
-          <div className="flex items-center gap-1 text-sm">
-            <span className="inline-block w-2 h-2 rounded-full bg-green-500"></span>
-            <span className="text-gray-700">Drive Connected</span>
-            <button
-              onClick={disconnectGoogle}
-              className="text-gray-400 text-xs hover:text-gray-600 ml-1 focus:outline-none"
-            >
-              Disconnect
-            </button>
-          </div>
-        )}
-        <button
-          onClick={signOut}
-          className="text-gray-400 text-sm hover:text-gray-600 focus:outline-none"
-        >
-          Sign out
-        </button>
-      </div>
       <DashboardPage
         timers={timers}
         customTimer={customTimer}

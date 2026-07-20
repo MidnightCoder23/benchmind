@@ -1896,6 +1896,7 @@ export default function ExperimentNotebook() {
       }
 
       setDriveMessage('✅ Saved to Drive!');
+      localStorage.setItem('benchmind_last_drive_sync', new Date().toISOString());
       setTimeout(() => setDriveMessage(''), 3000);
     } catch (err) {
       setDriveMessage('❌ Error saving to Drive');
