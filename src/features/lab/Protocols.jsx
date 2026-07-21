@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const categories = [
   'Cell Culture',
@@ -189,6 +190,7 @@ export default function Protocols() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   useEffect(() => {
     async function fetchProtocols() {
@@ -206,6 +208,9 @@ export default function Protocols() {
           driveUrl: row.pdf_url || '',
           comments: Array.isArray(row.comments) ? row.comments : [],
         })));
+        setLastUpdatedAt(new Date());
+      } else {
+        setLastUpdatedAt(null);
       }
       setLoading(false);
     }
@@ -278,6 +283,7 @@ export default function Protocols() {
 
   return (
     <>
+      <LastUpdatedLabel timestamp={lastUpdatedAt} />
       <div className="lab-toolbar" style={{ marginBottom: '24px' }}>
         <div className="week-nav">
           <button type="button" className="toolbar-button" onClick={() => setActiveModal({ mode: 'add', initialValue: emptyProtocolForm() })}>

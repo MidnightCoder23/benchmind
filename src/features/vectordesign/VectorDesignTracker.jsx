@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const STATUSES = ['planning', 'cloning', 'packaged', 'tested', 'archived'];
 const CLONING_STATUSES = ['designed', 'in_progress', 'complete', 'failed'];
@@ -131,6 +132,7 @@ export default function VectorDesignTracker() {
   const [activeModal, setActiveModal] = useState(null);
   const [editingDesignId, setEditingDesignId] = useState(null);
   const [usingLocalFallback, setUsingLocalFallback] = useState(false);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   // Load from Supabase
   const loadDesigns = async () => {
@@ -148,6 +150,7 @@ export default function VectorDesignTracker() {
         setDesigns(mapped);
         window.localStorage.setItem('benchmind_vector_designs', JSON.stringify(mapped));
         setUsingLocalFallback(false);
+        setLastUpdatedAt(new Date());
       }
     } catch (err) {
       console.warn('Vector designs query failed, falling back to localStorage:', err);
@@ -155,6 +158,7 @@ export default function VectorDesignTracker() {
       const loaded = raw ? JSON.parse(raw) : [];
       setDesigns(loaded.map(row => createVectorDesign(row)));
       setUsingLocalFallback(true);
+      setLastUpdatedAt(null);
     } finally {
       setLoading(false);
     }
@@ -329,6 +333,7 @@ export default function VectorDesignTracker() {
       <div className="workspace-intro">
         <h2>📐 Vector Design Tracker</h2>
         <p>Catalog, query, and status-track plasmid designs, insert payloads, promoter combinations, and packaging titer data.</p>
+        <LastUpdatedLabel timestamp={lastUpdatedAt} />
         {usingLocalFallback && (
           <div style={{ marginTop: '8px', padding: '6px 12px', background: '#fffbeb', border: '1px solid #fef3c7', borderRadius: '6px', color: '#b45309', fontSize: '0.82rem', fontWeight: 600 }}>
             ⚠️ Offline Fallback Mode: Changes are saved to local storage.

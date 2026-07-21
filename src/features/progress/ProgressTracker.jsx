@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const STATUS_COLORS = {
   'complete': { bg: '#bbf7d0', border: '#4ade80', text: '#14532d', label: 'Complete' },
@@ -47,14 +48,20 @@ export default function ProgressTracker() {
   const [dragOverTaskId, setDragOverTaskId] = useState(null);
   // Change 1 – compact mode state
   const [compactMode, setCompactMode] = useState(false);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const { data: proj } = await supabase.from('projects').select('*').order('created_at');
-      const { data: tsk } = await supabase.from('project_tasks').select('*').order('order_index');
-      if (proj) { setProjects(proj); if (proj.length > 0 && !activeProjectId) setActiveProjectId(proj[0].id); }
-      if (tsk) setTasks(tsk);
+      const { data: proj, error: projectError } = await supabase.from('projects').select('*').order('created_at');
+      const { data: tsk, error: taskError } = await supabase.from('project_tasks').select('*').order('order_index');
+      if (!projectError && !taskError) {
+        if (proj) { setProjects(proj); if (proj.length > 0 && !activeProjectId) setActiveProjectId(proj[0].id); }
+        if (tsk) setTasks(tsk);
+        setLastUpdatedAt(new Date());
+      } else {
+        setLastUpdatedAt(null);
+      }
       setLoading(false);
     }
     load();
@@ -285,6 +292,7 @@ export default function ProgressTracker() {
         <div>
           <h2 style={{ color: 'var(--color-primary)', margin: 0 }}>Progress Tracker</h2>
           <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', margin: '4px 0 0' }}>Track your PhD projects and milestones on a timeline.</p>
+          <LastUpdatedLabel timestamp={lastUpdatedAt} />
         </div>
       </div>
 

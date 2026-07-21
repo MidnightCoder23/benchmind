@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext'; // changed from '../../contexts/AuthContext'
 import DriveFolderPicker from '../../components/shared/DriveFolderPicker';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 import { createSpreadsheet, writeSheetData, addSheetAndWrite } from '../../lib/driveService';
 import { supabase } from '../../lib/supabase';
 
@@ -1720,6 +1721,7 @@ export default function ExperimentNotebook() {
   const [selectedExperiment, setSelectedExperiment] = useState(null);
   const [savingToDrive, setSavingToDrive] = useState(false);
   const [driveMessage, setDriveMessage] = useState('');
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const cultureOptions = useMemo(() => loadCultureOptions(), [experiments.length]);
   const culturePassages = useMemo(() => loadCulturePassages(), [experiments.length]);
   const stockOptions = useMemo(() => loadStockOptions(), [experiments.length]);
@@ -1738,6 +1740,7 @@ export default function ExperimentNotebook() {
       if (error) {
         console.error('Supabase fetch error:', error);
         setExperiments([]);
+        setLastUpdatedAt(null);
         return;
       }
 
@@ -1750,9 +1753,11 @@ export default function ExperimentNotebook() {
         };
       });
       setExperiments(mapped);
+      setLastUpdatedAt(new Date());
     } catch (err) {
       console.error('Error fetching experiments:', err);
       setExperiments([]);
+      setLastUpdatedAt(null);
     }
   }
 
@@ -2027,6 +2032,7 @@ export default function ExperimentNotebook() {
       <div className="workspace-intro">
         <h2>Experiment Notebook</h2>
         <p>Keep the setup, math, and outcome of each experiment in one searchable log.</p>
+        <LastUpdatedLabel timestamp={lastUpdatedAt} />
       </div>
 
       <div className="lab-toolbar">

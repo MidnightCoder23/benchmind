@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useRef } from 'react';
 import MediaReagents from './MediaReagents';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const STORAGE_KEY = 'benchmind_cultures';
 
@@ -648,6 +649,7 @@ export default function CulturesTracker() {
   const [openHistoryIds, setOpenHistoryIds] = useState([]);
   const [loadingCultures, setLoadingCultures] = useState(true);
   const [usingLocalFallback, setUsingLocalFallback] = useState(false);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const [highlightedCultureId, setHighlightedCultureId] = useState(null);
   const cultureCardRefs = useRef({});
 
@@ -666,6 +668,7 @@ export default function CulturesTracker() {
         setCultures(loadedCultures);
         saveCultures(loadedCultures);
         setUsingLocalFallback(false);
+        setLastUpdatedAt(new Date());
       } catch (error) {
         if (!active) {
           return;
@@ -674,6 +677,7 @@ export default function CulturesTracker() {
         console.warn('Falling back to localStorage for cultures:', error);
         setCultures(loadCultures());
         setUsingLocalFallback(true);
+        setLastUpdatedAt(null);
       } finally {
         if (active) {
           setLoadingCultures(false);
@@ -1007,6 +1011,7 @@ export default function CulturesTracker() {
       <div className="workspace-intro">
         <h2>Culture Tracker</h2>
         <p>Track cell lines, passage history, split timing, mycoplasma status, and media recipes in one place.</p>
+        <LastUpdatedLabel timestamp={lastUpdatedAt} />
       </div>
 
       {loadingCultures ? <p>Loading cultures...</p> : null}

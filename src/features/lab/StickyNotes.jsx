@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 const colors = ['yellow', 'pink', 'blue', 'green', 'purple'];
 
 function makeId() {
@@ -20,6 +21,7 @@ export default function StickyNotes() {
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   useEffect(() => {
     async function fetchNotes() {
@@ -36,6 +38,9 @@ export default function StickyNotes() {
           done: false,
           createdAt: new Date(row.created_at).getTime(),
         })));
+        setLastUpdatedAt(new Date());
+      } else {
+        setLastUpdatedAt(null);
       }
       setLoading(false);
     }
@@ -100,6 +105,7 @@ export default function StickyNotes() {
       <div className="workspace-intro">
         <h2>Sticky Notes</h2>
         <p>Use them for quick reminders, brainstorms, and the bits you want to keep at hand.</p>
+        <LastUpdatedLabel timestamp={lastUpdatedAt} />
       </div>
 
       <div className="lab-toolbar">

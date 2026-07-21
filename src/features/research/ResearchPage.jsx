@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const suggestedTags = [
   'CRISPRa',
@@ -315,6 +316,7 @@ export default function ResearchPage() {
   const [relatedError, setRelatedError] = useState('');
   const [relatedSuggestions, setRelatedSuggestions] = useState([]);
   const [relatedSourcePaper, setRelatedSourcePaper] = useState(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   useEffect(() => {
     async function fetchPapers() {
@@ -341,6 +343,9 @@ export default function ResearchPage() {
           driveUrl: row.drive_url || '',
           dateAdded: row.added_at || new Date().toISOString(),
         })));
+        setLastUpdatedAt(new Date());
+      } else {
+        setLastUpdatedAt(null);
       }
       setPapersLoading(false);
     }
@@ -988,6 +993,7 @@ Paper summary: ${paper.summary || paper.abstract || `Title: ${paper.title || 'Un
       <div className="workspace-intro">
         <h2>Research</h2>
         <p>Keep papers, summaries, and follow-up ideas in one bench-side library.</p>
+        <LastUpdatedLabel timestamp={lastUpdatedAt} />
       </div>
 
       <div className="lab-subnav" role="tablist" aria-label="Research sections">

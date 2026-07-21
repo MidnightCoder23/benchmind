@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const virusTypes = ['AAV', 'Lentivirus', 'Retrovirus', 'Adenovirus', 'Other'];
 const titerUnits = ['gc/mL', 'TU/mL', 'IU/mL', 'PFU/mL', 'vg/mL'];
@@ -475,6 +476,7 @@ export default function VirusStockRegistry() {
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
   const [editingStockId, setEditingStockId] = useState(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   useEffect(() => {
     async function fetchStocks() {
@@ -506,6 +508,9 @@ export default function VirusStockRegistry() {
               }))
             : [],
         })));
+        setLastUpdatedAt(new Date());
+      } else {
+        setLastUpdatedAt(null);
       }
       setLoading(false);
     }
@@ -655,6 +660,7 @@ export default function VirusStockRegistry() {
       <div className="workspace-intro">
         <h2>Virus Stock Registry</h2>
         <p>Track stocks, remaining volume, and usage history in one shared local registry.</p>
+        <LastUpdatedLabel timestamp={lastUpdatedAt} />
       </div>
 
       <div className="stock-toolbar">

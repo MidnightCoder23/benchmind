@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const categories = ['Cell Culture Media', 'Supplement', 'Reagent', 'Freezing Media', 'Other'];
 const units = ['mL', 'µL', 'mg', 'µg', '%', 'x'];
@@ -45,7 +46,7 @@ async function fetchRecipes() {
     .from('media_reagents')
     .select('*')
     .order('created_at', { ascending: false });
-  if (error) { console.error(error); return []; }
+  if (error) { console.error(error); return null; }
   return data.map(row => ({
     id: row.id,
     name: row.name,
@@ -227,10 +228,17 @@ export default function MediaReagents() {
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
   const [editingRecipeId, setEditingRecipeId] = useState(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   useEffect(() => {
     fetchRecipes().then(data => {
-      setRecipes(data);
+      if (data) {
+        setRecipes(data);
+        setLastUpdatedAt(new Date());
+      } else {
+        setRecipes([]);
+        setLastUpdatedAt(null);
+      }
       setLoading(false);
     });
   }, []);
@@ -311,6 +319,7 @@ export default function MediaReagents() {
 
   return (
     <>
+      <LastUpdatedLabel timestamp={lastUpdatedAt} />
       <div className="cultures-toolbar">
         <div className="cultures-toolbar-actions">
           <button type="button" className="toolbar-button" onClick={openAddModal}>

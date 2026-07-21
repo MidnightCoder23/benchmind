@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const categories = [
   { value: 'Experiment', label: 'Experiment', tone: 'lavender' },
@@ -176,6 +177,7 @@ export default function WeeklyPlanner() {
   const [inlineAddingDate, setInlineAddingDate] = useState(null);
   const [draggedTaskId, setDraggedTaskId] = useState(null);
   const [weekOffset, setWeekOffset] = useState(0);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
   useEffect(() => {
     async function fetchTasks() {
@@ -192,6 +194,9 @@ export default function WeeklyPlanner() {
           category: row.category,
           done: row.completed,
         })));
+        setLastUpdatedAt(new Date());
+      } else {
+        setLastUpdatedAt(null);
       }
       setLoading(false);
     }
@@ -282,6 +287,7 @@ export default function WeeklyPlanner() {
       <div className="workspace-intro">
         <h2>Weekly Planner</h2>
         <p>Map the week across experiments, meetings, and everything else that keeps the bench moving.</p>
+        <LastUpdatedLabel timestamp={lastUpdatedAt} />
       </div>
 
       <div className="lab-toolbar">
