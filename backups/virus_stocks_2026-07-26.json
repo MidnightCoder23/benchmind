@@ -1,0 +1,38 @@
+[
+  {
+    "id": "74fae2ac-028b-4ec8-b413-783f2788fb85",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "name": "hello",
+    "virus_type": "AAV",
+    "titer": 0,
+    "volume_ul": 1,
+    "storage_location": "",
+    "date_made": "2026-06-19",
+    "notes": "",
+    "archived_at": null,
+    "created_at": "2026-06-19T06:34:34.810769+00:00",
+    "serotype": "",
+    "produced_by": "",
+    "lot_number": "",
+    "status": "Active",
+    "titer_unit": "gc/mL"
+  },
+  {
+    "id": "8b23f236-307a-451c-ad7d-5db00c226f2e",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "name": "new",
+    "virus_type": "AAV",
+    "titer": 12,
+    "volume_ul": 1,
+    "storage_location": "",
+    "date_made": "2026-07-15",
+    "notes": "",
+    "archived_at": null,
+    "created_at": "2026-07-15T01:27:07.763189+00:00",
+    "serotype": "",
+    "produced_by": "",
+    "lot_number": "",
+    "status": "Active",
+    "titer_unit": "gc/mL"
+  }
+]
