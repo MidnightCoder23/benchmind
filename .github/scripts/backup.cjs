@@ -7,7 +7,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const TABLES = [
   'cultures', 'experiment_cultures', 'experiments', 'media_reagents',
   'papers', 'passage_history', 'planner_tasks', 'project_tasks',
-  'projects', 'protocols', 'sticky_notes', 'users',
+  'projects', 'protocols', 'sticky_notes',
   'virus_stock_usage', 'virus_stocks', 'vector_designs'
 ];
 
