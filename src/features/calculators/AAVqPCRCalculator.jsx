@@ -1,4 +1,7 @@
 import { useState, useMemo, useRef } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import DriveFolderPicker from '../../components/shared/DriveFolderPicker';
+import { createSpreadsheet, writeSheetData, addSheetAndWrite } from '../../lib/driveService';
 import CalculatorHistory from '../../components/shared/CalculatorHistory';
 import {
   ScatterChart,
@@ -32,6 +35,10 @@ function averageCt(ct1, ct2, ct3) {
 }
 
 export default function AAVqPCRCalculator() {
+  const { googleToken, connectGoogle } = useAuth();
+  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [savingToDrive, setSavingToDrive] = useState(false);
+  const [driveMessage, setDriveMessage] = useState('');
   const [activeTab, setActiveTab] = useState('standard-prep');
   const [protocol, setProtocol] = useState('shtrahman'); // 'shtrahman' | 'addgene'
   const [historyRunToken, setHistoryRunToken] = useState(0);
@@ -460,6 +467,109 @@ export default function AAVqPCRCalculator() {
     window.navigator.clipboard?.writeText(lines.join('\n'));
   }
 
+  const handleSaveToDrive = async (folder) => {
+    if (!googleToken) return;
+    setSavingToDrive(true);
+    setFolderPickerOpen(false);
+    try {
+      const timestamp = new Date().toISOString().replace(/T/, '_').substring(0, 19).replace(/:/g, '-');
+      const runName = `AAV_qPCR_${timestamp}`;
+
+      const summaryRows = [
+        ['AAV qPCR Calculator Run Export', ''],
+        ['Date/Time', new Date().toLocaleString()],
+        ['Protocol', protocol === 'shtrahman' ? 'Shtrahman Lab' : 'Addgene'],
+        ['ssDNA Correction (x2)', ssDnaCorrection ? 'Yes' : 'No'],
+        ['', ''],
+        ['SETUP PARAMETERS', ''],
+        ['Plasmid Name', stdPrep.plasmidName || ''],
+        ['Plasmid Size (bp)', stdPrep.plasmidSizeBp || ''],
+        ['Nanodrop concentration (ng/µL)', stdPrep.nanodropNgUl || ''],
+        ['Target copies for S1', protocol === 'shtrahman' ? stdPrep.targetCopies : 'N/A'],
+        ['Stock volume (µL)', protocol === 'shtrahman' ? stdPrep.targetVolumeUl : 'N/A'],
+        ['Reaction Vol (µL)', setup.reactionVol || ''],
+        ['2x Master Mix (µL)', setup.masterMixVol || ''],
+        ['20x Assay (µL)', setup.assayVol || ''],
+        ['Sample Vol (µL)', setup.sampleVol || ''],
+        ['Water Vol (µL)', setupMath.waterVol.toFixed(2)],
+        ['Safety Factor', setup.safetyFactor || ''],
+        ['Total Reactions', setupMath.totalReactions],
+        ['Scale (Reactions prepared)', setupMath.scale.toFixed(1)],
+        ['', ''],
+        ['REGRESSION STATISTICS', ''],
+        ['Slope', regressionStats ? regressionStats.slope.toFixed(3) : 'N/A'],
+        ['Intercept', regressionStats ? regressionStats.intercept.toFixed(3) : 'N/A'],
+        ['R²', regressionStats ? regressionStats.rSquared.toFixed(4) : 'N/A'],
+        ['PCR Efficiency (%)', regressionStats ? `${regressionStats.efficiency.toFixed(1)}%` : 'N/A'],
+        ['QC Check: R² ≥ 0.99', regressionStats ? (regressionStats.rSquared >= 0.99 ? 'PASS' : 'FAIL') : 'N/A'],
+        ['QC Check: Efficiency 90–110%', regressionStats ? (regressionStats.efficiency >= 90 && regressionStats.efficiency <= 110 ? 'PASS' : 'FAIL') : 'N/A'],
+        ['QC Check: Slope ~3.3', regressionStats ? (Math.abs(Math.abs(regressionStats.slope) - 3.322) <= 0.3 ? 'PASS' : 'FAIL') : 'N/A'],
+        ['', ''],
+        ['AVERAGED RESULTS', ''],
+        ['Sample Name', 'Dilutions Analyzed', 'Average vg/mL']
+      ];
+
+      sampleResults.forEach(res => {
+        summaryRows.push([
+          res.rows[0].name || '',
+          `${res.count} of ${res.rows.length}`,
+          res.avgVgPerMl !== null ? res.avgVgPerMl.toExponential(2) : '--'
+        ]);
+      });
+
+      const { spreadsheetId } = await createSpreadsheet(googleToken, runName, folder.id);
+
+      await writeSheetData(googleToken, spreadsheetId, 'Summary', ['Field', 'Value'], summaryRows);
+
+      const standardsHeaders = ['Standard Copies', 'Ct 1', 'Ct 2', 'Ct 3', 'Average Ct', 'Excluded?'];
+      const standardsRows = standards.map(std => {
+        const avg = averageCt(std.ct1, std.ct2, std.ct3);
+        return [
+          Number(std.copies) > 0 ? Number(std.copies).toExponential(0) : std.copies,
+          std.ct1 || '',
+          std.ct2 || '',
+          std.ct3 || '',
+          avg !== null ? avg.toFixed(2) : '--',
+          std.excluded ? 'Yes' : 'No'
+        ];
+      });
+      await addSheetAndWrite(googleToken, spreadsheetId, 'Standards', [standardsHeaders, ...standardsRows]);
+
+      const samplesHeaders = ['Sample Name', 'Dilution Factor', 'Ct 1', 'Ct 2', 'Ct 3', 'Average Ct', 'vg/mL', 'Excluded?'];
+      const samplesRows = samples.map(samp => {
+        const avg = averageCt(samp.ct1, samp.ct2, samp.ct3);
+        let vgPerMlDisplay = '--';
+        if (regressionStats && avg !== null) {
+          const copiesPer2uL = Math.pow(10, (avg - regressionStats.intercept) / regressionStats.slope);
+          const original = copiesPer2uL * toNumber(samp.dilutionFactor, 1);
+          const corrected = original * (ssDnaCorrection ? 2 : 1);
+          const vgPerMl = (corrected / toNumber(setup.sampleVol, 2)) * 1000;
+          vgPerMlDisplay = vgPerMl.toExponential(2);
+        }
+        return [
+          samp.name || '',
+          samp.dilutionFactor || '',
+          samp.ct1 || '',
+          samp.ct2 || '',
+          samp.ct3 || '',
+          avg !== null ? avg.toFixed(2) : '--',
+          vgPerMlDisplay,
+          samp.excluded ? 'Yes' : 'No'
+        ];
+      });
+      await addSheetAndWrite(googleToken, spreadsheetId, 'Samples', [samplesHeaders, ...samplesRows]);
+
+      setDriveMessage('✅ Saved to Drive!');
+      localStorage.setItem('benchmind_last_drive_sync', new Date().toISOString());
+      setTimeout(() => setDriveMessage(''), 3000);
+    } catch (err) {
+      console.error(err);
+      setDriveMessage('❌ Error saving to Drive');
+      setTimeout(() => setDriveMessage(''), 3000);
+    }
+    setSavingToDrive(false);
+  };
+
   // CHART DATA
   const chartData = useMemo(() => {
     if (!regressionStats) return [];
@@ -517,6 +627,24 @@ export default function AAVqPCRCalculator() {
         <button type="button" className="toolbar-button" onClick={() => { historyRef.current?.openSaveModal?.(); setHistoryRunToken((v) => v + 1); }}>
           Save run
         </button>
+        {googleToken ? (
+          <button
+            type="button"
+            className="toolbar-button"
+            onClick={() => setFolderPickerOpen(true)}
+            disabled={savingToDrive}
+          >
+            {savingToDrive ? 'Saving...' : '📊 Save to Drive'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="toolbar-button"
+            onClick={connectGoogle}
+          >
+            🔌 Connect Drive to Save
+          </button>
+        )}
         <button type="button" className="toolbar-button" onClick={handlePrintAll}>
           Print All
         </button>
