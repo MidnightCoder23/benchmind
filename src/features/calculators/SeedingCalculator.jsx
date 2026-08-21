@@ -64,7 +64,7 @@ export default function SeedingCalculator() {
     const df = parsePositive(dilutionFactor);
 
     const tbVolume = df === null || Number.isNaN(df) ? null : (df * 10) / 2;
-    const mediaVolume = tbVolume === null ? null : 600 - (tbVolume + 10);
+    const mediaVolume = tbVolume === null ? null : tbVolume - 10;
 
     if ([right, left, squares, df].some((value) => value === null)) {
       return {
