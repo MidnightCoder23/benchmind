@@ -5,14 +5,14 @@ import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
 
 const categories = [
   { value: 'Experiment', label: 'Experiment', tone: 'lavender' },
-  { value: 'Lab Meeting', label: 'Lab Meeting', tone: 'periwinkle' },
+  { value: 'Meeting', label: 'Meeting', tone: 'periwinkle' },
   { value: 'Hood Work', label: 'Hood Work', tone: 'mint' },
   { value: 'Presentation', label: 'Presentation', tone: 'butter' },
   { value: 'OOO', label: 'OOO', tone: 'blush' },
   { value: 'Admin', label: 'Admin', tone: 'silver' },
   { value: 'Training', label: 'Training', tone: 'peach' },
   { value: 'Data/Analysis', label: 'Data/Analysis', tone: 'sage' },
-  { value: 'Writing', label: 'Writing', tone: 'rose' },
+  { value: 'Reading/Writing', label: 'Reading/Writing', tone: 'rose' },
 ];
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
