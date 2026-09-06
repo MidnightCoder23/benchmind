@@ -1,0 +1,522 @@
+[
+  {
+    "id": "97a2a797-73f6-47d4-9b45-c2d806b2efa6",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-06",
+    "text": "11 am Meeting RE neurogenesis resubmission",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "da71574a-f3bb-49b6-9fba-d3af036cbce6",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-30",
+    "text": "11 am phone call w/ Matt",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "a365e007-73b1-4b3d-b5a4-137da6dbfadd",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-01",
+    "text": "1pm Neurogenesis meeting w/Shtrahman and Sobal Lab for resubmission",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "f10ac9a4-0685-4b5a-b03e-53e8548a5b4b",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-14",
+    "text": "Work on different log in subabase",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "e8f3d148-9d76-4677-b2a6-96e2b6b352b9",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-26",
+    "text": "Work more on putting finishes touches to the app",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "c3434f7c-ae48-420e-8cb1-1fbc4648be94",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-26",
+    "text": "Travel to SD",
+    "category": "OOO",
+    "completed": true
+  },
+  {
+    "id": "f8d3b858-cc3c-49b8-a32c-09ab8a863a0b",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-20",
+    "text": "work through Allysas email",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "7f4e2ad7-9285-4d48-a333-ba751b033f3e",
+    "user_id": "4dd5cefe-d7f8-4c3c-a232-4b962348e44f",
+    "task_date": "2026-07-13",
+    "text": "MID",
+    "category": "Experiment",
+    "completed": false
+  },
+  {
+    "id": "4f9958ef-851e-433e-b6dc-9a023a4f7eef",
+    "user_id": "4dd5cefe-d7f8-4c3c-a232-4b962348e44f",
+    "task_date": "2026-07-14",
+    "text": "mid SITE",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "4912469f-942e-4152-9ab9-7bbe95302ff2",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-14",
+    "text": "Work more on the app",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "cfede4a9-e1c8-4bff-a568-07454b24f3d8",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-04",
+    "text": "Travel back to SJ",
+    "category": "OOO",
+    "completed": true
+  },
+  {
+    "id": "5332e22d-d2a7-45fd-a349-2ee466398be2",
+    "user_id": "4dd5cefe-d7f8-4c3c-a232-4b962348e44f",
+    "task_date": "2026-07-15",
+    "text": "MID SITE MUAHHAHAHAHAHAHAHAHAHAHAHAHA",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "1fbe3797-f230-410c-aebd-4d0401ee2267",
+    "user_id": "4dd5cefe-d7f8-4c3c-a232-4b962348e44f",
+    "task_date": "2026-07-15",
+    "text": "EWWWWWWW IT GOES OFF SCREEN IF YOU WRITE A LOT OF STUFF LIKE WHY ISNT THERE A WORD COUNT LIMIT WHY CAN I JUST GLITCH THE STUFF OUT 12317823719243761928461928645912873081927409127848914",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "f43a909c-a58d-4f47-874d-e93951313600",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-15",
+    "text": "Email Kyle rotation dates + R01",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "2d92eb32-76cc-4cfd-bb2b-6eaa9e0556f3",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-16",
+    "text": "Make the home screen better",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "d7d40629-1ece-4fde-a7fb-752643fd9e8b",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-17",
+    "text": "Email kyle with alyssas rotation dates",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "fb8c6cf1-b504-4624-bf07-5288a54c4284",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-04",
+    "text": "AAVqpcr titring calc and other app improvements",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "9a499957-f6e0-4d61-8c7f-cad63f5f8e32",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-17",
+    "text": "Reply to alyssa",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "f55a33de-8f55-40dc-9a30-25ca98974e55",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-04",
+    "text": "Slack Daniel back",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "2a8d249c-b3f9-4725-9c0f-93a330d9f87f",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-18",
+    "text": "read though kimi blueprint",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "3c6ecae2-be14-459c-a33c-c34be7658457",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-04",
+    "text": "Email Kyle",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "7958ceee-b188-47ba-8244-2719419a8247",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-01",
+    "text": "fix the y axis of figure",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "42b98445-8d9d-430a-b1cc-66d2f8d3c68b",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-01",
+    "text": "Sign revision author changes",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "36be190e-3491-4cdf-9798-36422f4a0663",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-02",
+    "text": "Slack Daniel for clv. caspase 3 images",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "a98a5ad7-657b-4108-aea7-bf9dbbbee811",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-23",
+    "text": "Do first project ML",
+    "category": "Training",
+    "completed": true
+  },
+  {
+    "id": "814dfd60-4e79-4e55-9c51-21284276b9c7",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-24",
+    "text": "Email Sasha",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "2d7a858a-c47d-4222-b339-7287f0b4c760",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-06",
+    "text": "Go through cleaved Caspase 3 images for quantification (last saline well)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "adf886ce-4343-46b9-ba80-4fe392760830",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-29",
+    "text": "Cell culture for Daniel",
+    "category": "Hood Work",
+    "completed": true
+  },
+  {
+    "id": "46219514-f6aa-42e8-bab0-b2b8f0981311",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-05",
+    "text": "Go through cleaved Caspase 3 images for quantification (2 Saline)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "35aa088e-1807-4aa9-8d4f-5961f877e441",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-02",
+    "text": "1-2 pm Neurogenesis June Meeting w/ Matt, Daniel, Sean, Sasha",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "660c11bb-740d-40f4-9917-983d53916cd8",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-30",
+    "text": "RNA extraction Day 3 media collection",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "26895968-6857-4acf-a987-b295d8e3d391",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-07",
+    "text": "Go through cleaved Caspase 3 images for quantification (1 well AAV)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "f370b9fb-62b6-416e-8d40-0a967c84f0b4",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-07",
+    "text": "Work on app",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "e8b91e94-3293-4c04-8e0b-453deb236b31",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-08",
+    "text": "Go through cleaved Caspase 3 images for quantification (2 well AAV)",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "5e703321-ecb5-485a-b855-d50d599291fc",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-10",
+    "text": "Make the %/well calculations",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "b343e50d-575e-4fcb-812e-3e3c1114a454",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-10",
+    "text": "Finish prism data layout",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "31d60c3f-dbfe-4384-90da-52845e79beda",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-31",
+    "text": "Learn how to use BC confocal",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "5718519a-5786-4c60-8eae-30b4f63bf25b",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-11",
+    "text": "11:30-12 pm meeting w/ Kyle RE PhD",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "65954c9b-3398-4e89-9f0a-2b411921e137",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-31",
+    "text": "Lab Meeting @ 2pm",
+    "category": "Lab Meeting",
+    "completed": true
+  },
+  {
+    "id": "b7882c14-36c3-46fa-8d17-c566fdc272f1",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-10",
+    "text": "Kyle meeting prep",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "3c6c4fb8-c365-4252-b1de-41dbca0899f8",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-11",
+    "text": "Slack Daniel w/ final prism figure for confirmation",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "97b75bbf-9bb4-4871-8242-f9e9ff979f91",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-12",
+    "text": "Email Alyssa rotation dates",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "b13c5ea2-098b-45cc-98e9-37bb866ad2d7",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-06-13",
+    "text": "Work on app",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "5c470efd-c4d4-4fc4-ba0e-12e86a284234",
+    "user_id": null,
+    "task_date": "2026-06-30",
+    "text": "11am call w/ Matt RE UC Davis and SD",
+    "category": "Lab Meeting",
+    "completed": false
+  },
+  {
+    "id": "ba85d7ec-c9b0-4490-8413-6b25170588d0",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-31",
+    "text": "Cell Culture for Daniel",
+    "category": "Hood Work",
+    "completed": true
+  },
+  {
+    "id": "7a016058-0233-4e84-8adb-e903c8093b1f",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-01",
+    "text": "Incucyte Data analysis",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "ad98f15b-ff1a-44df-9d5e-268d402a6625",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-27",
+    "text": "Cell culture for Daniel",
+    "category": "Hood Work",
+    "completed": true
+  },
+  {
+    "id": "c2fc89d2-b1f7-46ad-b0a4-f7d4e35c91e1",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-27",
+    "text": "RNA extraction Day 0 media collection",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "bc771043-549a-4717-b8e9-cb79f08f5eb4",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-07-28",
+    "text": "RNA extraction Day 1 media collection",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "30558d5b-037b-46da-a8cb-3c5e6a54b85e",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-02",
+    "text": "Confocal imaging",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "29f2f23f-33dd-4c2a-a9d1-15480113d552",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-02",
+    "text": "RNA extraction Day 6 media collection",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "abbbfe0c-793a-4e00-964f-cc74d47673d8",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-03",
+    "text": "Confocal imaging 1 plate finish + upload",
+    "category": "Data/Analysis",
+    "completed": true
+  },
+  {
+    "id": "c221cbb4-2915-4129-9a02-f973fceadebe",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-03",
+    "text": "Cell culture for Daniel and Chris",
+    "category": "Hood Work",
+    "completed": true
+  },
+  {
+    "id": "70672b71-5592-4588-85f4-38902e9e23cf",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-03",
+    "text": "RNA extraction new plate media collection Day 0",
+    "category": "Experiment",
+    "completed": true
+  },
+  {
+    "id": "1af85e41-8108-40c5-9c9a-8997495240e1",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-14",
+    "text": "Pick papers to read",
+    "category": "Writing",
+    "completed": false
+  },
+  {
+    "id": "919ed8ad-e768-432d-a6cb-964a2507d060",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-21",
+    "text": "Work on fixing seeding calc",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "f256e491-d306-49e4-826c-2de65ea37350",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-21",
+    "text": "Email Manuel and Alyssa with meeting times for next week",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "56c5df55-b004-4664-9f85-76fd2b607c0e",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-25",
+    "text": "Meeting 11:15 am w/ Manuel",
+    "category": "Meeting",
+    "completed": true
+  },
+  {
+    "id": "d1da1edd-403c-4cb4-95ba-1d0be602eefa",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-29",
+    "text": "Slack mes data to group",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "d4507cc8-c7e2-4225-bfd1-78ba5b0c7198",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-22",
+    "text": "Finish trainings",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "d91b91e2-d15f-4590-9002-35c915f553e4",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-26",
+    "text": "Email RE rotation 1",
+    "category": "Admin",
+    "completed": true
+  },
+  {
+    "id": "443e9e6b-cf0b-4abf-9f62-bdc027e9545a",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-08-28",
+    "text": "Finish trainings - UC Learning",
+    "category": "Training",
+    "completed": true
+  },
+  {
+    "id": "cbbd9ceb-121f-4e2c-80b1-b45db711f282",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-09-02",
+    "text": "4 pm meeting w/Dr. Borodinsky RE rotation 1",
+    "category": "Meeting",
+    "completed": true
+  },
+  {
+    "id": "64baf25e-9ee4-4fa7-8f80-0ec626a322f2",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-09-08",
+    "text": "Email Alyssa and Manuel RE rotations and access",
+    "category": "Admin",
+    "completed": false
+  },
+  {
+    "id": "da7bed87-0841-4b59-81b5-ac1eeb8914b4",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "task_date": "2026-09-28",
+    "text": "Rotation 1 - Dr. Borodinsky first day",
+    "category": "Admin",
+    "completed": false
+  }
+]
