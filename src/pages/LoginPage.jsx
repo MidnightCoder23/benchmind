@@ -22,9 +22,24 @@ export default function LoginPage() {
         setError(''); setSuccess(''); setLoading(true)
         if (tab === 'signin') {
             const { error } = await supabase.auth.signInWithPassword({ email, password })
-            if (error) setError(error.message)
+            if (error) {
+                if (error.message?.toLowerCase().includes('email not confirmed') || error.code === 'email_not_confirmed') {
+                    setError('Please check your inbox and confirm your email before logging in.')
+                } else {
+                    setError(error.message)
+                }
+            }
         } else {
-            const { error } = await supabase.auth.signUp({ email, password })
+            const redirectUrl = typeof window !== 'undefined' && window.location.origin.includes('localhost')
+                ? 'https://benchmind-seven.vercel.app'
+                : (typeof window !== 'undefined' ? window.location.origin : 'https://benchmind-seven.vercel.app')
+            const { error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    emailRedirectTo: redirectUrl,
+                }
+            })
             if (error) setError(error.message)
             else setSuccess('Account created! You can now sign in.')
         }
