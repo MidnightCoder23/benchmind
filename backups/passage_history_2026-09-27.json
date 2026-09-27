@@ -1,0 +1,18 @@
+[
+  {
+    "id": "9a29364f-ef9f-4f3c-af69-d71c87acaee0",
+    "culture_id": "db48c69a-aad3-4332-9460-65a249cd3d81",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "passage_number": 1,
+    "split_date": "2026-07-15",
+    "notes": null
+  },
+  {
+    "id": "e98724f7-4996-45fc-a94b-d98f824fa094",
+    "culture_id": "db48c69a-aad3-4332-9460-65a249cd3d81",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "passage_number": 2,
+    "split_date": "2026-08-21",
+    "notes": null
+  }
+]
