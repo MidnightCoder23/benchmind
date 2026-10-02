@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
+import PaperTracker from './PaperTracker';
 
 const suggestedTags = [
   'CRISPRa',
@@ -297,7 +298,7 @@ function RelatedPapersModal({ open, loading, error, sourcePaper, suggestions, on
 
 export default function ResearchPage() {
   const { user } = useAuth();
-  const [activeSection, setActiveSection] = useState('my-papers');
+  const [activeSection, setActiveSection] = useState('paper-tracker');
   const [papers, setPapers] = useState([]);
   const [papersLoading, setPapersLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -999,10 +1000,17 @@ Paper summary: ${paper.summary || paper.abstract || `Title: ${paper.title || 'Un
       <div className="lab-subnav" role="tablist" aria-label="Research sections">
         <button
           type="button"
+          className={activeSection === 'paper-tracker' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
+          onClick={() => setActiveSection('paper-tracker')}
+        >
+          Paper Tracker
+        </button>
+        <button
+          type="button"
           className={activeSection === 'my-papers' ? 'section-nav-button section-nav-button-active' : 'section-nav-button'}
           onClick={() => setActiveSection('my-papers')}
         >
-          My Papers
+          My Papers (AI)
         </button>
         <button
           type="button"
@@ -1013,7 +1021,13 @@ Paper summary: ${paper.summary || paper.abstract || `Title: ${paper.title || 'Un
         </button>
       </div>
 
-      {activeSection === 'my-papers' ? renderMyPapers() : renderAddSummarize()}
+      {activeSection === 'paper-tracker' ? (
+        <PaperTracker />
+      ) : activeSection === 'my-papers' ? (
+        renderMyPapers()
+      ) : (
+        renderAddSummarize()
+      )}
 
       <RelatedPapersModal
         open={relatedOpen}

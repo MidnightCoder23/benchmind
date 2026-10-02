@@ -425,6 +425,71 @@ function PaperCard({ paper, onEdit }) {
   );
 }
 
+function PaperTableView({ papers, onEdit }) {
+  return (
+    <div className="table-wrap" style={{ border: '1px solid var(--color-border)', borderRadius: '10px', overflow: 'hidden', background: 'var(--color-surface)' }}>
+      <table className="calc-table" style={{ width: '100%', margin: 0 }}>
+        <thead>
+          <tr>
+            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Short Name</th>
+            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Relevance</th>
+            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Journal & Year</th>
+            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Model Organism</th>
+            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Author</th>
+          </tr>
+        </thead>
+        <tbody>
+          {papers.map((paper) => {
+            const tagStyle = RELEVANCE_STYLES[paper.relevance_tag] || RELEVANCE_STYLES.Essential;
+            return (
+              <tr
+                key={paper.id}
+                onClick={() => onEdit(paper)}
+                style={{ cursor: 'pointer', transition: 'background-color 0.15s' }}
+              >
+                <td style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--color-text)' }}>
+                  {paper.short_name || 'Untitled Paper'}
+                </td>
+                <td style={{ padding: '12px 16px' }}>
+                  {paper.relevance_tag ? (
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        letterSpacing: '0.03em',
+                        whiteSpace: 'nowrap',
+                        backgroundColor: tagStyle.bg,
+                        color: tagStyle.color,
+                        border: tagStyle.border,
+                        display: 'inline-block',
+                      }}
+                    >
+                      {paper.relevance_tag}
+                    </span>
+                  ) : (
+                    '--'
+                  )}
+                </td>
+                <td style={{ padding: '12px 16px', color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+                  {paper.journal_year || '--'}
+                </td>
+                <td style={{ padding: '12px 16px', color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+                  {paper.model_organism || '--'}
+                </td>
+                <td style={{ padding: '12px 16px', color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+                  {paper.author || '--'}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function PaperTracker() {
   const { user } = useAuth();
   const [papers, setPapers] = useState([]);
@@ -432,6 +497,11 @@ export default function PaperTracker() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPaper, setEditingPaper] = useState(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
+
+  // Filters & View state
+  const [selectedRelevance, setSelectedRelevance] = useState('All');
+  const [selectedOrganism, setSelectedOrganism] = useState('All');
+  const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
 
   async function fetchPapers() {
     if (!user) {
@@ -468,6 +538,27 @@ export default function PaperTracker() {
   useEffect(() => {
     fetchPapers();
   }, [user]);
+
+  // Distinct model organisms for filter dropdown
+  const distinctOrganisms = useMemo(() => {
+    const set = new Set();
+    papers.forEach((p) => {
+      const org = p.model_organism?.trim();
+      if (org) set.add(org);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [papers]);
+
+  // Filtered papers based on active dropdowns
+  const filteredPapers = useMemo(() => {
+    return papers.filter((p) => {
+      const matchesRelevance =
+        selectedRelevance === 'All' || p.relevance_tag === selectedRelevance;
+      const matchesOrganism =
+        selectedOrganism === 'All' || p.model_organism?.trim() === selectedOrganism;
+      return matchesRelevance && matchesOrganism;
+    });
+  }, [papers, selectedRelevance, selectedOrganism]);
 
   async function handleSavePaper(formData) {
     const isEditing = Boolean(formData.id);
@@ -539,6 +630,8 @@ export default function PaperTracker() {
     setModalOpen(true);
   }
 
+  const hasActiveFilters = selectedRelevance !== 'All' || selectedOrganism !== 'All';
+
   return (
     <section className="panel research-section-panel" aria-label="Paper Tracker">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
@@ -561,6 +654,128 @@ export default function PaperTracker() {
         </button>
       </div>
 
+      {/* Filter and View Controls Bar */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '16px',
+          marginBottom: '20px',
+          padding: '12px 16px',
+          background: 'var(--color-surface)',
+          borderRadius: '10px',
+          border: '1px solid var(--color-border)',
+        }}
+      >
+        {/* Left: Filters */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Tag:
+            </span>
+            <select
+              className="calc-select"
+              value={selectedRelevance}
+              onChange={(e) => setSelectedRelevance(e.target.value)}
+              style={{ minWidth: '130px', padding: '6px 10px', fontSize: '0.84rem' }}
+            >
+              <option value="All">All Tags</option>
+              {RELEVANCE_OPTIONS.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Organism:
+            </span>
+            <select
+              className="calc-select"
+              value={selectedOrganism}
+              onChange={(e) => setSelectedOrganism(e.target.value)}
+              style={{ minWidth: '150px', padding: '6px 10px', fontSize: '0.84rem' }}
+            >
+              <option value="All">All Organisms</option>
+              {distinctOrganisms.map((org) => (
+                <option key={org} value={org}>
+                  {org}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => {
+                setSelectedRelevance('All');
+                setSelectedOrganism('All');
+              }}
+              style={{ fontSize: '0.76rem', padding: '4px 10px' }}
+            >
+              Reset Filters
+            </button>
+          )}
+        </div>
+
+        {/* Right: View Toggle */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            View:
+          </span>
+          <div
+            style={{
+              display: 'inline-flex',
+              background: 'rgba(255, 255, 255, 0.05)',
+              borderRadius: '8px',
+              padding: '2px',
+              border: '1px solid var(--color-border)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '6px',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                background: viewMode === 'cards' ? 'var(--color-primary)' : 'transparent',
+                color: viewMode === 'cards' ? '#fff' : 'var(--color-text-muted)',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '6px',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                background: viewMode === 'table' ? 'var(--color-primary)' : 'transparent',
+                color: viewMode === 'table' ? '#fff' : 'var(--color-text-muted)',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              Table
+            </button>
+          </div>
+        </div>
+      </div>
+
       {loading ? (
         <div className="panel" style={{ textAlign: 'center', padding: '32px' }}>
           <p className="panel-copy">Loading papers...</p>
@@ -581,12 +796,31 @@ export default function PaperTracker() {
             + Add Your First Paper
           </button>
         </div>
-      ) : (
+      ) : filteredPapers.length === 0 ? (
+        <div className="panel" style={{ textAlign: 'center', padding: '36px 24px', border: '1px dashed var(--color-border)', borderRadius: '12px' }}>
+          <h4 style={{ margin: '0 0 8px', fontSize: '1rem', color: 'var(--color-text)' }}>No papers match the selected filters</h4>
+          <p style={{ margin: '0 0 16px', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+            Try adjusting or clearing your tag or organism filter.
+          </p>
+          <button
+            type="button"
+            className="toolbar-button"
+            onClick={() => {
+              setSelectedRelevance('All');
+              setSelectedOrganism('All');
+            }}
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : viewMode === 'cards' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
-          {papers.map((paper) => (
+          {filteredPapers.map((paper) => (
             <PaperCard key={paper.id} paper={paper} onEdit={handleOpenEdit} />
           ))}
         </div>
+      ) : (
+        <PaperTableView papers={filteredPapers} onEdit={handleOpenEdit} />
       )}
 
       {modalOpen && (

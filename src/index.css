@@ -3198,6 +3198,20 @@ select {
   flex-shrink: 0;
 }
 
+.task-pill .dot {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.task-pill .dot:hover {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.15);
+}
+
+.dark-mode .task-pill .dot:hover {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
 .dot-blue {
   background: var(--color-blue);
 }

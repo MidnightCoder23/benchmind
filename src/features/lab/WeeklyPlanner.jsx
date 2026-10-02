@@ -275,6 +275,25 @@ export default function WeeklyPlanner() {
     }
   }
 
+  async function toggleTaskDone(taskId) {
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const nextDone = !task.done;
+
+    setTasks((current) =>
+      current.map((t) => (t.id === taskId ? { ...t, done: nextDone } : t))
+    );
+
+    try {
+      await supabase
+        .from('planner_tasks')
+        .update({ completed: nextDone })
+        .eq('id', taskId);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   async function handleExportWeek() {
     const text = exportWeekTsv(weekDates[0], tasks);
     await window.navigator.clipboard?.writeText(text);
@@ -375,8 +394,9 @@ export default function WeeklyPlanner() {
                     {cellTasks.map((task) => {
                       const meta = categoryMeta(task.category);
                       return (
-                        <button
-                          type="button"
+                        <div
+                          role="button"
+                          tabIndex={0}
                           key={task.id}
                           className={`task-pill task-pill-${meta.tone} ${task.done ? 'task-done' : ''}`}
                           draggable
@@ -389,10 +409,34 @@ export default function WeeklyPlanner() {
                             event.stopPropagation();
                             setModalData({ task });
                           }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              setModalData({ task });
+                            }
+                          }}
                         >
-                          <span className={`dot dot-${meta.tone}`} />
-                          {task.text}
-                        </button>
+                          <span
+                            className={`dot dot-${meta.tone}`}
+                            role="button"
+                            tabIndex={0}
+                            title={task.done ? 'Mark as incomplete' : 'Mark as complete'}
+                            aria-label={task.done ? 'Mark as incomplete' : 'Mark as complete'}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              toggleTaskDone(task.id);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                toggleTaskDone(task.id);
+                              }
+                            }}
+                          />
+                          <span>{task.text}</span>
+                        </div>
                       );
                     })}
                     {inlineAddingDate === date && (
