@@ -425,22 +425,52 @@ function PaperCard({ paper, onEdit }) {
   );
 }
 
-function PaperTableView({ papers, onEdit }) {
+function PaperTableView({ papers, onEdit, sortConfig, onSort }) {
+  const columns = [
+    { key: 'short_name', label: 'Short Name' },
+    { key: 'relevance_tag', label: 'Relevance Tag' },
+    { key: 'journal_year', label: 'Journal & Year' },
+    { key: 'model_organism', label: 'Model Organism' },
+    { key: 'author', label: 'Author' },
+  ];
+
   return (
-    <div className="table-wrap" style={{ border: '1px solid var(--color-border)', borderRadius: '10px', overflow: 'hidden', background: 'var(--color-surface)' }}>
+    <div className="table-wrap" style={{ border: '1px solid var(--color-border)', borderRadius: '10px', overflowX: 'auto', background: 'var(--color-surface)' }}>
       <table className="calc-table" style={{ width: '100%', margin: 0 }}>
         <thead>
           <tr>
-            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Short Name</th>
-            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Relevance</th>
-            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Journal & Year</th>
-            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Model Organism</th>
-            <th style={{ textAlign: 'left', padding: '12px 16px' }}>Author</th>
+            {columns.map((col) => {
+              const isSorted = sortConfig?.key === col.key;
+              const sortIcon = isSorted ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ' ↕';
+              return (
+                <th
+                  key={col.key}
+                  onClick={() => onSort?.(col.key)}
+                  style={{
+                    textAlign: 'left',
+                    padding: '12px 16px',
+                    cursor: 'pointer',
+                    userSelect: 'none',
+                    whiteSpace: 'nowrap',
+                  }}
+                  title={`Sort by ${col.label}`}
+                >
+                  {col.label}
+                  <span style={{ opacity: isSorted ? 1 : 0.35, fontSize: '0.85em', marginLeft: '4px' }}>
+                    {sortIcon}
+                  </span>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
           {papers.map((paper) => {
-            const tagStyle = RELEVANCE_STYLES[paper.relevance_tag] || RELEVANCE_STYLES.Essential;
+            const tagStyle = RELEVANCE_STYLES[paper.relevance_tag] || {
+              bg: 'rgba(124, 58, 237, 0.15)',
+              color: '#8b5cf6',
+              border: '1px solid rgba(124, 58, 237, 0.35)',
+            };
             return (
               <tr
                 key={paper.id}
@@ -502,6 +532,7 @@ export default function PaperTracker() {
   const [selectedRelevance, setSelectedRelevance] = useState('All');
   const [selectedOrganism, setSelectedOrganism] = useState('All');
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
 
   async function fetchPapers() {
     if (!user) {
@@ -539,7 +570,17 @@ export default function PaperTracker() {
     fetchPapers();
   }, [user]);
 
-  // Distinct model organisms for filter dropdown
+  // Distinct relevance tags dynamically extracted from papers
+  const distinctRelevanceTags = useMemo(() => {
+    const set = new Set();
+    papers.forEach((p) => {
+      const tag = p.relevance_tag?.trim();
+      if (tag) set.add(tag);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [papers]);
+
+  // Distinct model organisms dynamically extracted from papers
   const distinctOrganisms = useMemo(() => {
     const set = new Set();
     papers.forEach((p) => {
@@ -549,16 +590,37 @@ export default function PaperTracker() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [papers]);
 
-  // Filtered papers based on active dropdowns
-  const filteredPapers = useMemo(() => {
-    return papers.filter((p) => {
+  function handleSort(key) {
+    setSortConfig((prev) => {
+      if (prev.key === key) {
+        return { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' };
+      }
+      return { key, direction: 'asc' };
+    });
+  }
+
+  // Filtered and sorted papers based on active filters and sort configuration
+  const filteredAndSortedPapers = useMemo(() => {
+    const filtered = papers.filter((p) => {
       const matchesRelevance =
         selectedRelevance === 'All' || p.relevance_tag === selectedRelevance;
       const matchesOrganism =
         selectedOrganism === 'All' || p.model_organism?.trim() === selectedOrganism;
       return matchesRelevance && matchesOrganism;
     });
-  }, [papers, selectedRelevance, selectedOrganism]);
+
+    if (sortConfig.key) {
+      filtered.sort((a, b) => {
+        const valA = (a[sortConfig.key] || '').toString().toLowerCase();
+        const valB = (b[sortConfig.key] || '').toString().toLowerCase();
+        if (valA < valB) return sortConfig.direction === 'asc' ? -1 : 1;
+        if (valA > valB) return sortConfig.direction === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [papers, selectedRelevance, selectedOrganism, sortConfig]);
 
   async function handleSavePaper(formData) {
     const isEditing = Boolean(formData.id);
@@ -673,7 +735,7 @@ export default function PaperTracker() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Tag:
+              Relevance Tag:
             </span>
             <select
               className="calc-select"
@@ -681,8 +743,8 @@ export default function PaperTracker() {
               onChange={(e) => setSelectedRelevance(e.target.value)}
               style={{ minWidth: '130px', padding: '6px 10px', fontSize: '0.84rem' }}
             >
-              <option value="All">All Tags</option>
-              {RELEVANCE_OPTIONS.map((tag) => (
+              <option value="All">All</option>
+              {distinctRelevanceTags.map((tag) => (
                 <option key={tag} value={tag}>
                   {tag}
                 </option>
@@ -692,7 +754,7 @@ export default function PaperTracker() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Organism:
+              Model Organism:
             </span>
             <select
               className="calc-select"
@@ -700,7 +762,7 @@ export default function PaperTracker() {
               onChange={(e) => setSelectedOrganism(e.target.value)}
               style={{ minWidth: '150px', padding: '6px 10px', fontSize: '0.84rem' }}
             >
-              <option value="All">All Organisms</option>
+              <option value="All">All</option>
               {distinctOrganisms.map((org) => (
                 <option key={org} value={org}>
                   {org}
@@ -796,7 +858,7 @@ export default function PaperTracker() {
             + Add Your First Paper
           </button>
         </div>
-      ) : filteredPapers.length === 0 ? (
+      ) : filteredAndSortedPapers.length === 0 ? (
         <div className="panel" style={{ textAlign: 'center', padding: '36px 24px', border: '1px dashed var(--color-border)', borderRadius: '12px' }}>
           <h4 style={{ margin: '0 0 8px', fontSize: '1rem', color: 'var(--color-text)' }}>No papers match the selected filters</h4>
           <p style={{ margin: '0 0 16px', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
@@ -815,12 +877,12 @@ export default function PaperTracker() {
         </div>
       ) : viewMode === 'cards' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
-          {filteredPapers.map((paper) => (
+          {filteredAndSortedPapers.map((paper) => (
             <PaperCard key={paper.id} paper={paper} onEdit={handleOpenEdit} />
           ))}
         </div>
       ) : (
-        <PaperTableView papers={filteredPapers} onEdit={handleOpenEdit} />
+        <PaperTableView papers={filteredAndSortedPapers} onEdit={handleOpenEdit} sortConfig={sortConfig} onSort={handleSort} />
       )}
 
       {modalOpen && (
