@@ -2,6 +2,44 @@ import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import LastUpdatedLabel from '../../components/shared/LastUpdatedLabel';
+import DriveFolderPicker from '../../components/shared/DriveFolderPicker';
+import { createSpreadsheet, writeSheetData } from '../../lib/driveService';
+
+const DRIVE_SHEET_KEY = 'benchmind_paper_tracker_sheet_id';
+
+const DRIVE_HEADERS = [
+  'Short Name',
+  'Author',
+  'Journal & Year',
+  'Lab / Institution',
+  'Model Organism',
+  'Relevance Tag',
+  'Point of Paper',
+  'Key Methods',
+  'TL;DR',
+  'Methodological Overlap',
+  'Conceptual Bridge',
+  'Immediate Application',
+  'Lab Meeting Question',
+];
+
+function formatPaperRow(paper) {
+  return [
+    paper.short_name || '',
+    paper.author || '',
+    paper.journal_year || '',
+    paper.lab_institution || '',
+    paper.model_organism || '',
+    paper.relevance_tag || '',
+    paper.point_of_paper || '',
+    paper.key_methods || '',
+    paper.tldr || '',
+    paper.methodological_overlap || '',
+    paper.conceptual_bridge || '',
+    paper.immediate_application || '',
+    paper.lab_meeting_question || '',
+  ];
+}
 
 const RELEVANCE_OPTIONS = [
   'Essential',
@@ -521,12 +559,86 @@ function PaperTableView({ papers, onEdit, sortConfig, onSort }) {
 }
 
 export default function PaperTracker() {
-  const { user } = useAuth();
+  const { user, googleToken, connectGoogle } = useAuth();
   const [papers, setPapers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPaper, setEditingPaper] = useState(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
+
+  // Drive sync state
+  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [syncingToDrive, setSyncingToDrive] = useState(false);
+  const [driveMessage, setDriveMessage] = useState('');
+  const [savedSheetId, setSavedSheetId] = useState(() => localStorage.getItem(DRIVE_SHEET_KEY));
+
+  const writePapersToSheet = async (sheetId, currentPapers) => {
+    const rows = currentPapers.map(formatPaperRow);
+    await writeSheetData(googleToken, sheetId, 'Paper Tracker', DRIVE_HEADERS, rows);
+    localStorage.setItem('benchmind_paper_tracker_last_sync', new Date().toISOString());
+    setDriveMessage(`✅ Synced all ${currentPapers.length} papers to Drive!`);
+    setTimeout(() => setDriveMessage(''), 3500);
+  };
+
+  const syncSpreadsheet = async (sheetId) => {
+    if (!googleToken) return;
+    setSyncingToDrive(true);
+    try {
+      await writePapersToSheet(sheetId, papers);
+    } catch (err) {
+      console.error('Error syncing to Drive:', err);
+      if (err.message && (err.message.includes('404') || err.message.toLowerCase().includes('not found'))) {
+        localStorage.removeItem(DRIVE_SHEET_KEY);
+        setSavedSheetId(null);
+        setDriveMessage('⚠️ Previous sheet not found. Please choose a folder to create a new sheet.');
+        setTimeout(() => setDriveMessage(''), 4000);
+        setFolderPickerOpen(true);
+      } else {
+        setDriveMessage(`❌ Error syncing to Drive: ${err.message || 'Unknown error'}`);
+        setTimeout(() => setDriveMessage(''), 4000);
+      }
+    } finally {
+      setSyncingToDrive(false);
+    }
+  };
+
+  const handleSyncClick = async () => {
+    if (!googleToken) {
+      if (connectGoogle) {
+        await connectGoogle();
+      }
+      return;
+    }
+
+    const existingSheetId = localStorage.getItem(DRIVE_SHEET_KEY);
+    if (!existingSheetId) {
+      setFolderPickerOpen(true);
+    } else {
+      await syncSpreadsheet(existingSheetId);
+    }
+  };
+
+  const handleFolderSelect = async (folder) => {
+    if (!googleToken) return;
+    setFolderPickerOpen(false);
+    setSyncingToDrive(true);
+    try {
+      const { spreadsheetId } = await createSpreadsheet(
+        googleToken,
+        'BenchMind Paper Tracker',
+        folder.id
+      );
+      localStorage.setItem(DRIVE_SHEET_KEY, spreadsheetId);
+      setSavedSheetId(spreadsheetId);
+      await writePapersToSheet(spreadsheetId, papers);
+    } catch (err) {
+      console.error('Error creating spreadsheet in Drive:', err);
+      setDriveMessage(`❌ Error saving to Drive: ${err.message || 'Unknown error'}`);
+      setTimeout(() => setDriveMessage(''), 4000);
+    } finally {
+      setSyncingToDrive(false);
+    }
+  };
 
   // Filters & View state
   const [selectedRelevance, setSelectedRelevance] = useState('All');
@@ -706,14 +818,66 @@ export default function PaperTracker() {
           </p>
           <LastUpdatedLabel timestamp={lastUpdatedAt} />
         </div>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={handleOpenAdd}
-          style={{ background: 'var(--color-primary)', color: '#fff', fontWeight: 600, padding: '8px 16px', borderRadius: '8px' }}
-        >
-          + Add Paper
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="toolbar-button"
+            onClick={handleSyncClick}
+            disabled={syncingToDrive}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontWeight: 600,
+              padding: '8px 14px',
+              borderRadius: '8px',
+            }}
+            title={
+              !googleToken
+                ? 'Connect Google Drive to sync'
+                : savedSheetId
+                ? 'Update master Google Sheet in Drive'
+                : 'Choose folder and create master Google Sheet'
+            }
+          >
+            {syncingToDrive ? (
+              'Syncing...'
+            ) : !googleToken ? (
+              '🔌 Connect Drive to Sync'
+            ) : (
+              <>📊 Sync to Drive</>
+            )}
+          </button>
+          {savedSheetId && (
+            <a
+              href={`https://docs.google.com/spreadsheets/d/${savedSheetId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="toolbar-button"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '0.82rem',
+                textDecoration: 'none',
+                color: 'var(--color-primary)',
+                padding: '8px 12px',
+                borderRadius: '8px',
+              }}
+              title="Open master Google Sheet"
+            >
+              📄 Open Sheet
+            </a>
+          )}
+          <button
+            type="button"
+            className="toolbar-button"
+            onClick={handleOpenAdd}
+            style={{ background: 'var(--color-primary)', color: '#fff', fontWeight: 600, padding: '8px 16px', borderRadius: '8px' }}
+          >
+            + Add Paper
+          </button>
+        </div>
       </div>
 
       {/* Filter and View Controls Bar */}
@@ -897,6 +1061,35 @@ export default function PaperTracker() {
           onDelete={handleDeletePaper}
         />
       )}
+
+      {driveMessage && (
+        <div
+          className="fixed bottom-4 right-4 bg-gray-800 text-white px-4 py-2 rounded-lg shadow-lg z-50"
+          style={{
+            position: 'fixed',
+            bottom: '20px',
+            right: '20px',
+            background: '#1f2937',
+            color: '#ffffff',
+            padding: '10px 16px',
+            borderRadius: '8px',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+            zIndex: 9999,
+            fontSize: '0.88rem',
+            fontWeight: 600,
+          }}
+        >
+          {driveMessage}
+        </div>
+      )}
+
+      <DriveFolderPicker
+        isOpen={folderPickerOpen}
+        onClose={() => setFolderPickerOpen(false)}
+        onSelect={handleFolderSelect}
+        accessToken={googleToken}
+        title="Choose folder for Paper Tracker"
+      />
     </section>
   );
 }
