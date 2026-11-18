@@ -8,6 +8,7 @@ import GrowthFactorCalculator from './GrowthFactorCalculator';
 import MasterMixCalculator from './MasterMixCalculator';
 import MatrigelDomeCalculator from './MatrigelDomeCalculator';
 import MolarityCalculator from './MolarityCalculator';
+import MolecularCloningCalculator from './MolecularCloningCalculator';
 import MOICalculator from './MOICalculator';
 import NanodropCalculator from './NanodropCalculator';
 import PercentSolutionCalculator from './PercentSolutionCalculator';
@@ -170,6 +171,14 @@ export const calculatorCatalog = [
   category: 'molecular',
   component: GenExpressionCalculator,
 },
+  {
+    id: 'molecular-cloning',
+    icon: '✂️',
+    name: 'Molecular Cloning',
+    description: 'Plan NEBuilder HiFi DNA assemblies and restriction enzyme digests.',
+    category: 'molecular',
+    component: MolecularCloningCalculator,
+  },
 ];
 
 export const calculatorById = Object.fromEntries(calculatorCatalog.map((calculator) => [calculator.id, calculator]));
