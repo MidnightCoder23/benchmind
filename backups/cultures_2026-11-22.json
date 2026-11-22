@@ -1,0 +1,17 @@
+[
+  {
+    "id": "2acf29eb-88dc-44d5-a098-9f22fb078bdd",
+    "user_id": "a658ae28-e3da-42b8-8087-da50537e722c",
+    "name": "N2a Cells",
+    "cell_type": "Other",
+    "passage": 1,
+    "split_interval": 3,
+    "last_split": "2026-11-13",
+    "flask_format": "6-well",
+    "myco_last_tested": null,
+    "status": "Healthy",
+    "notes": "",
+    "archived_at": null,
+    "created_at": "2026-11-16T02:25:40.23035+00:00"
+  }
+]
