@@ -391,6 +391,8 @@ function toSnakeCase(exp) {
     math_notes: exp.mathNotes || '',
     observations: exp.observations || '',
     summary: exp.summary || '',
+    nb_page: exp.nbPage || '',
+    next_step: exp.nextStep || '',
     // notes and drive_link removed
   };
 }
@@ -415,6 +417,8 @@ function toCamelCase(row) {
     summary: row.summary || '',
     notes: row.notes || null,
     driveLink: row.drive_link || null,
+    nbPage: row.nb_page || '',
+    nextStep: row.next_step || '',
   };
 }
 
@@ -514,6 +518,8 @@ function exportTsv(rows) {
 function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockOptions, culturePassages, experiments }) {
   const [form, setForm] = useState(() => ({
     ...initialValue,
+    nbPage: initialValue.nbPage || '',
+    nextStep: initialValue.nextStep || '',
     customCellLine: initialValue.customCellLine || '',
     plateLayout: normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign),
   }));
@@ -537,6 +543,8 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
     const normalizedLayout = normalizePlateLayout(initialValue.plateLayout, initialValue.experimentDesign);
     setForm({
       ...initialValue,
+      nbPage: initialValue.nbPage || '',
+      nextStep: initialValue.nextStep || '',
       customCellLine: initialValue.customCellLine || '',
       plateLayout: normalizedLayout,
     });
@@ -1533,6 +1541,8 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
                     mathNotes: '',
                     observations: '',
                     summary: '',
+                    nbPage: '',
+                    nextStep: '',
                     title: '',
                     date: todayIso(),
                     status: 'In Progress',
@@ -1552,6 +1562,17 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
           <label className="calc-field">
             <span className="calc-field-label">Title</span>
             <input className="calc-input" type="text" value={form.title} onChange={(event) => update('title', event.target.value)} required />
+          </label>
+
+          <label className="calc-field">
+            <span className="calc-field-label">NB page</span>
+            <input
+              className="calc-input"
+              type="text"
+              value={form.nbPage ?? ''}
+              onChange={(event) => update('nbPage', event.target.value)}
+              placeholder="e.g. p. 47"
+            />
           </label>
 
           <label className="calc-field">
@@ -1692,6 +1713,16 @@ function ExperimentModal({ initialValue, onClose, onSave, cultureOptions, stockO
           <label className="calc-field calc-field-full">
             <span className="calc-field-label">Summary</span>
             <input className="calc-input" type="text" value={form.summary} onChange={(event) => update('summary', event.target.value)} />
+          </label>
+
+          <label className="calc-field calc-field-full">
+            <span className="calc-field-label">Next step</span>
+            <input
+              className="calc-input"
+              type="text"
+              value={form.nextStep ?? ''}
+              onChange={(event) => update('nextStep', event.target.value)}
+            />
           </label>
 
           <div className="lab-modal-actions">
@@ -1867,6 +1898,8 @@ export default function ExperimentNotebook() {
         ['Math Notes', selectedExperiment.mathNotes || ''],
         ['Observations', selectedExperiment.observations || ''],
         ['Summary', selectedExperiment.summary || ''],
+        ['NB Page', selectedExperiment.nbPage || ''],
+        ['Next Step', selectedExperiment.nextStep || ''],
       ];
 
       let spreadsheetId = existingSheetId;
@@ -1942,6 +1975,8 @@ export default function ExperimentNotebook() {
       mathNotes: form.mathNotes,
       observations: form.observations,
       summary: form.summary,
+      nbPage: (form.nbPage || '').trim(),
+      nextStep: (form.nextStep || '').trim(),
     };
 
     try {
@@ -2084,6 +2119,9 @@ export default function ExperimentNotebook() {
                     <h3>{experiment.title || 'Untitled experiment'}</h3>
                     <div className="experiment-meta">
                       <span className="experiment-meta-chip">{formatDate(experiment.date)}</span>
+                      {experiment.nbPage ? (
+                        <span className="experiment-meta-chip">{experiment.nbPage}</span>
+                      ) : null}
                       <span className={statusLabelClass(experiment.status)}>{experiment.status}</span>
                       {experiment.project ? (
                         <span
@@ -2187,6 +2225,11 @@ export default function ExperimentNotebook() {
                   <p>{experiment.summary || 'No summary yet.'}</p>
                 </div>
 
+                <div className="experiment-text-block">
+                  <span className="summary-label">Next step</span>
+                  <p>{experiment.nextStep || 'No next step yet.'}</p>
+                </div>
+
                 {googleToken && (() => {
                   const sheetMap = JSON.parse(localStorage.getItem('benchmind_drive_sheets') || '{}');
                   const linkedId = sheetMap[experiment.id];
@@ -2237,6 +2280,8 @@ export default function ExperimentNotebook() {
                 mathNotes: '',
                 observations: '',
                 summary: '',
+                nbPage: '',
+                nextStep: '',
               }
           }
           onClose={() => setModalState(null)}
