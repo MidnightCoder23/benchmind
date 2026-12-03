@@ -76,18 +76,6 @@ Papers table note
 
 papers serves both the Paper Tracker and the older AI summarizer. Do not remove the original columns (authors, abstract, ai_summary, tags, notes, year, journal, doi, drive_url, added_at).
 
-Git workflow
-
-Two local folders (Antigravity and Codex) push to the same repo, so pushes are sometimes rejected:
-
-bash
-git add . && git commit -m "..." && git push
-# if rejected:
-git pull --rebase && git push
-# then sync the OTHER folder so it isn't stale:
-cd <other folder> && git pull
-
-Commit only when the state is clean enough to roll back to. Always verify on production (Vercel) in an incognito window after pushing.
 
 Conventions and pitfalls
 Import the Supabase client as a named import: import { supabase } from '../lib/supabase'.
